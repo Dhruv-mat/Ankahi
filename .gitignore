@@ -34,3 +34,6 @@ web/dist/
 Thumbs.db
 .vscode/
 .claude/settings.local.json
+
+# eval manifest holds personal vocab (names, medicines); stays local
+eval/manifest.csv

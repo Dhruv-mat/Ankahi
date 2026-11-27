@@ -1,0 +1,47 @@
+[project]
+name = "ankahi"
+version = "0.1.0"
+description = "Ankahi: restoring damaged speech in the speaker's own voice (hi/en/ta)"
+readme = "CLAUDE.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "torch>=2.7",
+    "torchaudio>=2.7",
+    # n-best workaround verified on 4.57.x (see docs/research/asr.md)
+    "transformers>=4.57,<4.58",
+    "accelerate>=1.0",
+    "pydantic>=2.7",
+    "numpy>=1.26",
+    "soundfile>=0.12",
+    "librosa>=0.10",
+    "jiwer>=3.0",
+    "pandas>=2.2",
+    "python-dotenv>=1.0",
+    "sounddevice>=0.5.6",
+    "datasets>=5.0.1",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchaudio = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["ankahi"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
