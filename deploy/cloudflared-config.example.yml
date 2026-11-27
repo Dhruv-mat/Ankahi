@@ -1,0 +1,11 @@
+# Copy to %USERPROFILE%\.cloudflared\config.yml (Windows) and fill in the tunnel UUID.
+# See docs/deploy.md section 2. Never commit the credentials JSON.
+tunnel: <TUNNEL_UUID>
+credentials-file: C:\Users\<you>\.cloudflared\<TUNNEL_UUID>.json
+
+ingress:
+  - hostname: api.ankahi.dhruvtoocool.in
+    service: http://localhost:8000
+    originRequest:
+      connectTimeout: 10s
+  - service: http_status:404
