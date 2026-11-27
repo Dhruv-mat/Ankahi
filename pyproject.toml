@@ -19,6 +19,14 @@ dependencies = [
     "python-dotenv>=1.0",
     "sounddevice>=0.5.6",
     "datasets>=5.0.1",
+    "coqui-tts[codec]>=0.28.0",
+    "speechbrain>=1.1.2",
+    "fastapi>=0.165.0",
+    "uvicorn[standard]>=0.54.0",
+    "python-multipart>=0.0.34",
+    "httpx>=0.29.0",
+    "peft>=0.22.0",
+    "scipy>=1.17.1",
 ]
 
 [dependency-groups]
