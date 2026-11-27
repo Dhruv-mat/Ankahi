@@ -1,0 +1,36 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# data, models, voices (never commit)
+data/
+models/
+*.pt
+*.safetensors
+*.ckpt
+*.wav
+*.webm
+*.mp4
+!docs/**/*.wav
+
+# logs
+logs/*
+!logs/.gitkeep
+
+# web
+web/node_modules/
+web/dist/
+.vercel/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/settings.local.json

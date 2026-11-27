@@ -1,0 +1,131 @@
+# AGENTS.md: roles, contracts, handoffs
+
+The orchestrator (the main Claude Code session) owns this file. Subagents may propose changes to contracts but must not make them. Agent definitions live in `.claude/agents/`.
+
+## 1. Hierarchy
+
+```
+orchestrator (main session, Opus): plans, assigns, integrates, owns contracts + CLAUDE.md
+├── researcher           verify papers/repos/licences -> docs/research/
+├── asr-engineer         ankahi/asr/        n-best, WER/CER, LoRA adapters
+├── correction-engineer  ankahi/correct/    n-best -> sentence + confidence
+├── voice-engineer       ankahi/tts/, ankahi/consent/   cloning, consent, similarity
+├── vision-engineer      ankahi/vad/, web/src/vad*      MediaPipe visual VAD
+├── app-engineer         ankahi/api/, ankahi/fallback/, web/, deploy/
+└── evaluator            eval/, docs/results.md, docs/reviews/  (never edits product code)
+```
+
+Working rules (from Anthropic's "Building effective agents" and "Multi-agent research system"; see `docs/research/agent-architecture.md`):
+- Delegate only work that is **self-contained against a contract**. Cross-stage glue code is written by the orchestrator.
+- Run at most 3 subagents in parallel, and only when their file scopes don't overlap. Use `isolation: worktree` if two agents must touch the repo at the same time.
+- Subagents do not spawn further subagents.
+- The **runtime** pipeline is a fixed workflow (VAD -> ASR -> correction -> TTS), not an agent loop.
+- The evaluator never reviews code it wrote; engineers never report their own accuracy numbers as final.
+
+## 2. Delegation prompt format (orchestrator -> subagent)
+
+Each delegation states:
+1. **Objective**: one sentence.
+2. **Contract**: which section of this file applies.
+3. **Boundaries**: allowed paths, what not to touch, download/cost limits.
+4. **Done-criteria**: tests/commands that must pass.
+5. **Output location**: file paths for notes/logs.
+
+## 3. Handoff format (subagent -> orchestrator)
+
+Return exactly this block and nothing more. Long output goes to files.
+
+```
+STATUS: done | blocked | partial
+FILES: <changed/created paths>
+NOTES: <path to notes/log file, if any>
+- <bullet 1: what was done / key number>
+- <bullet 2>
+- <bullet 3 (max 5)>
+QUESTIONS: <anything needing a user decision, or "none">
+```
+
+## 4. Interface contracts (Python, `ankahi/types.py`)
+
+All stages exchange pydantic models. Audio inside the backend is always **16 kHz mono float32 numpy** unless stated otherwise. Languages: `Lang = Literal["hi", "en", "ta"]`.
+
+```python
+class Timing(BaseModel):            # every stage returns one
+    stage: str                      # "vad" | "asr" | "correct" | "tts" | "total"
+    ms: float
+
+class VADSegments(BaseModel):
+    segments: list[tuple[float, float]]   # (start_s, end_s) where lips are active
+    fps: float
+    face_found_ratio: float               # fraction of frames with a face
+    timing: Timing
+
+class Hypothesis(BaseModel):
+    text: str
+    score: float                    # mean token log-prob (higher = better)
+    rank: int                       # 0 = model's top-1
+
+class ASRResult(BaseModel):
+    lang: Lang
+    hypotheses: list[Hypothesis]    # 5-8 items, sorted by rank
+    model_id: str
+    adapter_id: str | None          # LoRA adapter used, None = base
+    timing: Timing
+
+class Correction(BaseModel):
+    sentence: str
+    confidence: float               # 0..1
+    mode: Literal["select", "edit", "fallback_top1"]
+    source_rank: int | None         # hypothesis chosen (select mode)
+    needs_confirm: bool             # UI must ask the user before speaking
+    backend: Literal["ollama", "sarvam", "none"]
+    timing: Timing
+
+class ConsentRecord(BaseModel):
+    user_id: str
+    voice_owner_name: str
+    speaker_is_user: bool           # voice owner = the person using Ankahi
+    purpose: str                    # "speak on my behalf in Ankahi"
+    granted_at: datetime
+    revoked_at: datetime | None = None
+
+class SpeakResult(BaseModel):
+    wav_b64: str
+    sample_rate: int
+    engine: Literal["xtts_v2", "indicf5", "sarvam_stock"]
+    voice_id: str | None
+    synthetic: Literal[True] = True
+    timing: Timing
+```
+
+Public functions (the only cross-module entry points):
+
+| Module | Function |
+|---|---|
+| `ankahi.vad` | `lip_activity(frames_or_path) -> VADSegments` |
+| `ankahi.asr` | `transcribe(audio, lang, user_id=None, n_best=5) -> ASRResult` |
+| `ankahi.correct` | `correct(asr, history: list[str], vocab: list[str], backend="ollama") -> Correction` |
+| `ankahi.tts` | `register_voice(user_id, ref_wav, ref_text, consent) -> str`, `speak(text, lang, voice_id) -> SpeakResult`, `revoke_voice(voice_id)` |
+| `ankahi.tts.similarity` | `similarity(ref_wav, synth_wav) -> float` |
+
+## 5. HTTP API contract (`/api/v1`)
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/health` | none | `{mode: "local"\|"fallback", models_loaded: {...}}` |
+| POST | `/utterance` | multipart: `audio` (wav/webm), `lang`, `user_id`, `history` (json) | `{asr: ASRResult, correction: Correction, speech: SpeakResult \| null, timings: [Timing]}`. `speech` is null when `needs_confirm`. |
+| POST | `/speak` | json: `{text, lang, voice_id}` | `SpeakResult` (after the user confirms or edits) |
+| POST | `/voices` | multipart: `reference` (wav), `ref_text`, `consent` (json `ConsentRecord`) | `{voice_id}`, or 400 without consent |
+| DELETE | `/voices/{voice_id}` | none | `{revoked: true}`; deletes reference + embeddings |
+
+Visual VAD runs in the browser; the frontend uploads only lip-active audio. The Python VAD is used for offline eval and demo videos.
+
+## 6. Definition of done (every task)
+
+- [ ] Meets the done-criteria in the agent file and the delegation prompt.
+- [ ] Tests for the touched module pass: `uv run pytest tests/test_<module>*`.
+- [ ] Per-stage timing is logged.
+- [ ] No secrets, voice references, or datasets in git.
+- [ ] Contract unchanged, or the change was approved by the orchestrator and recorded here.
+- [ ] Handoff block returned; long output written to `docs/` or `logs/`.
+- [ ] For milestones: the evaluator has reviewed it (`docs/reviews/<milestone>.md`).

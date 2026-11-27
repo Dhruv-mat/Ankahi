@@ -1,0 +1,69 @@
+# Ankahi: project memory
+
+**Ankahi** ("unspoken"). People whose speech is damaged (dysarthria after stroke/CP/Parkinson's, whispering after throat surgery, weak voice in ICU) speak Hindi, English or Tamil into a close-talk mic, with a webcam on their face. Ankahi works out what they meant and says it clearly **in their own voice**, cloned with consent from an old recording.
+
+Built for the Scaler x Wispr "India Runs on Voice" hackathon, Round 2, theme: Healthcare access.
+**Deadline: 30 Nov 2026, 11:59 pm IST. Solo developer, exams from 2 Dec. Scope ruthlessly.**
+Deliverables: public GitHub repo (no secrets), YouTube demo under 3 min, PDF deck, optional live link.
+
+## Current phase
+**M1: n-best test on the user's simulated clips.** Phase 0 approved 27 Nov 2026.
+
+| Milestone | Scope | Status |
+|---|---|---|
+| M0 | Research, agents, CLAUDE.md/AGENTS.md | done |
+| M1 | n-best on the user's simulated clips: top-1 vs oracle WER/CER | in progress |
+| M2 | LLM correction (Gemma-3-12B local) | todo |
+| M3 | Voice cloning + consent (XTTS v2 hi/en, IndicF5 ta) | todo |
+| M4 | Basic web UI + Cloudflare Tunnel + Sarvam fallback | todo |
+| M5 | LoRA "lite": a few TORGO speakers, only if time on day 3 | stretch |
+| M6 | Demo script, deck content, repo cleanup | todo |
+
+Stop after each milestone, show results, ask questions.
+
+## Rules
+1. **Ask, don't assume.** Before each phase, batch open questions to the user with AskUserQuestion (max 4 per round). Never guess silently on models, datasets, languages, UI, deployment, anything that costs money, any download > 5 GB, or anything touching voice cloning/consent. If something is ambiguous mid-phase, stop and ask.
+2. **Tokens/context.** Subagents return the handoff block from AGENTS.md (paths + short bullets), never raw logs or whole files. Long output goes to `docs/` or `logs/`. Don't re-read large files already summarised.
+3. **Consent.** No voice cloning without a stored `ConsentRecord`. All generated speech is labelled synthetic. Reference voices never leave the machine and are never committed.
+4. **Secrets** only in `.env` (gitignored); `.env.example` is committed. `data/`, `logs/*.log`, model weights and adapters are gitignored.
+5. **UI is deliberately basic** until the user supplies Pinterest references for a design phase. No styling work.
+6. **Honest numbers.** Simulated clips are labelled as simulated. Sample sizes are always reported.
+
+## Pipeline and stack
+1. **Capture:** close mic at 16 kHz mono, webcam at 30 fps.
+2. **Visual VAD:** MediaPipe Face Landmarker (Tasks API) in the browser via `@mediapipe/tasks-vision`, using mouth aspect ratio + lip-motion energy. Audio is only sent while the user's lips move. A Python copy exists for eval.
+3. **ASR:** Whisper n-best (5-8 hypotheses + scores). **Gotcha:** `WhisperForConditionalGeneration.generate` returns identical copies for `num_return_sequences>1`, so call the generic `GenerationMixin.generate` with explicit decoder prompt ids; clips must be ≤ 30 s. Models: IndicWhisper (whisper-medium fine-tune, AI4Bharat Vistaar) for hi/ta, whisper-large-v3-turbo for en (pending M1 benchmark vs large-v3). WER + CER.
+4. **Personalisation (stretch):** PEFT LoRA on attention projections, one adapter per user, base frozen, fall back to base if the adapter is worse.
+5. **Correction:** Ollama + **Gemma-3-12B Q4** (local). The prompt carries the n-best + scores, language, last turns and personal vocab, and returns JSON `{sentence, confidence}`. Modes: select (MONA LISA/LISA-style) or minimal edit (HyPoradise-style). Low confidence -> the UI asks the user to confirm.
+6. **Voice:** XTTS v2 (`coqui-tts`, idiap fork) for hi/en; AI4Bharat **IndicF5** for ta. Consent screen first. Similarity measured with SpeechBrain ECAPA cosine (Resemblyzer as fallback). XTTS-v2 weights are CPML (non-commercial); disclose this in the deck.
+7. **Latency budget:** under 3 s end to end on the desktop; per-stage timings logged.
+
+**Backend:** Python 3.11, uv, PyTorch CUDA, FastAPI. Runs on the desktop (Windows 11, RTX 4070 Ti Super 16 GB, Ryzen 9 7900X, 32 GB RAM).
+**Frontend:** Vite + vanilla TypeScript single-page PWA on Vercel at **ankahi.dhruvtoocool.in**; backend exposed via Cloudflare Tunnel.
+**Fallback (desktop off):** Sarvam STT (saaras:v4) -> sarvam-m correction -> Sarvam TTS (bulbul:v3) stock voice. No cloning.
+
+**VRAM plan (decided):** per-language lazy loading. Gemma-3-12B stays resident; only the session language's ASR + TTS are on the GPU (~13-14 GB peak). Switching language reloads them (~5-10 s).
+
+## User decisions log
+- 27 Nov: scope M1-M4 + M6, M5 lite. Local LLM Gemma-3-12B (Ollama). Fallback LLM sarvam-m. Test data: user records simulated whispered/slurred clips (labelled simulated). Demo voice = user's own. 7-agent hierarchy (user's original). uv + Python 3.11. Vite + vanilla TS. Domain ankahi.dhruvtoocool.in.
+
+## Layout
+```
+ankahi/            python package: types.py, config.py, timing.py, vad/, asr/, correct/, tts/, consent/, api/, fallback/
+web/               single-page PWA frontend
+eval/              manifest.csv, metrics, run_all.py
+scripts/           data prep, training, benchmarks
+prompts/           LLM prompt templates
+docs/              research.md, research/, results.md, reviews/, charts/
+data/  logs/       gitignored
+.claude/agents/    subagent definitions (see AGENTS.md)
+```
+
+## Commands
+```
+uv sync                                   # install
+uv run uvicorn ankahi.api.main:app --port 8000
+uv run pytest
+uv run python -m eval.run_all             # regenerates docs/results.md + charts
+ollama run gemma3:12b                     # local LLM
+```
