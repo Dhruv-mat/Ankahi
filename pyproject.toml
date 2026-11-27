@@ -27,6 +27,7 @@ dependencies = [
     "httpx>=0.29.0",
     "peft>=0.22.0",
     "scipy>=1.17.1",
+    "six>=1.17.0",
 ]
 
 [dependency-groups]

@@ -13,3 +13,11 @@ Things only you can do. Each item says what it unblocks. Updated during the auto
 | 7 | **Code licence** for the public repo (e.g. MIT or Apache-2.0); README currently says "to be chosen" | LICENSE file | 1 min |
 
 `.env` does not exist yet. Copy `.env.example` to `.env` and fill it in.
+
+## Decisions waiting for you (raised by agents)
+- **Sarvam fallback LLM**: `sarvam-m` no longer appears in Sarvam's docs; they now list `sarvam-105b`. Use that? (The model name is configurable; the mock is used until a key exists.)
+- **hi/ta latency**: IndicWhisper ASR (~2.8–3.5 s on 10–14 s clips) + Gemma correction (~1.05 s p50) is over the 3 s budget. Options: (a) skip the LLM when hypotheses strongly agree, (b) switch to gemma3:4b, (c) fewer beams for hi/ta. I haven't changed anything; your real short clips (3–6 s) may already fit.
+- **Correction confidence** is weights I set by hand. The LLM's own confidence is almost always ~0.95, and one-letter meaning changes (Tamil எங்கே/இங்கே) can slip past confirmation. Tune on your real clips.
+- **Tamil voice (IndicF5)**: besides the HF gate + token, IndicF5's `f5_tts` package pins transformers<4.50 and numpy<=1.26.4, which clashes with our stack. It would need a **separate venv** for a Tamil TTS worker. Approve that?
+- **Consent policy**: (a) Revoking currently deletes *all* of a user's voices, not just one. OK? (b) Cloning someone else's voice (e.g. a family member's old recording, speaker_is_user=False) is allowed if a consent record exists. Keep that for real users (it fits the "old recording" story but needs the voice owner's or guardian's consent), or restrict cloning to your own voice?
+- **Listen check**: Hindi XTTS outputs of 3.7–6.7 s for short sentences may contain garbled sections. Please listen to `data/tts_samples/` before we quote quality.
