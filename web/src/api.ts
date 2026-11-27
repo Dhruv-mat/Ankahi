@@ -31,6 +31,14 @@ const env = import.meta.env;
 export const PRIMARY_BASE: string = (env.VITE_API_BASE || "http://localhost:8000").replace(/\/$/, "");
 export const FALLBACK_BASE: string = (env.VITE_FALLBACK_API_BASE || PRIMARY_BASE).replace(/\/$/, "");
 
+// Shared API token (ANKAHI_API_TOKEN on the server). Typed into the page once and
+// kept in localStorage; never baked into the public bundle.
+export const TOKEN_KEY = "ankahi.token";
+const authHeaders = (): Record<string, string> => {
+  const t = localStorage.getItem(TOKEN_KEY);
+  return t ? { Authorization: `Bearer ${t}` } : {};
+};
+
 export class Api {
   constructor(public base: string, public mode: Mode) {}
 
@@ -61,13 +69,13 @@ export class Api {
     fd.append("user_id", userId);
     fd.append("history", JSON.stringify(history));
     fd.append("vocab", JSON.stringify(vocab));
-    return this.json(await fetch(this.url("/utterance"), { method: "POST", body: fd }));
+    return this.json(await fetch(this.url("/utterance"), { method: "POST", body: fd, headers: authHeaders() }));
   }
 
   async speak(text: string, lang: Lang, voiceId: string | null, userId: string): Promise<SpeakResult> {
     return this.json(await fetch(this.url("/speak"), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({ text, lang, voice_id: voiceId, user_id: userId }),
     }));
   }
@@ -77,10 +85,10 @@ export class Api {
     fd.append("reference", reference, reference.name);
     fd.append("ref_text", refText);
     fd.append("consent", JSON.stringify(consent));
-    return this.json(await fetch(this.url("/voices"), { method: "POST", body: fd }));
+    return this.json(await fetch(this.url("/voices"), { method: "POST", body: fd, headers: authHeaders() }));
   }
 
   async revokeVoice(voiceId: string): Promise<{ revoked: boolean }> {
-    return this.json(await fetch(this.url(`/voices/${encodeURIComponent(voiceId)}`), { method: "DELETE" }));
+    return this.json(await fetch(this.url(`/voices/${encodeURIComponent(voiceId)}`), { method: "DELETE", headers: authHeaders() }));
   }
 }

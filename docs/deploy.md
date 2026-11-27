@@ -11,6 +11,10 @@ Suggested hostnames:
 Both the tunnel route and the CNAME have to live in the DNS zone for `dhruvtoocool.in`. If that zone is
 on Cloudflare (needed for `cloudflared tunnel route dns`), add the Vercel CNAME there too.
 
+## 0. Security first: API token
+
+Before starting the tunnel, set `ANKAHI_API_TOKEN` in `.env` (generate one with `py -c "import secrets; print(secrets.token_urlsafe(32))"`) and restart the backend. Every endpoint except `/api/v1/health` then requires `Authorization: Bearer <token>`. Without a token, the backend refuses any request that arrives through the tunnel (403), so nobody on the internet can make your cloned voice speak. Type the token into the "API token" field on the web page once; it is stored in that browser's localStorage and never shipped in the public bundle.
+
 ## 1. Backend on the desktop
 
 ```powershell

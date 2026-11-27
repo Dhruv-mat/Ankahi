@@ -220,3 +220,27 @@ def test_real_end_to_end(tmp_path, monkeypatch):
     j = r.json()
     assert j["asr"]["hypotheses"] and 0.0 <= j["correction"]["confidence"] <= 1.0
     assert [t["stage"] for t in j["timings"]][-1] == "total"
+
+
+# --- auth (added by orchestrator after the M4 review) ---------------------------
+
+def test_tunnel_request_refused_without_server_token(client, monkeypatch):
+    monkeypatch.delenv("ANKAHI_API_TOKEN", raising=False)
+    r = client.post("/api/v1/speak", json={"text": "hi", "lang": "en", "voice_id": "x"},
+                    headers={"CF-Connecting-IP": "203.0.113.5"})
+    assert r.status_code == 403
+
+
+def test_token_required_when_configured(client, monkeypatch):
+    monkeypatch.setenv("ANKAHI_API_TOKEN", "s3cret")
+    body = {"text": "hi", "lang": "en", "voice_id": "x"}
+    assert client.post("/api/v1/speak", json=body).status_code == 401
+    assert client.post("/api/v1/speak", json=body, headers={"Authorization": "Bearer wrong"}).status_code == 401
+    ok = client.post("/api/v1/speak", json=body, headers={"Authorization": "Bearer s3cret"})
+    assert ok.status_code not in (401, 403)
+    assert client.delete("/api/v1/voices/x").status_code == 401
+
+
+def test_health_is_open(client, monkeypatch):
+    monkeypatch.setenv("ANKAHI_API_TOKEN", "s3cret")
+    assert client.get("/api/v1/health").status_code == 200

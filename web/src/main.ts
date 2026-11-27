@@ -1,7 +1,7 @@
 // Ankahi single page: record -> n-best -> corrected sentence -> (confirm) -> synthetic voice.
 // Deliberately unstyled until the design phase.
 
-import { Api, FALLBACK_BASE, PRIMARY_BASE, type ConsentRecord, type Lang, type SpeakResult, type Timing, type UtteranceResponse } from "./api";
+import { Api, FALLBACK_BASE, PRIMARY_BASE, TOKEN_KEY, type ConsentRecord, type Lang, type SpeakResult, type Timing, type UtteranceResponse } from "./api";
 import { getVisualVadState } from "./vad";
 
 const MAX_SECONDS = 30;
@@ -251,6 +251,12 @@ $("confirm-btn").addEventListener("click", () => lastResult && speakText(lastRes
 $("edit-btn").addEventListener("click", () => speakText($<HTMLInputElement>("edit").value));
 $("recheck").addEventListener("click", () => { showError(""); selectBackend(); });
 $("user-id").addEventListener("change", refreshVoiceUi);
+const tokenInput = $<HTMLInputElement>("api-token");
+tokenInput.value = localStorage.getItem(TOKEN_KEY) ?? "";
+tokenInput.addEventListener("change", () => {
+  const t = tokenInput.value.trim();
+  if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY);
+});
 $<HTMLFormElement>("consent-form").addEventListener("submit", registerVoice);
 $("revoke").addEventListener("click", revokeVoice);
 $<HTMLInputElement>("ref-file").addEventListener("change", async () => {

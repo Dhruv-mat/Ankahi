@@ -21,13 +21,16 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+import hmac
+
+from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ValidationError
 
 from ankahi import config
 from ankahi.api import audio, stages, voices
 from ankahi.api.stages import StageUnavailable
+from ankahi.fallback.sarvam import SarvamError
 from ankahi.types import ConsentRecord, Timing
 
 log = logging.getLogger("ankahi.api")
@@ -151,9 +154,34 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=config.ALLOWED_ORIGINS,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Ankahi-Mode"],
+    allow_headers=["Content-Type", "X-Ankahi-Mode", "Authorization"],
 )
+
+# Requests that came through Cloudflare Tunnel / a proxy carry these headers.
+_PROXY_HEADERS = ("cf-connecting-ip", "x-forwarded-for", "cf-ray")
+
+
+def require_token(request: Request) -> None:
+    """Shared-token auth for everything except /health.
+
+    ANKAHI_API_TOKEN set   -> every request needs `Authorization: Bearer <token>`.
+    ANKAHI_API_TOKEN unset -> local development only: requests arriving via the
+    tunnel/proxy are refused, so the cloned voice can never be driven from the
+    internet without a token.
+    """
+    token = os.getenv("ANKAHI_API_TOKEN", "")
+    if not token:
+        if any(h in request.headers for h in _PROXY_HEADERS):
+            raise HTTPException(403, "remote access requires ANKAHI_API_TOKEN to be set on the server")
+        return
+    auth = request.headers.get("authorization", "")
+    given = auth[7:] if auth.lower().startswith("bearer ") else ""
+    if not hmac.compare_digest(given.encode(), token.encode()):
+        raise HTTPException(401, "missing or invalid API token")
+
+
 router = APIRouter(prefix="/api/v1")
+protected = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
 
 
 @router.get("/health")
@@ -173,7 +201,7 @@ def health(mode: str | None = Query(None), x_ankahi_mode: str | None = Header(No
     }
 
 
-@router.post("/utterance")
+@protected.post("/utterance")
 def utterance(
     audio_file: UploadFile = File(..., alias="audio"),
     lang: str = Form(...),
@@ -205,6 +233,8 @@ def utterance(
             mocked["correct"] = stages.fallback_mocked()["correct"]
     except StageUnavailable as e:
         raise HTTPException(503, str(e)) from e
+    except SarvamError as e:
+        raise HTTPException(502, f"fallback speech service failed: {e}") from e
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
 
@@ -254,7 +284,7 @@ class SpeakBody(BaseModel):
     user_id: str | None = None  # optional: look up the user's voice when voice_id is omitted
 
 
-@router.post("/speak")
+@protected.post("/speak")
 def speak(body: SpeakBody, mode: str | None = Query(None), x_ankahi_mode: str | None = Header(None)):
     m = resolve_mode(mode, x_ankahi_mode)
     if not body.text.strip():
@@ -272,6 +302,8 @@ def speak(body: SpeakBody, mode: str | None = Query(None), x_ankahi_mode: str | 
             res = clock.run("tts", stages.speak, body.text, body.lang, vid)
     except StageUnavailable as e:
         raise HTTPException(503, f"speech unavailable: {e}") from e
+    except SarvamError as e:
+        raise HTTPException(502, f"fallback speech service failed: {e}") from e
     except PermissionError as e:
         raise HTTPException(403, str(e)) from e
     except NotImplementedError as e:
@@ -283,7 +315,7 @@ def speak(body: SpeakBody, mode: str | None = Query(None), x_ankahi_mode: str | 
     return {**res.model_dump(mode="json"), "mode": m, "mock": is_mock, "timings": [t.model_dump() for t in timings]}
 
 
-@router.post("/voices")
+@protected.post("/voices")
 def register(
     reference: UploadFile | None = File(None),
     ref_text: str = Form(""),
@@ -329,7 +361,7 @@ def register(
     return {"voice_id": voice_id}
 
 
-@router.delete("/voices/{voice_id}")
+@protected.delete("/voices/{voice_id}")
 def revoke(voice_id: str):
     _check_id(voice_id, "voice_id")
     try:
@@ -343,6 +375,7 @@ def revoke(voice_id: str):
 
 
 app.include_router(router)
+app.include_router(protected)
 
 
 @app.get("/")

@@ -67,7 +67,8 @@ class Hypothesis(BaseModel):
 
 class ASRResult(BaseModel):
     lang: Lang
-    hypotheses: list[Hypothesis]    # 5-8 items, sorted by rank
+    hypotheses: list[Hypothesis]    # 1..n_best items, lexically distinct (deduped on normalised text),
+                                    # sorted by score; clean speech may legitimately give 1
     model_id: str
     adapter_id: str | None          # LoRA adapter used, None = base
     timing: Timing
@@ -110,6 +111,8 @@ Public functions (the only cross-module entry points):
 
 ## 5. HTTP API contract (`/api/v1`)
 
+Auth: every endpoint except `/health` requires `Authorization: Bearer $ANKAHI_API_TOKEN` when that env var is set. When it is unset, requests arriving via the tunnel/proxy are refused (403); local requests are allowed for development.
+
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/health` | none | `{mode: "local"\|"fallback", models_loaded: {...}}` |
@@ -117,6 +120,8 @@ Public functions (the only cross-module entry points):
 | POST | `/speak` | json: `{text, lang, voice_id}` | `SpeakResult` (after the user confirms or edits) |
 | POST | `/voices` | multipart: `reference` (wav), `ref_text`, `consent` (json `ConsentRecord`) | `{voice_id}`, or 400 without consent |
 | DELETE | `/voices/{voice_id}` | none | `{revoked: true}`; deletes reference + embeddings |
+
+Additive fields (orchestrator-approved after the M4 review): `/utterance` also accepts `vocab` (json list) and returns `mode`, `mock`, `mocked`, `speech_status`, `voice_id`; `/speak` accepts an optional `user_id` (looks up the user's voice when `voice_id` is omitted). `?mode=fallback` or the `X-Ankahi-Mode` header selects fallback mode per request. Fallback provider errors return 502.
 
 Visual VAD runs in the browser; the frontend uploads only lip-active audio. The Python VAD is used for offline eval and demo videos.
 
