@@ -1,0 +1,163 @@
+"""Turn docs/results.json into deck-ready PNG charts in docs/charts/.
+
+    py -3.11 -m uv run python scripts/charts.py
+
+Reads only docs/results.json (written by eval/run_all.py). Sections that are
+missing or empty are skipped with a note, so this works at every milestone.
+Expected keys: meta, asr[] (per lang x condition: top1/oracle/corrected wer/cer),
+torgo[] (speaker, base_wer, lora_wer, n_test), voice{own_mean, impostor_mean,
+real_vs_real}, latency[] (stage, p50_ms, p95_ms).
+"""
+
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "docs" / "results.json"
+OUT = ROOT / "docs" / "charts"
+
+# Validated categorical slots (light surface), fixed order: blue, orange, aqua.
+SERIES = {"top-1": "#2a78d6", "best of 5 (oracle)": "#eb6834", "LLM-corrected": "#1baf7a"}
+SURFACE, INK, INK2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
+LANG_NAME = {"en": "English", "hi": "Hindi", "ta": "Tamil"}
+COND_ORDER = ["clean", "noisy_lowpass", "slow_slurred", "whisper", "severe"]
+COND_LABEL = {"clean": "clean", "noisy_lowpass": "noisy +\nlow-pass", "slow_slurred": "slow +\nslurred",
+              "whisper": "whisper", "severe": "severe"}
+
+plt.rcParams.update({
+    "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
+    "axes.edgecolor": AXIS, "axes.labelcolor": INK2, "xtick.color": MUTED, "ytick.color": MUTED,
+    "text.color": INK, "font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
+    "axes.grid": True, "axes.grid.axis": "y", "grid.color": GRID, "grid.linewidth": 0.6,
+    "axes.axisbelow": True,
+})
+
+
+def _pct(v):
+    return None if v is None else 100 * v
+
+
+def _bars(ax, groups, series, width=0.26, fmt="{:.0f}"):
+    """Grouped bars with a 2px-ish surface gap and a direct value label on every bar."""
+    n = len(series)
+    for i, (name, color, values) in enumerate(series):
+        xs = [g + (i - (n - 1) / 2) * width for g in range(len(groups))]
+        for x, v in zip(xs, values):
+            if v is None:
+                ax.text(x, 0, "n/a", ha="center", va="bottom", fontsize=7, color=MUTED)
+                continue
+            ax.bar(x, v, width * 0.92, color=color, edgecolor=SURFACE, linewidth=1.5)
+            ax.text(x, v, fmt.format(v), ha="center", va="bottom", fontsize=7, color=INK2)
+    ax.set_xticks(range(len(groups)))
+    ax.set_xticklabels(groups)
+
+
+def _legend(fig, names):
+    handles = [plt.Rectangle((0, 0), 1, 1, color=SERIES[n]) for n in names]
+    fig.legend(handles, names, loc="upper right", ncol=len(names), frameon=False, fontsize=9)
+
+
+def chart_asr(res, metric):
+    rows = res.get("asr") or []
+    langs = [lg for lg in ("en", "hi", "ta") if any(r["lang"] == lg for r in rows)]
+    if not langs:
+        return None
+    has_corr = any(r.get(f"corrected_{metric}") is not None for r in rows)
+    names = ["top-1", "best of 5 (oracle)"] + (["LLM-corrected"] if has_corr else [])
+    keys = {"top-1": "top1", "best of 5 (oracle)": "oracle", "LLM-corrected": "corrected"}
+    fig, axes = plt.subplots(1, len(langs), figsize=(4.2 * len(langs), 3.8), sharey=True, squeeze=False)
+    for ax, lg in zip(axes[0], langs):
+        by = {r["condition"]: r for r in rows if r["lang"] == lg}
+        conds = [c for c in COND_ORDER if c in by]
+        series = [(n, SERIES[n], [_pct(by[c].get(f"{keys[n]}_{metric}")) for c in conds]) for n in names]
+        _bars(ax, [COND_LABEL[c] for c in conds], series)
+        n_clips = sum(by[c]["n"] for c in conds)
+        ax.set_title(f"{LANG_NAME[lg]}  (n={n_clips} clips)", fontsize=10, color=INK, loc="left")
+        ax.tick_params(axis="x", labelsize=8)
+    axes[0][0].set_ylabel(f"{metric.upper()} (%), lower is better")
+    _legend(fig, names)
+    label = (res.get("meta") or {}).get("label", "")
+    title = "top-1 vs best-of-5" + (" vs LLM-corrected" if has_corr else " (LLM-corrected pending)")
+    fig.suptitle(f"ASR {metric.upper()}: {title}", x=0.01, ha="left", fontsize=12)
+    fig.text(0.01, 0.005, label, fontsize=7.5, color=MUTED)
+    fig.tight_layout(rect=(0, 0.03, 1, 0.93))
+    return fig
+
+
+def chart_torgo(res):
+    rows = res.get("torgo") or []
+    if not rows:
+        return None
+    fig, ax = plt.subplots(figsize=(5.5, 3.6))
+    spk = [f"{r['speaker']}\n(n={r.get('n_test', '?')})" for r in rows]
+    _bars(ax, spk, [("base", SERIES["top-1"], [_pct(r.get("base_wer")) for r in rows]),
+                    ("LoRA", SERIES["best of 5 (oracle)"], [_pct(r.get("lora_wer")) for r in rows])], width=0.34)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in (SERIES["top-1"], SERIES["best of 5 (oracle)"])]
+    fig.legend(handles, ["base Whisper", "+ personal LoRA adapter"], loc="upper right", ncol=2, frameon=False, fontsize=9)
+    ax.set_ylabel("WER (%), held-out prompts")
+    fig.suptitle("TORGO dysarthric speakers: personalisation", x=0.01, ha="left", fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.88))
+    return fig
+
+
+def chart_voice(res):
+    v = res.get("voice") or {}
+    pairs = [("synthetic vs\nown reference", v.get("own_mean")), ("synthetic vs\nother speaker", v.get("impostor_mean")),
+             ("two real\nspeakers", v.get("real_vs_real"))]
+    pairs = [(k, val) for k, val in pairs if val is not None]
+    if not pairs:
+        return None
+    fig, ax = plt.subplots(figsize=(5, 3.4))
+    _bars(ax, [k for k, _ in pairs], [("similarity", SERIES["top-1"], [val for _, val in pairs])], width=0.5, fmt="{:.2f}")
+    ax.set_ylabel("ECAPA cosine similarity")
+    ax.set_ylim(0, 1)
+    fig.suptitle("Cloned voice: speaker similarity", x=0.01, ha="left", fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    return fig
+
+
+def chart_latency(res):
+    rows = res.get("latency") or []
+    if not rows:
+        return None
+    fig, ax = plt.subplots(figsize=(6, 0.5 * len(rows) + 1.6))
+    stages = [r["stage"] for r in rows][::-1]
+    p50 = [r["p50_ms"] / 1000 for r in rows][::-1]
+    ax.barh(stages, p50, color=SERIES["top-1"], edgecolor=SURFACE, height=0.6)
+    for y, val in enumerate(p50):
+        ax.text(val, y, f" {val:.2f} s", va="center", fontsize=8, color=INK2)
+    ax.axvline(3.0, color=MUTED, linewidth=1, linestyle="--")
+    ax.text(3.0, len(rows) - 0.4, " 3 s budget", fontsize=8, color=MUTED, va="center")
+    ax.grid(axis="x"), ax.grid(axis="y", visible=False)
+    ax.set_xlabel("seconds (median)")
+    fig.suptitle("Latency per stage", x=0.01, ha="left", fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    return fig
+
+
+def main():
+    if not RESULTS.exists():
+        raise SystemExit(f"{RESULTS} not found; run `python -m eval.run_all` first")
+    res = json.loads(RESULTS.read_text(encoding="utf-8"))
+    OUT.mkdir(parents=True, exist_ok=True)
+    charts = {"asr_wer": lambda: chart_asr(res, "wer"), "asr_cer": lambda: chart_asr(res, "cer"),
+              "torgo_lora": lambda: chart_torgo(res), "voice_similarity": lambda: chart_voice(res),
+              "latency": lambda: chart_latency(res)}
+    for name, make in charts.items():
+        fig = make()
+        if fig is None:
+            print(f"skip {name}: no data in results.json yet")
+            continue
+        path = OUT / f"{name}.png"
+        fig.savefig(path, dpi=200)
+        plt.close(fig)
+        print(f"wrote {path.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()
