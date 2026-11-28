@@ -54,3 +54,8 @@
 - Done since last check: keys verified (HF token + IndicF5 access, Sarvam key); real Sarvam end-to-end test (STT 0.5 s, TTS 2.6 s) found and fixed a correction bug (reasoning_effort); Roman Hindi + meanings + voice paragraphs added; pre-public hygiene (tunnel URL scrubbed from unpushed history, check_public.py clean); MIT licence.
 - In progress: guided /record session (record.html rebuilt 01:09, agent finishing); Sarvam STT baseline 250/250 cached, Whisper large-v3 hi baseline running; IndicF5 Tamil venv installed, test running. No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
 - Blockers: user recordings (hi + en; 0 so far); MCP logins planned for the morning; backend restart deferred until "clips done".
+
+**29 Nov, 01:41 IST**
+- Done since last check: guided /record session shipped; PIN + lockout replaced the access code; IndicF5 Tamil works in its own venv (similarity 0.79 own vs 0.10–0.18 others; ~5 s per sentence); Sarvam + Whisper large-v3 baselines added (Sarvam beats ours on synthetic data); /record "too quiet" bug found with a real-browser e2e test (level-bar code crashed every audio frame) and fixed (64c27e2).
+- In progress: user is recording: 26 Hindi takes so far (sentences 1–9, all three styles) with matching video; no clipping, nothing cut short; whispers peak -39..-23 dBFS. Many takes run to the 8 s cap (auto-stop not ending on silence), which is harmless for scoring but slows the session; will tune after this session. No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
+- Blockers: rest of the recordings (Hindi 10, English, voice samples), then "clips done" → M1→M2 run; MCP logins in the morning.
