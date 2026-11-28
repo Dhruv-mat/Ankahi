@@ -19,3 +19,8 @@
 - Done since last check: LoRA training finished for F03, M01 and F03_5min (all DONE, no crashes, 3–8 min each, peak 3.4 GB); every adapter beat base on validation, so all are kept. M5 code committed (5ebc98c). M5 numbers are deliberately NOT published yet.
 - In progress: evaluator's M5 audit, comparing test prompts with training prompts, WER for seen vs never-seen prompts, insertion/hallucination breakdown, then the M5 review. logs/torgo_audit.json is being written (updated 21:59). No training running.
 - Blockers: none for autonomous work; user items unchanged in docs/blocked.md.
+
+**28 Nov, 22:11 IST**
+- Done since last check: M5 leakage audit (no leaks; all test prompts unseen); deck headline = never-seen prompts vs loop-guarded base (F03 61.5% → 22.2%, M01 201.5% → 46.0% WER); evaluator re-checked M2/M4 (auth bypass probes all blocked); fallback 502 test added; 78/78 tests pass; docs/status.md written; all committed (1f8ed8f).
+- In progress: nothing. Autonomous run complete. No LoRA training running (last entry: DONE F03_5min at 21:50).
+- Blockers: user items in docs/blocked.md; awaiting your go/no-go on adding a repetition guard to base decoding (changes signed-off numbers, ~1–1.5 h reruns).
