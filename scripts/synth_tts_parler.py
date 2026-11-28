@@ -46,6 +46,11 @@ VOICES = {
 }
 VOICES_EXTRA: dict[str, list[str]] = {"hi": [], "ta": []}  # filled only if validated (see README)
 
+# FALLBACK (Indic Parler-TTS gate not open): public ungated Apache-2.0 parler-tts-mini-v1, English only.
+# Named speakers from its model card (recommended ones).
+if MODEL_ID != "ai4bharat/indic-parler-tts":
+    VOICES = {"en": ["Jon", "Lea", "Gary", "Jenna", "Mike", "Laura"], "hi": [], "ta": []}
+
 PACE = ["at a slightly slow pace", "at a moderate pace", "at a moderate pace", "at a slightly fast pace"]
 PITCH = ["with a slightly low pitch", "with a moderate pitch", "with a slightly high pitch"]
 TONE = ["in a slightly monotone voice", "in a neutral tone", "in a mildly expressive tone"]

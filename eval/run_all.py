@@ -26,6 +26,7 @@ from ankahi.asr.metrics import cer, normalize, oracle, wer
 from eval import baseline_report as br
 from eval import guard_compare as gc
 from eval import loop_scan
+from eval import synthds
 from eval import baselines, cache_real, real_report
 from eval.cache_nbest import CACHE, MANIFEST, load_cache, load_manifest
 from eval.degrade import CONDITIONS
@@ -526,6 +527,8 @@ def write_md(results: dict) -> None:
                   "numbers above are pooled across heterogeneous runs."]
     else:
         L.append("pending (VAD, ASR, correction, TTS, total; p50/p95).")
+    if results.get("synthds"):
+        L += [""] + synthds.section(results["synthds"])
     L += [
         "",
         "## Attribution",
@@ -639,6 +642,11 @@ def main() -> None:
     except Exception as e:  # noqa: BLE001
         results["guard_remaining_loops"] = {}
         print(f"loop_scan failed: {type(e).__name__}: {e}", flush=True)
+    try:  # synthetic stress test: scored from caches only (eval.synthds nbest/correct fill them)
+        results["synthds"] = synthds.build()
+    except Exception as e:  # noqa: BLE001
+        results["synthds"] = {}
+        print(f"synthds failed: {type(e).__name__}: {e}", flush=True)
     results["voice"] = load_voice()
     results["latency"], results["meta"]["latency_source"] = load_latency()
     results["torgo"] = load_torgo()

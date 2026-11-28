@@ -7,20 +7,20 @@
 > dysarthric, post-stroke or whispering users. Sections 1-2 are synthetic; section 3 is the author's own
 > real recordings (60 clips, one speaker, whisper/slurred acted); section 4 is real dysarthric speech (TORGO).
 
-Generated 2026-11-29 04:39 by `uv run python -m eval.run_all` from `logs/synth_nbest.jsonl`.
+Generated 2026-11-29 04:50 by `uv run python -m eval.run_all` from `logs/synth_nbest.jsonl`.
 Clips: 375 (64 FLEURS utterances x 5 conditions). Corrector: ok (ankahi.correct, backend=ollama, history=[], vocab=[]).
 
-## Milestone sign-off (independent evaluator review, 2026-11-27; M2, M4, M5 updated 2026-11-28; M1, M2 real-clip evidence 2026-11-29; **post-guard re-evaluation of M1, M2, M5 on 2026-11-29**)
+## Milestone sign-off (independent evaluator review, 2026-11-27; M2, M4, M5 updated 2026-11-28; M1, M2 real-clip evidence 2026-11-29; **post-guard re-evaluation of M1, M2, M5 on 2026-11-29; post-safety-fix check 2026-11-29**)
 
 Tests: `py -3.11 -m uv run pytest -q` -> **77 passed, 0 skipped** (full suite rerun by the evaluator on 2026-11-28, `logs/review_full_tests.log`). The ASR guard commit ea50ccf reports 123 passing tests; the evaluator did not re-run the suite after it. `web: npm run build` -> OK (2026-11-28). All ASR, correction and TORGO numbers below were regenerated on 2026-11-29 with the guarded decoder (pre-guard caches archived in `logs/pre_guard/`; `docs/results.md` sections 1c, 3, 4e).
 
 | Milestone | Verdict | Key caveats | Review file |
 |---|---|---|---|
 | M1 n-best ASR | Signed off with caveats (post-guard 2026-11-29) | **Real clips (60, one speaker, whisper/slurred acted, N=10 per cell), top-1 / best-of-5 WER %:** hi normal 4.8 / 3.2, whisper 30.6 / 25.8, slurred 77.4 / 67.7; en normal 1.6 / 1.6, whisper 16.4 / 6.6, slurred **65.6 / 54.1 (was 1173.8 / 1159.0 before the guard; the three loop clips are now one-word stubs `Hey,` / `hmm`, not recognition)**. hi and en normal/whisper cells unchanged by the guard. Whisper large-v3 hi 611 / 971 % -> 58 / 92 %. Repetition loops 4 -> 1 of 60 real clips (a spaceless `हूँहूँ...` the collapse cannot see) and 5 -> 1 of 375 synthetic; no truncation of normal speech seen (top-1 changed on 0 clips in the clean/noisy/slurred/whisper synthetic cells). Synthetic headline: only en severe (188.8 -> 50.4) and hi severe (76.4 -> 75.2) moved. Sarvam saaras:v4 still beats us in hi impaired speech (16.1 / 59.7) and en whisper (11.5); no Tamil real-clip evidence; hi/ta latency about 3 s; stale guard comment nbest.py:36-41 | [M1.md](reviews/M1.md) |
-| M2 LLM correction | Signed off with caveats (post-guard 2026-11-29) | Real clips: corrected WER hi whisper 30.6 -> 25.8 (2 clips), hi slurred and all other cells unchanged, en slurred 65.6 -> 62.3 (1 clip); improved 4 / worse 1 / unchanged 55 of 60. Synthetic (N=375): 52 improved, 18 worse, 305 unchanged (was 54 / 16 / 305). The earlier "1173.8 -> 65.6" was loop truncation and is gone. **New: collapsed loop stubs are confident and no longer flagged (needs_confirm 11 -> 6 on real clips; the three en slurred stubs went from flagged to unflagged), and corrections are not reproducible at temperature 0 (2/55 real clips differ between runs): treat 1-2 clip differences as noise.** Confirm gate also flags a correct clip and passes fluent wrong sentences; hi ASR + correction p50 2.8 s / p95 3.6 s exceeds the 3 s budget at p95; Sarvam correction untested | [M2.md](reviews/M2.md) |
+| M2 LLM correction | Signed off with caveats (post-guard 2026-11-29) | Real clips: corrected WER hi whisper 30.6 -> 25.8 (2 clips), hi slurred and all other cells unchanged, en slurred 65.6 -> 62.3 (1 clip); improved 4 / worse 1 / unchanged 55 of 60. Synthetic (N=375): 52 improved, 18 worse, 305 unchanged (was 54 / 16 / 305). The earlier "1173.8 -> 65.6" was loop truncation and is gone. **Post-safety-fix (LOOP_PENALTY + low-ASR-score rule): collapsed stubs are flagged again (en slurred 003/009/010 all `needs_confirm`; real needs_confirm 6 -> 9: en slurred 2 -> 5, all other cells unchanged, 0 flags on normal speech; WER unchanged on all 60 clips); remaining gap: spaceless char-level loops are not penalised. Corrections are not reproducible at temperature 0 (2/55 real clips differ between runs): treat 1-2 clip differences as noise.** Confirm gate also flags a correct clip and passes fluent wrong sentences; hi ASR + correction p50 2.8 s / p95 3.6 s exceeds the 3 s budget at p95; Sarvam correction untested | [M2.md](reviews/M2.md) |
 | M3 Voice + consent | Signed off with caveats | public test voices only (user's own voice pending); Tamil/IndicF5 blocked on HF gate; Hindi output not listen-checked | [M3.md](reviews/M3.md) |
 | M4 App | Signed off with caveats (local demo + token-protected tunnel) | **API auth blocker closed** (22 bypass attempts incl. header spoofing, missing/wrong/case variants all refused; set `ANKAHI_API_TOKEN` before the tunnel); SarvamError -> 502 verified at both call sites but not covered by the test suite; browser click-through pending; no desktop-off fallback host; Sarvam mocked | [M4.md](reviews/M4.md) |
-| M5 LoRA lite | **Signed off with caveats (post-guard 2026-11-29)** | no leakage (0 test prompts/recordings/audio in train or val; seen bucket N = 0, every number is unseen-prompt). **Unseen-prompt WER, base with the guarded decoder -> LoRA: F03 29.3 -> 22.2 % (N=194), M01 98.5 -> 46.0 % (N=154), F03 5-min adapter 29.3 -> 25.3 % (CER 17.0 -> 14.8 %).** The pre-guard "698 / 2019 %" base WER was loops (697.6 -> 29.3, 2019.1 -> 98.5 after the guard); the honest F03 gain is 7 points (exact match 45.9 -> 58.8 %), M01's stays large (exact match 13.6 -> 37.0 %). LoRA numbers unchanged by the guard. 1 spaceless `goatgoat...` char loop remains (F03 5-min), 4 letter-run loops on M01 base; 2 speakers, same sessions in train and test, no CIs; fallback rule weak | [M5.md](reviews/M5.md) |
+| M5 LoRA lite | **Signed off with caveats (post-guard 2026-11-29)** | no leakage (0 test prompts/recordings/audio in train or val; seen bucket N = 0, every number is unseen-prompt). **Unseen-prompt WER, base with the guarded decoder -> LoRA: F03 29.3 -> 22.2 % (N=194), M01 98.9 -> 46.0 % (98.5 before the loop penalty) (N=154), F03 5-min adapter 29.3 -> 25.3 % (CER 17.0 -> 14.8 %).** The pre-guard "698 / 2019 %" base WER was loops (697.6 -> 29.3, 2019.1 -> 98.9 after the guard and loop penalty); the honest F03 gain is 7 points (exact match 45.9 -> 58.8 %), M01's stays large (exact match 13.6 -> 37.0 %). LoRA numbers unchanged by the guard. 1 spaceless `goatgoat...` char loop remains (F03 5-min), 4 letter-run loops on M01 base; 2 speakers, same sessions in train and test, no CIs; fallback rule weak | [M5.md](reviews/M5.md) |
 
 **Sarvam caveat (unchanged):** Sarvam saaras:v4 results are an informal comparison only. Sarvam's Terms of Service (v2.0, section 10.5(a)) restrict using its outputs to develop, train or test ML systems without written permission; Sarvam outputs are used solely to compare against Sarvam itself and never to train, tune or select our models. The Sarvam caches were not regenerated by the guard re-run.
 
@@ -400,8 +400,8 @@ Source: logs/timings.jsonl (per-stage records pooled over all runs so far: bench
 
 | stage | N | p50 ms | p95 ms |
 |---|---:|---:|---:|
-| asr | 4719 | 168 | 4243 |
-| correct | 1815 | 1286 | 3318 |
+| asr | 4801 | 171 | 4213 |
+| correct | 2203 | 1222 | 3079 |
 | tts | 859 | 3774 | 6726 |
 
 No end-to-end `total` measurements yet, so the 3 s budget cannot be checked; stage
@@ -409,37 +409,118 @@ numbers above are pooled across heterogeneous runs.
 
 ## Synthetic stress test (M2 at scale)
 
-> **SYNTHETIC (Indic/Parler/IndicF5 TTS + simulated damage). Never a headline number.** Test split only (0 clips scored; languages: ). Audio is TTS speech with signal-processing damage, not people with impaired speech.
+> **SYNTHETIC (Indic/Parler/IndicF5 TTS + simulated damage). Never a headline number.** Test split only (388 clips scored; languages: en, ta). Audio is TTS speech with signal-processing damage, not people with impaired speech.
 > Pipeline: guarded `transcribe(n_best=5)` then `correct(history=[], vocab=[], backend="ollama")`. The reference text is used only for scoring (never in ASR or the corrector). WER/CER are corpus-level (weighted by reference words/chars), normalisation as elsewhere in this file. best-of-5 = oracle n-best. impr/wors/same = per-clip WER of corrected vs top-1. confirm prec. = share of flagged (needs_confirm) clips whose corrected output is actually wrong (WER > 0); miss rate = share of unflagged clips whose corrected output is wrong. Cells are small (N shown); treat differences of a few points as noise.
 
 > Hindi is **not** included in this run: its synthetic clips were still being generated. Re-running `py -3.11 -m eval.synthds` picks up new Hindi rows and skips cached ones.
 
+> **Tamil:** this is Tamil's only accuracy coverage in this project (no real Tamil recordings exist), and it is synthetic. Treat it as a pipeline sanity check, not a measure of Tamil users' experience.
+
 ### Summary per language (SYNTHETIC (Indic/Parler/IndicF5 TTS + simulated damage))
 
+- **en**: corrected WER 13.7% vs top-1 14.7% vs best-of-5 10.5% (N=200; 13 clips improved, 2 worsened, 185 unchanged). Correction helps at severity none (8.1->6.8%), mild (11.7->10.9%), moderate (13.7->12.3%), severe (23.4->22.6%). Confirm flag: 10/200 clips flagged, 100.0% of flagged were wrong (precision), but 67/190 unflagged outputs (35.3%) were wrong (miss rate); only 13.0% of all wrong outputs were flagged. Oracle gap 4.2 pts; the corrector captures 25% of it.
+- **ta**: corrected WER 16.5% vs top-1 19.3% vs best-of-5 10.3% (N=188; 30 clips improved, 7 worsened, 151 unchanged). Correction helps at severity none (10.1->8.8%), mild (19.1->13.6%), moderate (15.0->13.4%), severe (28.5->25.5%). Confirm flag: 2/188 clips flagged, 100.0% of flagged were wrong (precision), but 93/186 unflagged outputs (50.0%) were wrong (miss rate); only 2.1% of all wrong outputs were flagged. Oracle gap 9.0 pts; the corrector captures 31% of it.
 
 ### Overall per language (SYNTHETIC (Indic/Parler/IndicF5 TTS + simulated damage))
 
 | Lang | Subset | N | top-1 WER | best-of-5 WER | corr. WER | top-1 CER | best-of-5 CER | corr. CER | impr/wors/same | flagged | confirm prec. | miss rate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| en | all | 200 | 14.7 | 10.5 | 13.7 | 10.7 | 7.3 | 10.3 | 13/2/185 | 10 (5.0%) | 100.0 (10/10) | 35.3 (67/190) |
+| en | degraded only | 150 | 16.9 | 12.5 | 16.0 | 12.1 | 8.4 | 11.8 | 9/1/140 | 8 (5.3%) | 100.0 (8/8) | 38.0 (54/142) |
+| ta | all | 188 | 19.3 | 10.3 | 16.5 | 4.7 | 3.1 | 4.3 | 30/7/151 | 2 (1.1%) | 100.0 (2/2) | 50.0 (93/186) |
+| ta | degraded only | 141 | 22.4 | 12.8 | 19.1 | 5.7 | 3.9 | 5.3 | 23/4/114 | 2 (1.4%) | 100.0 (2/2) | 54.0 (75/139) |
 
 ### By language x severity, all conditions; clean = none (SYNTHETIC (Indic/Parler/IndicF5 TTS + simulated damage))
 
 | Lang | Severity | N | top-1 WER | best-of-5 WER | corr. WER | top-1 CER | best-of-5 CER | corr. CER | impr/wors/same | flagged | confirm prec. | miss rate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| en | none | 50 | 8.1 | 4.4 | 6.8 | 6.3 | 3.9 | 5.8 | 4/1/45 | 2 (4.0%) | 100.0 (2/2) | 27.1 (13/48) |
+| en | mild | 53 | 11.7 | 8.4 | 10.9 | 8.4 | 5.5 | 7.9 | 4/1/48 | 0 (0.0%) | n/a | 32.1 (17/53) |
+| en | moderate | 42 | 13.7 | 7.8 | 12.3 | 8.5 | 3.8 | 8.0 | 2/0/40 | 2 (4.8%) | 100.0 (2/2) | 37.5 (15/40) |
+| en | severe | 55 | 23.4 | 18.9 | 22.6 | 17.8 | 14.1 | 17.7 | 3/0/52 | 6 (10.9%) | 100.0 (6/6) | 44.9 (22/49) |
+| ta | none | 47 | 10.1 | 2.9 | 8.8 | 1.7 | 0.5 | 1.4 | 7/3/37 | 0 (0.0%) | n/a | 38.3 (18/47) |
+| ta | mild | 37 | 19.1 | 6.8 | 13.6 | 4.0 | 1.8 | 3.2 | 9/1/27 | 0 (0.0%) | n/a | 48.6 (18/37) |
+| ta | moderate | 40 | 15.0 | 7.1 | 13.4 | 3.1 | 1.6 | 3.0 | 5/3/32 | 0 (0.0%) | n/a | 55.0 (22/40) |
+| ta | severe | 64 | 28.5 | 19.5 | 25.5 | 8.2 | 6.5 | 7.8 | 9/0/55 | 2 (3.1%) | 100.0 (2/2) | 56.5 (35/62) |
 
 ### By language x condition (SYNTHETIC (Indic/Parler/IndicF5 TTS + simulated damage))
 
 | Lang | Condition | N | top-1 WER | best-of-5 WER | corr. WER | top-1 CER | best-of-5 CER | corr. CER | impr/wors/same | flagged | confirm prec. | miss rate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| en | clean | 50 | 8.1 | 4.4 | 6.8 | 6.3 | 3.9 | 5.8 | 4/1/45 | 2 (4.0%) | 100.0 (2/2) | 27.1 (13/48) |
+| en | whisper | 50 | 14.3 | 10.2 | 13.5 | 9.2 | 5.6 | 9.0 | 3/0/47 | 0 (0.0%) | n/a | 38.0 (19/50) |
+| en | slurred | 50 | 26.6 | 20.6 | 25.0 | 19.7 | 14.9 | 19.1 | 4/1/45 | 6 (12.0%) | 100.0 (6/6) | 45.5 (20/44) |
+| en | noisy | 50 | 9.9 | 6.8 | 9.4 | 7.6 | 4.9 | 7.3 | 2/0/48 | 2 (4.0%) | 100.0 (2/2) | 31.2 (15/48) |
+| ta | clean | 47 | 10.1 | 2.9 | 8.8 | 1.7 | 0.5 | 1.4 | 7/3/37 | 0 (0.0%) | n/a | 38.3 (18/47) |
+| ta | whisper | 47 | 16.9 | 6.8 | 13.0 | 3.1 | 1.7 | 2.7 | 7/1/39 | 0 (0.0%) | n/a | 44.7 (21/47) |
+| ta | slurred | 47 | 38.1 | 27.4 | 34.2 | 11.9 | 9.5 | 11.4 | 9/1/37 | 2 (4.3%) | 100.0 (2/2) | 84.4 (38/45) |
+| ta | noisy | 47 | 12.1 | 4.2 | 10.1 | 2.2 | 0.6 | 1.8 | 7/2/38 | 0 (0.0%) | n/a | 34.0 (16/47) |
 
 ### By language x condition x severity (SYNTHETIC (Indic/Parler/IndicF5 TTS + simulated damage))
 
 | Lang | Condition | Severity | N | top-1 WER | best-of-5 WER | corr. WER | top-1 CER | best-of-5 CER | corr. CER | impr/wors/same | flagged | confirm prec. | miss rate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| en | clean | none | 50 | 8.1 | 4.4 | 6.8 | 6.3 | 3.9 | 5.8 | 4/1/45 | 2 (4.0%) | 100.0 (2/2) | 27.1 (13/48) |
+| en | whisper | mild | 17 | 14.0 | 7.9 | 13.2 | 10.1 | 4.4 | 10.0 | 1/0/16 | 0 (0.0%) | n/a | 29.4 (5/17) |
+| en | whisper | moderate | 13 | 11.2 | 9.0 | 10.1 | 4.8 | 3.5 | 4.6 | 1/0/12 | 0 (0.0%) | n/a | 30.8 (4/13) |
+| en | whisper | severe | 20 | 16.0 | 12.2 | 15.5 | 11.0 | 7.5 | 10.6 | 1/0/19 | 0 (0.0%) | n/a | 50.0 (10/20) |
+| en | slurred | mild | 20 | 14.8 | 12.3 | 14.2 | 11.1 | 9.1 | 10.6 | 2/1/17 | 0 (0.0%) | n/a | 35.0 (7/20) |
+| en | slurred | moderate | 15 | 15.9 | 8.4 | 13.1 | 11.3 | 4.7 | 10.0 | 1/0/14 | 2 (13.3%) | 100.0 (2/2) | 38.5 (5/13) |
+| en | slurred | severe | 15 | 53.0 | 43.5 | 51.3 | 40.4 | 33.2 | 40.4 | 1/0/14 | 4 (26.7%) | 100.0 (4/4) | 72.7 (8/11) |
+| en | noisy | mild | 16 | 5.1 | 3.4 | 4.2 | 3.1 | 1.5 | 2.2 | 1/0/15 | 0 (0.0%) | n/a | 31.2 (5/16) |
+| en | noisy | moderate | 14 | 13.4 | 6.2 | 13.4 | 9.0 | 2.9 | 9.0 | 0/0/14 | 0 (0.0%) | n/a | 42.9 (6/14) |
+| en | noisy | severe | 20 | 11.2 | 9.5 | 10.7 | 9.9 | 8.3 | 9.9 | 1/0/19 | 2 (10.0%) | 100.0 (2/2) | 22.2 (4/18) |
+| ta | clean | none | 47 | 10.1 | 2.9 | 8.8 | 1.7 | 0.5 | 1.4 | 7/3/37 | 0 (0.0%) | n/a | 38.3 (18/47) |
+| ta | whisper | mild | 12 | 14.1 | 4.2 | 8.5 | 3.5 | 1.8 | 2.3 | 2/0/10 | 0 (0.0%) | n/a | 33.3 (4/12) |
+| ta | whisper | moderate | 13 | 14.8 | 4.5 | 12.5 | 2.4 | 1.1 | 2.4 | 2/1/10 | 0 (0.0%) | n/a | 53.8 (7/13) |
+| ta | whisper | severe | 22 | 19.6 | 9.5 | 15.5 | 3.4 | 2.1 | 3.2 | 3/0/19 | 0 (0.0%) | n/a | 45.5 (10/22) |
+| ta | slurred | mild | 11 | 27.8 | 13.9 | 20.8 | 6.1 | 3.5 | 5.2 | 3/0/8 | 0 (0.0%) | n/a | 81.8 (9/11) |
+| ta | slurred | moderate | 14 | 20.2 | 13.1 | 17.9 | 5.1 | 3.2 | 5.1 | 2/1/11 | 0 (0.0%) | n/a | 71.4 (10/14) |
+| ta | slurred | severe | 22 | 53.0 | 41.7 | 49.7 | 18.1 | 15.6 | 17.5 | 4/0/18 | 2 (9.1%) | 100.0 (2/2) | 95.0 (19/20) |
+| ta | noisy | mild | 14 | 16.1 | 3.2 | 11.8 | 2.8 | 0.5 | 2.5 | 4/1/9 | 0 (0.0%) | n/a | 35.7 (5/14) |
+| ta | noisy | moderate | 13 | 9.8 | 3.7 | 9.8 | 1.8 | 0.6 | 1.6 | 1/1/11 | 0 (0.0%) | n/a | 38.5 (5/13) |
+| ta | noisy | severe | 20 | 10.6 | 5.3 | 9.1 | 1.9 | 0.7 | 1.5 | 2/0/18 | 0 (0.0%) | n/a | 30.0 (6/20) |
 
 ### Five worst examples per language: most word errors left after correction (SYNTHETIC (Indic/Parler/IndicF5 TTS + simulated damage))
 
+**en**
+
+| clip | ref | top-1 | corrected | flagged? | WER top-1 / corr. |
+|---|---|---|---|---|---|
+| slurred/severe `en_0262.wav` | Where is Anjali? She said she'd come at noon. | Welcome to our assistant. She taught me. | Welcome to our assistant. She taught me. | NO | 100.0 / 100.0 |
+| slurred/severe `en_0348.wav` | Can you set an alarm for the IPL match? | I love you, I love | I love you, | yes | 100.0 / 100.0 |
+| slurred/severe `en_0243.wav` | Can the physiotherapist come in the afternoon instead? | I'm a big man, I'm a | I'm a big man, I'm a | yes | 100.0 / 100.0 |
+| slurred/mild `en_0297.wav` | Can Nikhil video call me tonight? | I'm going to kill the video for me tonight. | I'm going to kill the deal for me tonight. | NO | 100.0 / 116.7 |
+| whisper/severe `en_0348.wav` | Can you set an alarm for the IPL match? | And you said it more easily upon much. | and you set it more easily upon much. | NO | 88.9 / 77.8 |
+
+**ta**
+
+| clip | ref | top-1 | corrected | flagged? | WER top-1 / corr. |
+|---|---|---|---|---|---|
+| slurred/severe `ta_0311.wav` | சின்னசாமியிடம் பசுவுக்கு நேரத்துக்குத் தீவனம் போடச் சொல்லுங்கள், நான் சீக்கிரம் வீட்டுக்கு வந்துவிடுவேன். | சின்னசாமிரம் பசூக் நேரத்துக்குச் சியானம் போனார் குழந்தைகள் நான் சீக்கிரம் வீட்டிற்கு வந்துள்ளேன் | சின்னசாமிரம் பசூக் நேரத்துக்குச் சியானம் போனார் குழந்தைகள் நான் சீக்கிரம் வீட்டிற்கு வந்துள்ளேன் | NO | 80.0 / 80.0 |
+| slurred/severe `ta_0460.wav` | கரண்ட் பில் ஆயிரத்து நானூறு ரூபாய் வந்திருக்கிறது, கட்டிவிடுங்கள். | ஆன்ஸில் ஆயிரத்து நான்கு நூறு ரூபாய் வந்து இருக்கிறது காட்சி விடுங்கள் | ஆன்ஸில் ஆயிரத்து நான்கு நூறு ரூபாய் வந்து இருக்கிறது காட்சி விடுங்கள் | NO | 114.3 / 114.3 |
+| slurred/severe `ta_0061.wav` | குளிக்க ஒரு வாளி வெந்நீர் கொண்டு வாருங்கள், சோப்பையும் துண்டையும் மறக்காமல் எடுத்து வாருங்கள். | பொழிச்ச்சு ஒரு வாழிலின் நீர் சொந்து வாருங்கள் சோப்பையும் தொங்கையும் மறக்காமல் எழுத்து வாருங்கள் | பொழிச்ச்சு ஒரு வாழிலின் நீர் சொந்து வாருங்கள் சோப்பையும் தொங்கையையும் மறக்காமல் எழுத்து வாருங்கள் | NO | 54.5 / 54.5 |
+| slurred/severe `ta_0140.wav` | கீழ்ப் பல் வலி காது வரைக்கும் பரவுகிறது, நேற்று இரவு முழுவதும் தூங்கவே முடியவில்லை. | கேசான் வழி சாது வைக்கம் பரவுகிறது நேற்று இரவு முழுவதும் சோங்கவே முடியவில்லை | கேசன் வழி சாது வைக்கம் பரவுகிறது நேற்று இரவு முழுவதும் சோங்கவே முடியவில்லை | NO | 54.5 / 54.5 |
+| slurred/severe `ta_0195.wav` | கால்சியம் மாத்திரையும் இரும்புச்சத்து மாத்திரையும் ஒன்றாகக் கொடுக்காதீர்கள், இரண்டு மணி நேர இடைவெளி வேண்டும். | கார்சியும் வாச்சி மாச்சிரையும் இரும்பொற்றச்சு மாச்சிரையும் ஒன்றாகக் கொடுக்காதீர்கள் இரண்டு மணி மேல் இடைவெளி வேண்டும் | கார்ஸியும் வாச்சி மாச்சிரையும் இரும்பொற்செட்டு மாச்சிரையும் ஒன்றாகக் கொடுக்காதீர்கள் இரண்டு மணி மேல் இடைவெளி வேண்டும் | NO | 54.5 / 54.5 |
+
 ### Worst regressions: corrected worse than top-1 (SYNTHETIC (Indic/Parler/IndicF5 TTS + simulated damage))
+
+**en**
+
+| clip | ref | top-1 | corrected | flagged? | WER top-1 / corr. |
+|---|---|---|---|---|---|
+| slurred/mild `en_0297.wav` | Can Nikhil video call me tonight? | I'm going to kill the video for me tonight. | I'm going to kill the deal for me tonight. | NO | 100.0 / 116.7 |
+| clean/none `en_0309.wav` | Ask Prakash to bring my old photo album, I want to show the nurse. | Ask Prakash to bring my old photo album, I Want to Show the Nurse. | Asked Prakash to bring my old photo album, I Want to Show the Nurse. | NO | 0.0 / 7.1 |
+
+**ta**
+
+| clip | ref | top-1 | corrected | flagged? | WER top-1 / corr. |
+|---|---|---|---|---|---|
+| clean/none `ta_0064.wav` | யாராவது பக்கத்தில் உட்கார்ந்து சாப்பாடு ஊட்டி விடுங்கள், தனியாகச் சாப்பிட்டால் பாதி கீழே கொட்டுகிறது. | யாராவது பக்கத்தில் உட்கார்ந்து சாப்பாடு ஊட்டி விடுங்கள் தனியாக சாப்பிட்டால் பாதி கீழே கொட்டுகிறது | யாராவது பக்கத்தில் உட்கார்ந்து சாப்பாடு ஊட்டிவிடுங்கள் தனியாக சாப்பிட்டால் பாதி கீழே கொட்டுகிறது | NO | 9.1 / 27.3 |
+| noisy/mild `ta_0064.wav` | யாராவது பக்கத்தில் உட்கார்ந்து சாப்பாடு ஊட்டி விடுங்கள், தனியாகச் சாப்பிட்டால் பாதி கீழே கொட்டுகிறது. | யாராவது பக்கத்தில் உட்கார்ந்து சாப்பாடு ஊட்டி விடுங்கள் தனியாக சாப்பிட்டால் பாதி கீழே கொட்டுகிறது | யாராவது பக்கத்தில் உட்கார்ந்து சாப்பாடு ஊட்டிவிடுங்கள் தனியாக சாப்பிட்டால் பாதி கீழே கொட்டுகிறது | NO | 9.1 / 27.3 |
+| clean/none `ta_0229.wav` | கட்டு எத்தனை நாள் கழித்துப் பிரிப்பீர்கள்? | கட்டு எத்தனை நாள் கழித்துப் பிரிப்பீர்கள் | கட்டு எத்தனை நாள் கழித்து பிரிப்பீர்கள் | NO | 0.0 / 20.0 |
+| clean/none `ta_0373.wav` | நாளை வானிலை நன்றாக இருந்தால் காலை டிபன் முடிந்ததும் வெளியே வெயிலில் கொஞ்சம் உட்காருகிறேன். | நாளை வானிலை நன்றாக இருந்தால் காலை டிபன் முடிந்ததும் வெளியே வெயிலில் கொஞ்சம் உட்காருகிறேன் | நாளை வானிலை நன்றாக இருந்தால் காலை டிபன் முடிந்ததும் வெளியே வெயிலில் கொஞ்சம் உட்கார்கிறேன் | NO | 0.0 / 9.1 |
+| slurred/moderate `ta_0043.wav` | கொசு அதிகமாக இருக்கிறது, கொசுவர்த்தி ஏற்றுங்கள். | கொசு அதிகமா இருக்கிறது கொசுவர்த்தி ஏற்றுங்கள் | கொசு அதிகமாயிருக்கிறது கொசுவர்த்தி ஏற்றுங்கள் | NO | 20.0 / 40.0 |
 
 
 ## Attribution

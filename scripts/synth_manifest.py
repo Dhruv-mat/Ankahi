@@ -60,14 +60,19 @@ def readme(rows: list[dict]) -> str:
          "Never use it for headline metrics.** Manifest column `synthetic=yes` on every row.", "",
          "## What it is",
          "Written Hindi / English / Tamil sentences (healthcare-access domain, written for Ankahi, "
-         "`sentences/`) rendered once each as clean speech with **AI4Bharat Indic Parler-TTS**, then "
+         "`sentences/`) rendered once each as clean speech by a TTS engine (see Sources), then "
          "degraded by signal processing into three conditions: `whisper` (LPC resynthesis with white-noise "
          "excitation), `slurred` (time-stretch, formant/consonant smearing, low-pass, quieter) and `noisy` "
          "(real DEMAND ward/cafeteria/office noise at 0-20 dB SNR plus occasional monitor beeps). "
          "Each degraded clip has a severity (mild/moderate/severe, equal thirds per language and condition) "
          "with randomised parameters stored in `params`. Method details: header of `scripts/synth_degrade.py`.", "",
          "## Sources and licences",
-         "- **TTS: Indic Parler-TTS** (`ai4bharat/indic-parler-tts`, Apache-2.0; gated on Hugging Face, auto-approval). "
+         "- **TTS (as actually used):** English = `parler-tts/parler-tts-mini-v1` (Apache-2.0, ungated; named speakers "
+         "Jon, Lea, Gary, Jenna, Mike, Laura). Tamil = AI4Bharat IndicF5 (MIT) cloning public Google FLEURS ta_in TRAIN "
+         "speakers (CC-BY-4.0, https://huggingface.co/datasets/google/fleurs; ids in the table below), each with a consent "
+         "record (speaker_is_user=False, purpose 'synthetic dataset, public CC-BY licence'), synthesised through ankahi.tts.speak. "
+         "Hindi = pending (planned: Indic Parler-TTS Apache-2.0, ai4bharat/indic-parler-tts, which is gated and was not accessible "
+         "to the token's account; speak() maps hi to XTTS v2, CPML non-commercial, so it was not used). "
          "No Sarvam / Bulbul output is used anywhere (Sarvam ToS 10.5(a) forbids ML training/testing use).",
          "- **Noise: DEMAND** (Diverse Environments Multichannel Acoustic Noise Database), Thiemann, Ito & Vincent, 2013, "
          "Zenodo doi:10.5281/zenodo.1227121, https://zenodo.org/records/1227121. Zenodo lists the licence as CC BY 4.0 while "
@@ -80,9 +85,15 @@ def readme(rows: list[dict]) -> str:
          "(+ .json params), `noise/` DEMAND zips and extracted channels, `manifest.csv`. All audio 16 kHz mono PCM_16. "
          "Splits: 80/10/10 train/dev/test per sentence (all variants of a sentence share a split), stratified by language and category, "
          "fixed seed. DEMAND files are split in time (train 0-70%, dev 70-85%, test 85-100%) so noise windows do not leak across splits.", "",
-         "## Voices (named Indic Parler-TTS speakers per language, as used)"]
+         "## Voices (as used)"]
     for lg in LANGS:
         t.append(f"- {lg}: {', '.join(voices[lg]) or 'none yet'}")
+    reg = SYN / "voices_public" / "registry_ta.json"
+    if reg.exists():
+        t += ["", "## Tamil reference voices (public FLEURS ta_in train clips, CC-BY-4.0, attribution: Google FLEURS, Conneau et al. 2022)",
+              "", "| label | gender | FLEURS sentence id | FLEURS audio file |", "|---|---|---|---|"]
+        for i, v in enumerate(json.loads(reg.read_text(encoding="utf-8"))):
+            t.append(f"| FLEURS-ta-{i:02d}-{v['gender']} | {v['gender']} | {v['fleurs_sentence_id']} | {v['fleurs_audio_file']} |")
     t += ["", "## Counts (clips)", "", "| lang | condition | mild | moderate | severe | none |", "|---|---|---|---|---|---|"]
     for lg in LANGS:
         for c in ("clean",) + CONDITIONS:
