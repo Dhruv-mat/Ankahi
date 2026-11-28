@@ -94,3 +94,8 @@
 - Done since last check: nothing new (previous entry a minute ago).
 - In progress: evaluator writing the post-guard M5 review (docs/reviews/M5.md being edited); synthetic counts unchanged (en 504, ta 486 clean; 2,970 damaged; Hindi pending). No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
 - Blockers: none new.
+
+**29 Nov, 04:40 IST**
+- Done since last check: guarded re-run of steps 1–2 reviewed and pushed (cb9ce5f). TORGO unseen-prompt base(guarded) → LoRA: F03 29.3 → 22.2 %, M01 98.5 → 46.0 %. docs/morning.md updated with the reviewed numbers (996729c). Safety fix so collapsed loop stubs always ask to confirm (5f72e49).
+- In progress: evaluator verifying the safety fix (real clips re-corrected 60/60, TORGO next); step 3 stress test on the synthetic test split (326 n-best done, en + ta); Hindi synthetic generation queued behind the voice agent's current job. No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
+- Blockers: none new (Indic Parler gate still 403; fallback voices in use).
