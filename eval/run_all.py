@@ -24,7 +24,7 @@ import numpy as np
 
 from ankahi.asr.metrics import cer, normalize, oracle, wer
 from eval import baseline_report as br
-from eval import baselines
+from eval import baselines, cache_real, real_report
 from eval.cache_nbest import CACHE, MANIFEST, load_cache, load_manifest
 from eval.degrade import CONDITIONS
 
@@ -345,7 +345,8 @@ def write_md(results: dict) -> None:
         "> Clean speech is read speech from Google FLEURS (test split, CC-BY-4.0); the four degraded",
         "> conditions are signal-processing simulations, not recordings of people with speech impairments.",
         "> Numbers here say how the pipeline copes with acoustic degradation, not how it performs for",
-        "> dysarthric, post-stroke or whispering users. Real clips will replace this section.",
+        "> dysarthric, post-stroke or whispering users. Sections 1-2 are synthetic; section 3 is the author's own",
+        "> real recordings (60 clips, one speaker, whisper/slurred acted); section 4 is real dysarthric speech (TORGO).",
         "",
         f"Generated {m['generated']} by `uv run python -m eval.run_all` from `{m['cache']}`.",
         f"Clips: {m['n_clips']} ({m['n_source']} FLEURS utterances x {len(CONDITIONS)} conditions). "
@@ -392,6 +393,7 @@ def write_md(results: dict) -> None:
         L += ["Sarvam STT round-trip latency (wall time of one successful HTTP call from this machine, includes upload and",
               "network, excludes retries; sequential calls): " + "; ".join(
                   f"{lg}: N={v['n']}, p50 {v['p50']:.0f} ms, p95 {v['p95']:.0f} ms" for lg, v in sl.items()) + ".", ""]
+    L += [f"*Note on Sarvam: {br.SARVAM_CAVEAT}*", ""]
     L += ["### 1b. Detail: ours per language (top-1 / oracle / corrected, WER and CER separately)", ""]
     for lang in LANGS:
         rows = [r for r in results["asr"] if r["lang"] == lang]
@@ -434,24 +436,13 @@ def write_md(results: dict) -> None:
     L += [""]
     for lang, v in results["latency_by_lang"].items():
         L.append(f"- {lang}: N={v['n']}, p50 {v['p50']:.0f} ms, p95 {v['p95']:.0f} ms")
-    L += [
-        "",
-        "## 3. Real user clips (eval/manifest.csv)",
-        "",
-    ]
-    if results.get("real"):
-        L += ["Real recordings by the user (conditions normal / whisper / slurred are performed, not synthetic degradation;",
-              "labelled simulated impairment, not clinical speech). Baselines only so far; rates in %, WER / CER.", ""]
-        for lang in ("hi", "en"):
-            if any(r["lang"] == lang for r in results["real"]):
-                L += [f"#### {lang}", ""] + br.real_table(results["real"], lang) + [""]
-        rl = results.get("sarvam_latency_real") or {}
-        if rl:
-            L += ["Sarvam STT latency (real clips): " + "; ".join(
-                f"{lg}: N={v['n']}, p50 {v['p50']:.0f} ms, p95 {v['p95']:.0f} ms" for lg, v in rl.items()) + ".", ""]
+    L += [""]
+    if results.get("real_asr"):
+        L += real_report.section(results["real_asr"], results["meta"]["real"], results.get("sarvam_latency_real") or {})
     else:
-        L += ["pending: eval/manifest.csv (or its clips under data/clips/) not present. Once it is, `eval.run_all` runs the",
-              "Sarvam and Whisper large-v3 baselines on it automatically (caches logs/real_*.jsonl).", ""]
+        L += ["## 3. Real recordings (M1/M2)", "",
+              "pending: eval/manifest.csv (or its clips under data/clips/) not present. Once it is, `eval.run_all` runs the",
+              "n-best, correction and baselines on it automatically (caches logs/real_*.jsonl).", ""]
     L += [
         "## 4. TORGO (M5): WER before vs after per-user LoRA",
         "",
@@ -564,6 +555,7 @@ def main() -> None:
         "meta": {
             "label": HEADER, "synthetic": True, "preliminary": True,
             "generated": time.strftime("%Y-%m-%d %H:%M"),
+            "sarvam_caveat": br.SARVAM_CAVEAT,
             "manifest": MANIFEST.relative_to(ROOT).as_posix(), "cache": CACHE.relative_to(ROOT).as_posix(),
             "n_clips": len(recs), "n_missing": len(missing), "n_source": len({r["speaker"] for r in recs}),
             "conditions": list(CONDITIONS), "n_best": 5, "corrector": status,
@@ -577,11 +569,23 @@ def main() -> None:
         "baseline_status": base_status,
     }
     results["baseline_notes"] = baseline_notes(asr)
+    # Real recordings (M1/M2): resumable caches (no-ops when complete), then aggregation.
+    real_status = "ok"
+    try:
+        cache_real.run_nbest()
+        cache_real.run_correct()
+    except SystemExit as e:
+        real_status = f"incomplete: {e}"
+    except Exception as e:  # noqa: BLE001
+        real_status = f"incomplete: {type(e).__name__}: {e}"
+    results["real_asr"] = real_report.build(summarise)
+    results["meta"]["real"] = {"label": real_report.LABEL, "n_clips": sum(r["n"] for r in results["real_asr"]),
+                               "status": real_status}
     results["voice"] = load_voice()
     results["latency"], results["meta"]["latency_source"] = load_latency()
     results["torgo"] = load_torgo()
     results["torgo_audit"] = load_torgo_audit()
-    results["pending"] = ["real_clips"] + [k for k, v in (("torgo_lora", results["torgo"]), ("voice_similarity",
+    results["pending"] = ([] if results["real_asr"] else ["real_clips"]) + [k for k, v in (("torgo_lora", results["torgo"]), ("voice_similarity",
                           results["voice"]), ("latency", results["latency"])) if not v]
     OUT_JSON.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
     write_md(results)

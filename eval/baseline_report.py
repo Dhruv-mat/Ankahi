@@ -17,6 +17,10 @@ from eval import baselines
 ROOT = baselines.ROOT
 BASE_LANGS = baselines.LANGS
 
+SARVAM_CAVEAT = ("Sarvam saaras:v4 is shown as an informal comparison only. Sarvam's Terms of Service (v2.0, §10.5(a)) restrict "
+                 "using its outputs to develop, train or test ML systems without written permission; we use Sarvam outputs solely "
+                 "to compare against Sarvam itself and never to train, tune or select our models.")
+
 
 def _units(ref: str, lang: str) -> tuple[int, int]:
     n = normalize(ref, lang)

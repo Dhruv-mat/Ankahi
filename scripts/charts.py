@@ -34,6 +34,14 @@ COND_LABEL = {"clean": "clean", "noisy_lowpass": "noisy +\nlow-pass", "slow_slur
               "whisper": "whisper", "severe": "severe", "normal": "out loud", "slurred": "slurred"}
 
 
+REAL_ORDER = ["normal", "whisper", "slurred"]
+REAL_CAP = 150  # % WER/CER; repetition-loop outliers are hatched and labelled with their true value
+
+
+def _order(key):
+    return REAL_ORDER if key == "real_asr" else COND_ORDER
+
+
 def _label(res, key):
     meta = res.get("meta") or {}
     return (meta.get("real") or {}).get("label", "") if key == "real_asr" else meta.get("label", "")
@@ -51,8 +59,9 @@ def _pct(v):
     return None if v is None else 100 * v
 
 
-def _bars(ax, groups, series, width=0.26, fmt="{:.0f}"):
-    """Grouped bars with a 2px-ish surface gap and a direct value label on every bar."""
+def _bars(ax, groups, series, width=0.26, fmt="{:.0f}", cap=None):
+    """Grouped bars with a 2px-ish surface gap and a direct value label on every bar.
+    With `cap`, bars above it are drawn to the cap (hatched) and labelled with the true value."""
     n = len(series)
     for i, (name, color, values) in enumerate(series):
         xs = [g + (i - (n - 1) / 2) * width for g in range(len(groups))]
@@ -60,8 +69,11 @@ def _bars(ax, groups, series, width=0.26, fmt="{:.0f}"):
             if v is None:
                 ax.text(x, 0, "n/a", ha="center", va="bottom", fontsize=7, color=MUTED)
                 continue
-            ax.bar(x, v, width * 0.92, color=color, edgecolor=SURFACE, linewidth=1.5)
-            ax.text(x, v, fmt.format(v), ha="center", va="bottom", fontsize=7, color=INK2)
+            shown = min(v, cap) if cap else v
+            ax.bar(x, shown, width * 0.92, color=color, edgecolor=SURFACE, linewidth=1.5,
+                   hatch="///" if cap and v > cap else None)
+            ax.text(x, shown, fmt.format(v) + ("↑" if cap and v > cap else ""), ha="center", va="bottom",
+                    fontsize=7, color=INK2)
     ax.set_xticks(range(len(groups)))
     ax.set_xticklabels(groups)
 
@@ -82,9 +94,9 @@ def chart_asr(res, metric, key="asr"):
     fig, axes = plt.subplots(1, len(langs), figsize=(4.2 * len(langs), 3.8), sharey=True, squeeze=False)
     for ax, lg in zip(axes[0], langs):
         by = {r["condition"]: r for r in rows if r["lang"] == lg}
-        conds = [c for c in COND_ORDER if c in by]
+        conds = [c for c in _order(key) if c in by]
         series = [(n, SERIES[n], [_pct(by[c].get(f"{keys[n]}_{metric}")) for c in conds]) for n in names]
-        _bars(ax, [COND_LABEL[c] for c in conds], series)
+        _bars(ax, [COND_LABEL[c] for c in conds], series, cap=REAL_CAP if key == "real_asr" else None)
         n_clips = sum(by[c]["n"] for c in conds)
         ax.set_title(f"{LANG_NAME[lg]}  (n={n_clips} clips)", fontsize=10, color=INK, loc="left")
         ax.tick_params(axis="x", labelsize=8)
@@ -138,16 +150,16 @@ def chart_baselines(res, metric="wer", key="asr"):
     used = []
     for ax, lg in zip(axes[0], langs):
         by = {r["condition"]: r for r in rows if r["lang"] == lg}
-        conds = [c for c in COND_ORDER if c in by]
+        conds = [c for c in _order(key) if c in by]
         series = []
-        for name, (color, key) in BASELINES.items():
-            vals = [_pct(by[c].get(f"{key}_{metric}")) for c in conds]
+        for name, (color, field) in BASELINES.items():
+            vals = [_pct(by[c].get(f"{field}_{metric}")) for c in conds]
             if all(v is None for v in vals):
                 continue  # e.g. Whisper large-v3 baseline only exists for Hindi
             series.append((name, color, vals))
             if name not in used:
                 used.append(name)
-        _bars(ax, [COND_LABEL[c] for c in conds], series, width=0.26)
+        _bars(ax, [COND_LABEL[c] for c in conds], series, width=0.26, cap=REAL_CAP if key == "real_asr" else None)
         model = by[conds[0]].get("model_ids", [""])[0] if conds else ""
         ax.set_title(f"{LANG_NAME[lg]}  (n={sum(by[c]['n'] for c in conds)}; ours = {model.split('/')[-1]})",
                      fontsize=9.5, color=INK, loc="left")
