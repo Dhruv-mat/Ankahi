@@ -1,0 +1,504 @@
+{"id": "en_0001", "lang": "en", "text": "Can you raise the head of my bed a little, I feel better sitting up?", "category": "needs", "n_words": 15}
+{"id": "en_0002", "lang": "en", "text": "Please lower the bed, my back is aching.", "category": "needs", "n_words": 8}
+{"id": "en_0003", "lang": "en", "text": "Help me turn onto my left side.", "category": "needs", "n_words": 7}
+{"id": "en_0004", "lang": "en", "text": "Could you prop a pillow under my knees, my lower back feels strained?", "category": "needs", "n_words": 13}
+{"id": "en_0005", "lang": "en", "text": "One more pillow, please.", "category": "needs", "n_words": 4}
+{"id": "en_0006", "lang": "en", "text": "This blanket is too heavy, take it off.", "category": "needs", "n_words": 8}
+{"id": "en_0007", "lang": "en", "text": "Switch off the fan.", "category": "needs", "n_words": 4}
+{"id": "en_0008", "lang": "en", "text": "Please open the curtains, I want some sunlight before the doctor comes on rounds.", "category": "needs", "n_words": 14}
+{"id": "en_0009", "lang": "en", "text": "Close the window, there's a draft coming in.", "category": "needs", "n_words": 8}
+{"id": "en_0010", "lang": "en", "text": "Help me sit up.", "category": "needs", "n_words": 4}
+{"id": "en_0011", "lang": "en", "text": "Help me sit on the edge of the bed and keep holding my shoulder.", "category": "needs", "n_words": 14}
+{"id": "en_0012", "lang": "en", "text": "My mouth is very dry, can I have some ice chips?", "category": "needs", "n_words": 11}
+{"id": "en_0013", "lang": "en", "text": "Could you wet my lips with a cotton swab?", "category": "needs", "n_words": 9}
+{"id": "en_0014", "lang": "en", "text": "Warm water, not cold.", "category": "needs", "n_words": 4}
+{"id": "en_0015", "lang": "en", "text": "Please fill my bottle before you go.", "category": "needs", "n_words": 7}
+{"id": "en_0016", "lang": "en", "text": "Bedpan, quickly.", "category": "needs", "n_words": 2}
+{"id": "en_0017", "lang": "en", "text": "Can someone walk me to the toilet and wait outside?", "category": "needs", "n_words": 10}
+{"id": "en_0018", "lang": "en", "text": "My diaper needs changing, I'm sorry.", "category": "needs", "n_words": 6}
+{"id": "en_0019", "lang": "en", "text": "The sheet is wet, please change it.", "category": "needs", "n_words": 7}
+{"id": "en_0020", "lang": "en", "text": "Could you scratch my back near the shoulder?", "category": "needs", "n_words": 8}
+{"id": "en_0021", "lang": "en", "text": "Could you put socks on my feet?", "category": "needs", "n_words": 7}
+{"id": "en_0022", "lang": "en", "text": "Please tuck the sheet in at the bottom.", "category": "needs", "n_words": 8}
+{"id": "en_0023", "lang": "en", "text": "Turn the light off, it's hurting my eyes.", "category": "needs", "n_words": 8}
+{"id": "en_0024", "lang": "en", "text": "Leave the lamp on.", "category": "needs", "n_words": 4}
+{"id": "en_0025", "lang": "en", "text": "Can you bring my reading glasses from the drawer, the ones in the brown case?", "category": "needs", "n_words": 15}
+{"id": "en_0026", "lang": "en", "text": "Where's my hearing aid?", "category": "needs", "n_words": 4}
+{"id": "en_0027", "lang": "en", "text": "Please put my phone on charge, the battery is almost dead and my son may ring.", "category": "needs", "n_words": 16}
+{"id": "en_0028", "lang": "en", "text": "I want to brush my teeth after breakfast, can you bring the paste and a mug?", "category": "needs", "n_words": 16}
+{"id": "en_0029", "lang": "en", "text": "Could I get a wet towel to wipe my face?", "category": "needs", "n_words": 10}
+{"id": "en_0030", "lang": "en", "text": "My hair is in my eyes, can you tie it back?", "category": "needs", "n_words": 11}
+{"id": "en_0031", "lang": "en", "text": "Help me put my dentures in.", "category": "needs", "n_words": 6}
+{"id": "en_0032", "lang": "en", "text": "I'd like to wash my hands before eating.", "category": "needs", "n_words": 8}
+{"id": "en_0033", "lang": "en", "text": "Can you move the table closer to me?", "category": "needs", "n_words": 8}
+{"id": "en_0034", "lang": "en", "text": "The call button is out of reach.", "category": "needs", "n_words": 7}
+{"id": "en_0035", "lang": "en", "text": "Please don't leave yet.", "category": "needs", "n_words": 4}
+{"id": "en_0036", "lang": "en", "text": "Can you stay with me for five minutes?", "category": "needs", "n_words": 8}
+{"id": "en_0037", "lang": "en", "text": "I want to walk a little in the corridor if a nurse can come with me.", "category": "needs", "n_words": 16}
+{"id": "en_0038", "lang": "en", "text": "Bring the wheelchair, please.", "category": "needs", "n_words": 4}
+{"id": "en_0039", "lang": "en", "text": "Hold my hand while I stand up.", "category": "needs", "n_words": 7}
+{"id": "en_0040", "lang": "en", "text": "I'm slipping down the bed, pull me up.", "category": "needs", "n_words": 8}
+{"id": "en_0041", "lang": "en", "text": "My arm has gone numb from lying on it, please shift me.", "category": "needs", "n_words": 12}
+{"id": "en_0042", "lang": "en", "text": "Could you loosen this bandage, it feels too tight?", "category": "needs", "n_words": 9}
+{"id": "en_0043", "lang": "en", "text": "The drip is beeping again.", "category": "needs", "n_words": 5}
+{"id": "en_0044", "lang": "en", "text": "Please check if the tube has come out.", "category": "needs", "n_words": 8}
+{"id": "en_0045", "lang": "en", "text": "Something is poking my back.", "category": "needs", "n_words": 5}
+{"id": "en_0046", "lang": "en", "text": "A straw, please.", "category": "needs", "n_words": 3}
+{"id": "en_0047", "lang": "en", "text": "Some juice, please.", "category": "needs", "n_words": 3}
+{"id": "en_0048", "lang": "en", "text": "Remote, please.", "category": "needs", "n_words": 2}
+{"id": "en_0049", "lang": "en", "text": "Please empty the urine bag, it's nearly full and pulling on the tube.", "category": "needs", "n_words": 13}
+{"id": "en_0050", "lang": "en", "text": "Could you shut the door? It's noisy outside.", "category": "needs", "n_words": 8}
+{"id": "en_0051", "lang": "en", "text": "I'd like a fresh gown, this one is soaked with sweat.", "category": "needs", "n_words": 11}
+{"id": "en_0052", "lang": "en", "text": "Massage my legs a little, they're cramping.", "category": "needs", "n_words": 7}
+{"id": "en_0053", "lang": "en", "text": "Can you put some cream on my heels?", "category": "needs", "n_words": 8}
+{"id": "en_0054", "lang": "en", "text": "Please cut my nails when you have time.", "category": "needs", "n_words": 8}
+{"id": "en_0055", "lang": "en", "text": "Shave me tomorrow morning.", "category": "needs", "n_words": 4}
+{"id": "en_0056", "lang": "en", "text": "I need help with the buttons on my shirt, my fingers are not cooperating today.", "category": "needs", "n_words": 15}
+{"id": "en_0057", "lang": "en", "text": "Pass me that notebook and a pen.", "category": "needs", "n_words": 7}
+{"id": "en_0058", "lang": "en", "text": "Can you write down what the doctor said so I don't forget?", "category": "needs", "n_words": 12}
+{"id": "en_0059", "lang": "en", "text": "Please read this message out to me, I can't see the screen properly.", "category": "needs", "n_words": 13}
+{"id": "en_0060", "lang": "en", "text": "Raise the volume on my phone a bit.", "category": "needs", "n_words": 8}
+{"id": "en_0061", "lang": "en", "text": "Lay me flat.", "category": "needs", "n_words": 3}
+{"id": "en_0062", "lang": "en", "text": "Slowly, please.", "category": "needs", "n_words": 2}
+{"id": "en_0063", "lang": "en", "text": "Wait, I'm getting dizzy, let me sit back down.", "category": "needs", "n_words": 9}
+{"id": "en_0064", "lang": "en", "text": "Could you keep a bowl near me in case I vomit again like last night?", "category": "needs", "n_words": 15}
+{"id": "en_0065", "lang": "en", "text": "A tissue, please.", "category": "needs", "n_words": 3}
+{"id": "en_0066", "lang": "en", "text": "I need to spit, give me the cup.", "category": "needs", "n_words": 8}
+{"id": "en_0067", "lang": "en", "text": "Please wipe my nose.", "category": "needs", "n_words": 4}
+{"id": "en_0068", "lang": "en", "text": "Can someone help me roll over every few hours tonight so I don't get sores?", "category": "needs", "n_words": 15}
+{"id": "en_0069", "lang": "en", "text": "Put the pillow behind my neck, not under my head.", "category": "needs", "n_words": 10}
+{"id": "en_0070", "lang": "en", "text": "If I fall asleep, wake me up when my daughter comes.", "category": "needs", "n_words": 11}
+{"id": "en_0071", "lang": "en", "text": "My head has been pounding since morning and the tablet didn't help at all.", "category": "symptoms", "n_words": 14}
+{"id": "en_0072", "lang": "en", "text": "There's a sharp pain in my lower back whenever I try to turn over.", "category": "symptoms", "n_words": 14}
+{"id": "en_0073", "lang": "en", "text": "My stomach feels tight and bloated.", "category": "symptoms", "n_words": 6}
+{"id": "en_0074", "lang": "en", "text": "I feel like throwing up.", "category": "symptoms", "n_words": 5}
+{"id": "en_0075", "lang": "en", "text": "The pain is about seven out of ten.", "category": "symptoms", "n_words": 8}
+{"id": "en_0076", "lang": "en", "text": "It started last night around midnight.", "category": "symptoms", "n_words": 6}
+{"id": "en_0077", "lang": "en", "text": "My left leg feels heavy and weak, like it doesn't belong to me.", "category": "symptoms", "n_words": 13}
+{"id": "en_0078", "lang": "en", "text": "I can't feel my fingers properly.", "category": "symptoms", "n_words": 6}
+{"id": "en_0079", "lang": "en", "text": "My throat burns when I swallow.", "category": "symptoms", "n_words": 6}
+{"id": "en_0080", "lang": "en", "text": "Coughing hurts.", "category": "symptoms", "n_words": 2}
+{"id": "en_0081", "lang": "en", "text": "Knee's swollen again.", "category": "symptoms", "n_words": 3}
+{"id": "en_0082", "lang": "en", "text": "I've had loose motions twice today.", "category": "symptoms", "n_words": 6}
+{"id": "en_0083", "lang": "en", "text": "I feel hot and then suddenly cold.", "category": "symptoms", "n_words": 7}
+{"id": "en_0084", "lang": "en", "text": "Feels like fever.", "category": "symptoms", "n_words": 3}
+{"id": "en_0085", "lang": "en", "text": "My eyes are watering and itchy, maybe it's the dust from the fan.", "category": "symptoms", "n_words": 13}
+{"id": "en_0086", "lang": "en", "text": "The stitches are pulling when I move.", "category": "symptoms", "n_words": 7}
+{"id": "en_0087", "lang": "en", "text": "There's a burning feeling when I pass urine.", "category": "symptoms", "n_words": 8}
+{"id": "en_0088", "lang": "en", "text": "I haven't passed stool for three days.", "category": "symptoms", "n_words": 7}
+{"id": "en_0089", "lang": "en", "text": "My right shoulder aches when I lift my arm.", "category": "symptoms", "n_words": 9}
+{"id": "en_0090", "lang": "en", "text": "Everything is spinning.", "category": "symptoms", "n_words": 3}
+{"id": "en_0091", "lang": "en", "text": "My heart is racing for no reason, even when I'm lying still.", "category": "symptoms", "n_words": 12}
+{"id": "en_0092", "lang": "en", "text": "I get breathless climbing even a few steps.", "category": "symptoms", "n_words": 8}
+{"id": "en_0093", "lang": "en", "text": "The pain comes and goes every few minutes.", "category": "symptoms", "n_words": 8}
+{"id": "en_0094", "lang": "en", "text": "Dull ache, not sharp.", "category": "symptoms", "n_words": 4}
+{"id": "en_0095", "lang": "en", "text": "My jaw feels stiff, I can't open my mouth wide.", "category": "symptoms", "n_words": 10}
+{"id": "en_0096", "lang": "en", "text": "My ears are ringing.", "category": "symptoms", "n_words": 4}
+{"id": "en_0097", "lang": "en", "text": "Bad cramp in my calf.", "category": "symptoms", "n_words": 5}
+{"id": "en_0098", "lang": "en", "text": "My hands are shaking more than usual today.", "category": "symptoms", "n_words": 8}
+{"id": "en_0099", "lang": "en", "text": "Weak all over.", "category": "symptoms", "n_words": 3}
+{"id": "en_0100", "lang": "en", "text": "My tongue feels thick and my words keep slurring.", "category": "symptoms", "n_words": 9}
+{"id": "en_0101", "lang": "en", "text": "There's a rash on my arms since yesterday.", "category": "symptoms", "n_words": 8}
+{"id": "en_0102", "lang": "en", "text": "It itches badly at night.", "category": "symptoms", "n_words": 5}
+{"id": "en_0103", "lang": "en", "text": "My ankle is swollen and it's turning blue.", "category": "symptoms", "n_words": 8}
+{"id": "en_0104", "lang": "en", "text": "I bumped my elbow on the bed rail when I was trying to reach the bell.", "category": "symptoms", "n_words": 16}
+{"id": "en_0105", "lang": "en", "text": "The wound is leaking a bit of yellow fluid and the dressing smells bad.", "category": "symptoms", "n_words": 14}
+{"id": "en_0106", "lang": "en", "text": "I feel pressure behind my eyes.", "category": "symptoms", "n_words": 6}
+{"id": "en_0107", "lang": "en", "text": "The left side of my face feels droopy.", "category": "symptoms", "n_words": 8}
+{"id": "en_0108", "lang": "en", "text": "My vision has been blurry in one eye since I woke up this morning.", "category": "symptoms", "n_words": 14}
+{"id": "en_0109", "lang": "en", "text": "I've been coughing up thick phlegm.", "category": "symptoms", "n_words": 6}
+{"id": "en_0110", "lang": "en", "text": "It hurts here, just below the ribs.", "category": "symptoms", "n_words": 7}
+{"id": "en_0111", "lang": "en", "text": "No pain right now.", "category": "symptoms", "n_words": 4}
+{"id": "en_0112", "lang": "en", "text": "The pain shoots down my leg to my foot.", "category": "symptoms", "n_words": 9}
+{"id": "en_0113", "lang": "en", "text": "I feel very sleepy all the time, even after resting.", "category": "symptoms", "n_words": 10}
+{"id": "en_0114", "lang": "en", "text": "I couldn't sleep at all because of the itching.", "category": "symptoms", "n_words": 9}
+{"id": "en_0115", "lang": "en", "text": "My skin feels sore where the drip is.", "category": "symptoms", "n_words": 8}
+{"id": "en_0116", "lang": "en", "text": "My neck is stiff from the pillow.", "category": "symptoms", "n_words": 7}
+{"id": "en_0117", "lang": "en", "text": "A little better than yesterday.", "category": "symptoms", "n_words": 5}
+{"id": "en_0118", "lang": "en", "text": "Getting worse now.", "category": "symptoms", "n_words": 3}
+{"id": "en_0119", "lang": "en", "text": "Pins and needles in my feet.", "category": "symptoms", "n_words": 6}
+{"id": "en_0120", "lang": "en", "text": "My lips are cracked and bleeding.", "category": "symptoms", "n_words": 6}
+{"id": "en_0121", "lang": "en", "text": "I sweat so much at night that the sheets get completely wet.", "category": "symptoms", "n_words": 12}
+{"id": "en_0122", "lang": "en", "text": "My stomach is grumbling but I don't feel hungry.", "category": "symptoms", "n_words": 9}
+{"id": "en_0123", "lang": "en", "text": "Heartburn after every meal.", "category": "symptoms", "n_words": 4}
+{"id": "en_0124", "lang": "en", "text": "These hiccups won't stop.", "category": "symptoms", "n_words": 4}
+{"id": "en_0125", "lang": "en", "text": "My bladder feels full but nothing comes out.", "category": "symptoms", "n_words": 8}
+{"id": "en_0126", "lang": "en", "text": "I choke a little when I drink water quickly.", "category": "symptoms", "n_words": 9}
+{"id": "en_0127", "lang": "en", "text": "Food gets stuck in my throat sometimes, especially rice and dry chapati.", "category": "symptoms", "n_words": 12}
+{"id": "en_0128", "lang": "en", "text": "The headache gets worse when the lights are bright.", "category": "symptoms", "n_words": 9}
+{"id": "en_0129", "lang": "en", "text": "I have had this cough for almost two weeks now.", "category": "symptoms", "n_words": 10}
+{"id": "en_0130", "lang": "en", "text": "My legs feel restless when I try to sleep.", "category": "symptoms", "n_words": 9}
+{"id": "en_0131", "lang": "en", "text": "I feel numbness on the right side, like before the stroke.", "category": "symptoms", "n_words": 11}
+{"id": "en_0132", "lang": "en", "text": "The pain is mild in the morning but becomes very bad by evening.", "category": "symptoms", "n_words": 13}
+{"id": "en_0133", "lang": "en", "text": "Since the surgery my voice has become very soft and I tire quickly.", "category": "symptoms", "n_words": 13}
+{"id": "en_0134", "lang": "en", "text": "When I try to speak for long my throat starts aching.", "category": "symptoms", "n_words": 11}
+{"id": "en_0135", "lang": "en", "text": "I feel a tight band around my head, especially behind the ears.", "category": "symptoms", "n_words": 12}
+{"id": "en_0136", "lang": "en", "text": "My stiffness is worse in the morning and eases a little after the tablets.", "category": "symptoms", "n_words": 14}
+{"id": "en_0137", "lang": "en", "text": "There is a strange tingling in my left arm and it is scaring me.", "category": "symptoms", "n_words": 14}
+{"id": "en_0138", "lang": "en", "text": "I feel faint whenever I stand up too quickly from the bed.", "category": "symptoms", "n_words": 12}
+{"id": "en_0139", "lang": "en", "text": "My back has been hurting ever since they moved me to this bed.", "category": "symptoms", "n_words": 13}
+{"id": "en_0140", "lang": "en", "text": "Which tablet is this?", "category": "medicine", "n_words": 4}
+{"id": "en_0141", "lang": "en", "text": "Is this the blood pressure medicine?", "category": "medicine", "n_words": 6}
+{"id": "en_0142", "lang": "en", "text": "I already took the morning dose.", "category": "medicine", "n_words": 6}
+{"id": "en_0143", "lang": "en", "text": "Did I miss my evening tablet?", "category": "medicine", "n_words": 6}
+{"id": "en_0144", "lang": "en", "text": "Should I take it before or after food?", "category": "medicine", "n_words": 8}
+{"id": "en_0145", "lang": "en", "text": "Half or full tablet?", "category": "medicine", "n_words": 4}
+{"id": "en_0146", "lang": "en", "text": "The syrup tastes awful.", "category": "medicine", "n_words": 4}
+{"id": "en_0147", "lang": "en", "text": "Can I crush the tablet? It's too big to swallow.", "category": "medicine", "n_words": 10}
+{"id": "en_0148", "lang": "en", "text": "Please give it with a little curd.", "category": "medicine", "n_words": 7}
+{"id": "en_0149", "lang": "en", "text": "I'm allergic to penicillin.", "category": "medicine", "n_words": 4}
+{"id": "en_0150", "lang": "en", "text": "Sulpha drugs give me a rash.", "category": "medicine", "n_words": 6}
+{"id": "en_0151", "lang": "en", "text": "Painkiller isn't working.", "category": "medicine", "n_words": 3}
+{"id": "en_0152", "lang": "en", "text": "Can I get something for the pain before physiotherapy?", "category": "medicine", "n_words": 9}
+{"id": "en_0153", "lang": "en", "text": "The insulin injection is due at eight, please don't let them forget it tonight.", "category": "medicine", "n_words": 14}
+{"id": "en_0154", "lang": "en", "text": "My sugar was very low this morning and I felt shaky before breakfast.", "category": "medicine", "n_words": 13}
+{"id": "en_0155", "lang": "en", "text": "Please check my sugar before lunch.", "category": "medicine", "n_words": 6}
+{"id": "en_0156", "lang": "en", "text": "I take two puffs of my inhaler at night.", "category": "medicine", "n_words": 9}
+{"id": "en_0157", "lang": "en", "text": "Where did you keep my inhaler?", "category": "medicine", "n_words": 6}
+{"id": "en_0158", "lang": "en", "text": "The eye drops sting a lot.", "category": "medicine", "n_words": 6}
+{"id": "en_0159", "lang": "en", "text": "Put the drops in my left eye only.", "category": "medicine", "n_words": 8}
+{"id": "en_0160", "lang": "en", "text": "I'm on blood thinners, so please tell the dentist before he pulls the tooth.", "category": "medicine", "n_words": 14}
+{"id": "en_0161", "lang": "en", "text": "Can I stop the antibiotic once the fever goes, or must I finish the strip?", "category": "medicine", "n_words": 15}
+{"id": "en_0162", "lang": "en", "text": "How many days do I need to continue this course?", "category": "medicine", "n_words": 10}
+{"id": "en_0163", "lang": "en", "text": "This medicine makes me so drowsy that I sleep through lunch.", "category": "medicine", "n_words": 11}
+{"id": "en_0164", "lang": "en", "text": "These tablets upset my stomach.", "category": "medicine", "n_words": 5}
+{"id": "en_0165", "lang": "en", "text": "I'd rather have the injection than the tablet.", "category": "medicine", "n_words": 8}
+{"id": "en_0166", "lang": "en", "text": "Please don't give me the sleeping pill tonight.", "category": "medicine", "n_words": 8}
+{"id": "en_0167", "lang": "en", "text": "Is there a cheaper generic version of this, the branded one is too costly for us?", "category": "medicine", "n_words": 16}
+{"id": "en_0168", "lang": "en", "text": "My Parkinson's tablet has to be on time, otherwise I freeze.", "category": "medicine", "n_words": 11}
+{"id": "en_0169", "lang": "en", "text": "The levodopa wears off before the next dose is due.", "category": "medicine", "n_words": 10}
+{"id": "en_0170", "lang": "en", "text": "Can someone set an alarm for my tablets?", "category": "medicine", "n_words": 8}
+{"id": "en_0171", "lang": "en", "text": "I forgot whether I took the white one.", "category": "medicine", "n_words": 8}
+{"id": "en_0172", "lang": "en", "text": "The pink capsule, after dinner.", "category": "medicine", "n_words": 5}
+{"id": "en_0173", "lang": "en", "text": "Put the ointment on the wound twice a day, after cleaning it gently with saline.", "category": "medicine", "n_words": 15}
+{"id": "en_0174", "lang": "en", "text": "This patch should be changed every three days.", "category": "medicine", "n_words": 8}
+{"id": "en_0175", "lang": "en", "text": "The pharmacy gave me a different brand this time and the tablets look bigger.", "category": "medicine", "n_words": 14}
+{"id": "en_0176", "lang": "en", "text": "Please write the dose on the strip in big letters.", "category": "medicine", "n_words": 10}
+{"id": "en_0177", "lang": "en", "text": "Not with milk.", "category": "medicine", "n_words": 3}
+{"id": "en_0178", "lang": "en", "text": "The nebuliser helps.", "category": "medicine", "n_words": 3}
+{"id": "en_0179", "lang": "en", "text": "Can I take my homeopathy medicine along with these?", "category": "medicine", "n_words": 9}
+{"id": "en_0180", "lang": "en", "text": "My mother takes her thyroid tablet on an empty stomach.", "category": "medicine", "n_words": 10}
+{"id": "en_0181", "lang": "en", "text": "How long before the injection starts working?", "category": "medicine", "n_words": 7}
+{"id": "en_0182", "lang": "en", "text": "The drip has finished, someone needs to remove it.", "category": "medicine", "n_words": 9}
+{"id": "en_0183", "lang": "en", "text": "Is this saline or antibiotic in the drip?", "category": "medicine", "n_words": 8}
+{"id": "en_0184", "lang": "en", "text": "One tablet in the morning, one at night, that's all.", "category": "medicine", "n_words": 10}
+{"id": "en_0185", "lang": "en", "text": "I get a dry cough with this blood pressure tablet.", "category": "medicine", "n_words": 10}
+{"id": "en_0186", "lang": "en", "text": "Please ask the doctor whether I can reduce the steroid dose slowly.", "category": "medicine", "n_words": 12}
+{"id": "en_0187", "lang": "en", "text": "Last time this antibiotic gave me loose motions, so please check with the doctor first.", "category": "medicine", "n_words": 15}
+{"id": "en_0188", "lang": "en", "text": "Keep my medicines on the top shelf so the grandchildren can't reach them.", "category": "medicine", "n_words": 13}
+{"id": "en_0189", "lang": "en", "text": "Ask the chemist if the new strip has the same salt as the old one.", "category": "medicine", "n_words": 15}
+{"id": "en_0190", "lang": "en", "text": "I have been taking the iron tablets but I still feel tired all day.", "category": "medicine", "n_words": 14}
+{"id": "en_0191", "lang": "en", "text": "The nurse gave me two tablets, but I usually take only one at this hour.", "category": "medicine", "n_words": 15}
+{"id": "en_0192", "lang": "en", "text": "Vitamins after breakfast.", "category": "medicine", "n_words": 3}
+{"id": "en_0193", "lang": "en", "text": "Swallow it whole, don't chew.", "category": "medicine", "n_words": 5}
+{"id": "en_0194", "lang": "en", "text": "Can I take a paracetamol for this headache?", "category": "medicine", "n_words": 8}
+{"id": "en_0195", "lang": "en", "text": "Sorry, could you say that again?", "category": "clinical", "n_words": 6}
+{"id": "en_0196", "lang": "en", "text": "Please speak a little slower.", "category": "clinical", "n_words": 5}
+{"id": "en_0197", "lang": "en", "text": "I didn't understand, what does that mean?", "category": "clinical", "n_words": 7}
+{"id": "en_0198", "lang": "en", "text": "Can you explain it in simple words?", "category": "clinical", "n_words": 7}
+{"id": "en_0199", "lang": "en", "text": "Is the operation necessary?", "category": "clinical", "n_words": 4}
+{"id": "en_0200", "lang": "en", "text": "What are the risks of this procedure for someone my age with diabetes?", "category": "clinical", "n_words": 13}
+{"id": "en_0201", "lang": "en", "text": "How long will the surgery take?", "category": "clinical", "n_words": 6}
+{"id": "en_0202", "lang": "en", "text": "Will I be able to talk normally after this?", "category": "clinical", "n_words": 9}
+{"id": "en_0203", "lang": "en", "text": "When can I go home?", "category": "clinical", "n_words": 5}
+{"id": "en_0204", "lang": "en", "text": "Can my wife sign the consent form?", "category": "clinical", "n_words": 7}
+{"id": "en_0205", "lang": "en", "text": "I agree, go ahead.", "category": "clinical", "n_words": 4}
+{"id": "en_0206", "lang": "en", "text": "I need some time to think.", "category": "clinical", "n_words": 6}
+{"id": "en_0207", "lang": "en", "text": "I want to discuss it with my family first before I sign anything.", "category": "clinical", "n_words": 13}
+{"id": "en_0208", "lang": "en", "text": "What did the scan show?", "category": "clinical", "n_words": 5}
+{"id": "en_0209", "lang": "en", "text": "Are the blood reports back yet?", "category": "clinical", "n_words": 6}
+{"id": "en_0210", "lang": "en", "text": "Is my blood pressure normal now?", "category": "clinical", "n_words": 6}
+{"id": "en_0211", "lang": "en", "text": "What should I eat after the discharge?", "category": "clinical", "n_words": 7}
+{"id": "en_0212", "lang": "en", "text": "Can I have a copy of my reports?", "category": "clinical", "n_words": 8}
+{"id": "en_0213", "lang": "en", "text": "Doctor, when is the next follow-up?", "category": "clinical", "n_words": 6}
+{"id": "en_0214", "lang": "en", "text": "Is it safe for me to travel by train next week?", "category": "clinical", "n_words": 11}
+{"id": "en_0215", "lang": "en", "text": "Can I take a bath, or should I keep the wound dry?", "category": "clinical", "n_words": 12}
+{"id": "en_0216", "lang": "en", "text": "Please write it down, I won't remember.", "category": "clinical", "n_words": 7}
+{"id": "en_0217", "lang": "en", "text": "Which exercises should I do at home, and how many times every day?", "category": "clinical", "n_words": 13}
+{"id": "en_0218", "lang": "en", "text": "Is the speech therapist coming today?", "category": "clinical", "n_words": 6}
+{"id": "en_0219", "lang": "en", "text": "How many more sessions of therapy do I need?", "category": "clinical", "n_words": 9}
+{"id": "en_0220", "lang": "en", "text": "Will this numbness go away?", "category": "clinical", "n_words": 5}
+{"id": "en_0221", "lang": "en", "text": "Who's on duty tonight?", "category": "clinical", "n_words": 4}
+{"id": "en_0222", "lang": "en", "text": "Sister, the patient next to me needs help.", "category": "clinical", "n_words": 8}
+{"id": "en_0223", "lang": "en", "text": "Second opinion, please.", "category": "clinical", "n_words": 3}
+{"id": "en_0224", "lang": "en", "text": "Can you check my oxygen level, I feel a little light-headed after the walk?", "category": "clinical", "n_words": 14}
+{"id": "en_0225", "lang": "en", "text": "More blood tests?", "category": "clinical", "n_words": 3}
+{"id": "en_0226", "lang": "en", "text": "Please tell me before the needle goes in.", "category": "clinical", "n_words": 8}
+{"id": "en_0227", "lang": "en", "text": "Can I see the senior doctor?", "category": "clinical", "n_words": 6}
+{"id": "en_0228", "lang": "en", "text": "What's this condition called?", "category": "clinical", "n_words": 4}
+{"id": "en_0229", "lang": "en", "text": "Is this covered under my insurance?", "category": "clinical", "n_words": 6}
+{"id": "en_0230", "lang": "en", "text": "Please use the other arm for the blood pressure, this one has the drip.", "category": "clinical", "n_words": 14}
+{"id": "en_0231", "lang": "en", "text": "I can hear you, but I can't answer quickly.", "category": "clinical", "n_words": 9}
+{"id": "en_0232", "lang": "en", "text": "Give me a moment to get the words out.", "category": "clinical", "n_words": 9}
+{"id": "en_0233", "lang": "en", "text": "Point to the board and I'll nod yes or no for each letter.", "category": "clinical", "n_words": 13}
+{"id": "en_0234", "lang": "en", "text": "I understood everything, thank you for explaining.", "category": "clinical", "n_words": 7}
+{"id": "en_0235", "lang": "en", "text": "I'm not comfortable with this, please stop.", "category": "clinical", "n_words": 7}
+{"id": "en_0236", "lang": "en", "text": "Can my son stay during the procedure?", "category": "clinical", "n_words": 7}
+{"id": "en_0237", "lang": "en", "text": "Is it okay to sleep on my stomach, or will that disturb the stitches?", "category": "clinical", "n_words": 14}
+{"id": "en_0238", "lang": "en", "text": "How long should I keep the neck collar on, even while sleeping?", "category": "clinical", "n_words": 12}
+{"id": "en_0239", "lang": "en", "text": "When will the stitches be removed?", "category": "clinical", "n_words": 6}
+{"id": "en_0240", "lang": "en", "text": "Should I worry about this swelling?", "category": "clinical", "n_words": 6}
+{"id": "en_0241", "lang": "en", "text": "I don't want to be put on a ventilator.", "category": "clinical", "n_words": 9}
+{"id": "en_0242", "lang": "en", "text": "Please explain the discharge papers to my daughter as well.", "category": "clinical", "n_words": 10}
+{"id": "en_0243", "lang": "en", "text": "Can the physiotherapist come in the afternoon instead?", "category": "clinical", "n_words": 8}
+{"id": "en_0244", "lang": "en", "text": "Does the X-ray show any fracture?", "category": "clinical", "n_words": 6}
+{"id": "en_0245", "lang": "en", "text": "What time is the doctor's round?", "category": "clinical", "n_words": 6}
+{"id": "en_0246", "lang": "en", "text": "Are visitors allowed in the ICU?", "category": "clinical", "n_words": 6}
+{"id": "en_0247", "lang": "en", "text": "I would like the doctor to talk to me directly, not only to my family.", "category": "clinical", "n_words": 15}
+{"id": "en_0248", "lang": "en", "text": "If something goes wrong during the surgery, please inform my brother first.", "category": "clinical", "n_words": 12}
+{"id": "en_0249", "lang": "en", "text": "Before you start, can you tell me how long this test will take?", "category": "clinical", "n_words": 13}
+{"id": "en_0250", "lang": "en", "text": "I keep forgetting the instructions, so could you record them on my phone?", "category": "clinical", "n_words": 13}
+{"id": "en_0251", "lang": "en", "text": "The last doctor told me something different, so I'm a bit confused now.", "category": "clinical", "n_words": 13}
+{"id": "en_0252", "lang": "en", "text": "Could you speak louder? The machines are noisy.", "category": "clinical", "n_words": 8}
+{"id": "en_0253", "lang": "en", "text": "Repeat the last part.", "category": "clinical", "n_words": 4}
+{"id": "en_0254", "lang": "en", "text": "Yes, I've signed it.", "category": "clinical", "n_words": 4}
+{"id": "en_0255", "lang": "en", "text": "No, I haven't eaten since last night.", "category": "clinical", "n_words": 7}
+{"id": "en_0256", "lang": "en", "text": "Will I need a feeding tube?", "category": "clinical", "n_words": 6}
+{"id": "en_0257", "lang": "en", "text": "What does a normal reading look like?", "category": "clinical", "n_words": 7}
+{"id": "en_0258", "lang": "en", "text": "Can I get a medical certificate for my office so they extend my leave?", "category": "clinical", "n_words": 14}
+{"id": "en_0259", "lang": "en", "text": "I'd like to know the total bill before the procedure, including the room charges.", "category": "clinical", "n_words": 14}
+{"id": "en_0260", "lang": "en", "text": "Has Priya reached the hospital yet?", "category": "family", "n_words": 6}
+{"id": "en_0261", "lang": "en", "text": "Tell Rajesh to bring my charger and the small speaker from my cupboard.", "category": "family", "n_words": 13}
+{"id": "en_0262", "lang": "en", "text": "Where is Anjali? She said she'd come at noon.", "category": "family", "n_words": 9}
+{"id": "en_0263", "lang": "en", "text": "Ask Vikram to park in the basement, the front gate is closed after eight.", "category": "family", "n_words": 14}
+{"id": "en_0264", "lang": "en", "text": "Is Meena coming today?", "category": "family", "n_words": 4}
+{"id": "en_0265", "lang": "en", "text": "My grandson Aarav has exams this week, so don't make him come here every day.", "category": "family", "n_words": 15}
+{"id": "en_0266", "lang": "en", "text": "Don't tell my mother about the surgery yet.", "category": "family", "n_words": 8}
+{"id": "en_0267", "lang": "en", "text": "Can Sunita stay the night with me, or are attendants not allowed here?", "category": "family", "n_words": 13}
+{"id": "en_0268", "lang": "en", "text": "Kavita, go home and rest, the nurse is here.", "category": "family", "n_words": 9}
+{"id": "en_0269", "lang": "en", "text": "Give my love to the children.", "category": "family", "n_words": 6}
+{"id": "en_0270", "lang": "en", "text": "Ask Farhan if he fed the dog and locked the back door properly.", "category": "family", "n_words": 13}
+{"id": "en_0271", "lang": "en", "text": "Tell Deepak the bank papers are in the blue file.", "category": "family", "n_words": 10}
+{"id": "en_0272", "lang": "en", "text": "Ayesha, please bring my prayer beads from home.", "category": "family", "n_words": 8}
+{"id": "en_0273", "lang": "en", "text": "Is Arjun still in Pune?", "category": "family", "n_words": 5}
+{"id": "en_0274", "lang": "en", "text": "Ring my sister Rekha in the evening.", "category": "family", "n_words": 7}
+{"id": "en_0275", "lang": "en", "text": "My husband worries too much.", "category": "family", "n_words": 5}
+{"id": "en_0276", "lang": "en", "text": "Mohan uncle sent fruits for me.", "category": "family", "n_words": 6}
+{"id": "en_0277", "lang": "en", "text": "Who brought these flowers?", "category": "family", "n_words": 4}
+{"id": "en_0278", "lang": "en", "text": "Joseph and Mary visited this morning and brought plum cake from the bakery near church.", "category": "family", "n_words": 15}
+{"id": "en_0279", "lang": "en", "text": "Ask Gurpreet to bring home-cooked dal.", "category": "family", "n_words": 6}
+{"id": "en_0280", "lang": "en", "text": "My daughter-in-law Neha has been taking care of everything.", "category": "family", "n_words": 9}
+{"id": "en_0281", "lang": "en", "text": "Please let only two visitors in at a time.", "category": "family", "n_words": 9}
+{"id": "en_0282", "lang": "en", "text": "Tell the kids not to make noise in the ward.", "category": "family", "n_words": 10}
+{"id": "en_0283", "lang": "en", "text": "Amit, did you pay the hospital deposit?", "category": "family", "n_words": 7}
+{"id": "en_0284", "lang": "en", "text": "I want to see my granddaughter.", "category": "family", "n_words": 6}
+{"id": "en_0285", "lang": "en", "text": "Sanjay shouldn't miss office for me.", "category": "family", "n_words": 6}
+{"id": "en_0286", "lang": "en", "text": "Is Lakshmi bringing the baby?", "category": "family", "n_words": 5}
+{"id": "en_0287", "lang": "en", "text": "Tell Suresh I'm proud of him.", "category": "family", "n_words": 6}
+{"id": "en_0288", "lang": "en", "text": "Rahul, read me the cricket score.", "category": "family", "n_words": 6}
+{"id": "en_0289", "lang": "en", "text": "My brother-in-law Imran will come on Sunday.", "category": "family", "n_words": 7}
+{"id": "en_0290", "lang": "en", "text": "Did anyone call Pooja's school?", "category": "family", "n_words": 5}
+{"id": "en_0291", "lang": "en", "text": "Ask Harpreet to water my plants on the terrace every alternate evening.", "category": "family", "n_words": 12}
+{"id": "en_0292", "lang": "en", "text": "Why hasn't Ramesh called back?", "category": "family", "n_words": 5}
+{"id": "en_0293", "lang": "en", "text": "Tell my wife I'm eating properly.", "category": "family", "n_words": 6}
+{"id": "en_0294", "lang": "en", "text": "My nephew Karan is a doctor in Delhi; he'll talk to you.", "category": "family", "n_words": 12}
+{"id": "en_0295", "lang": "en", "text": "Geeta aunty is bringing idlis tomorrow.", "category": "family", "n_words": 6}
+{"id": "en_0296", "lang": "en", "text": "I miss Bruno.", "category": "family", "n_words": 3}
+{"id": "en_0297", "lang": "en", "text": "Can Nikhil video call me tonight?", "category": "family", "n_words": 6}
+{"id": "en_0298", "lang": "en", "text": "Please ask my family to wait outside for a few minutes.", "category": "family", "n_words": 11}
+{"id": "en_0299", "lang": "en", "text": "My son is flying in from Dubai, he lands tomorrow afternoon.", "category": "family", "n_words": 11}
+{"id": "en_0300", "lang": "en", "text": "Tell Shalini not to cry, the doctor said I'm improving.", "category": "family", "n_words": 10}
+{"id": "en_0301", "lang": "en", "text": "Anil bhaiya, did you get the medicines from the chemist?", "category": "family", "n_words": 10}
+{"id": "en_0302", "lang": "en", "text": "Grandma, sit here.", "category": "family", "n_words": 3}
+{"id": "en_0303", "lang": "en", "text": "Has Divya eaten?", "category": "family", "n_words": 3}
+{"id": "en_0304", "lang": "en", "text": "Let Rohan sleep, he drove all night.", "category": "family", "n_words": 7}
+{"id": "en_0305", "lang": "en", "text": "Ask Simran to send the photos of the wedding.", "category": "family", "n_words": 9}
+{"id": "en_0306", "lang": "en", "text": "When my daughter Fatima comes, ask her to meet the doctor before she sees me.", "category": "family", "n_words": 15}
+{"id": "en_0307", "lang": "en", "text": "Tell Venkat that the house keys are with the neighbour, Mrs Iyer.", "category": "family", "n_words": 12}
+{"id": "en_0308", "lang": "en", "text": "My wife has not slept properly for three nights, please make her go home and rest.", "category": "family", "n_words": 16}
+{"id": "en_0309", "lang": "en", "text": "Ask Prakash to bring my old photo album, I want to show the nurse.", "category": "family", "n_words": 14}
+{"id": "en_0310", "lang": "en", "text": "Siddharth, please don't fight with your brother in front of me.", "category": "family", "n_words": 11}
+{"id": "en_0311", "lang": "en", "text": "Is Baba okay?", "category": "family", "n_words": 3}
+{"id": "en_0312", "lang": "en", "text": "Hello beta, how was school?", "category": "family", "n_words": 5}
+{"id": "en_0313", "lang": "en", "text": "Where are the kids?", "category": "family", "n_words": 4}
+{"id": "en_0314", "lang": "en", "text": "Sneha said she would bring my shawl, did she forget?", "category": "family", "n_words": 10}
+{"id": "en_0315", "lang": "en", "text": "What's for lunch?", "category": "daily", "n_words": 3}
+{"id": "en_0316", "lang": "en", "text": "Can I have curd rice tonight?", "category": "daily", "n_words": 6}
+{"id": "en_0317", "lang": "en", "text": "The dal needs a little salt.", "category": "daily", "n_words": 6}
+{"id": "en_0318", "lang": "en", "text": "I don't feel like eating anything spicy.", "category": "daily", "n_words": 7}
+{"id": "en_0319", "lang": "en", "text": "Please make the chapati soft.", "category": "daily", "n_words": 5}
+{"id": "en_0320", "lang": "en", "text": "I'd love a cup of masala chai.", "category": "daily", "n_words": 7}
+{"id": "en_0321", "lang": "en", "text": "Less sugar in my tea.", "category": "daily", "n_words": 5}
+{"id": "en_0322", "lang": "en", "text": "Can I have coffee instead of tea?", "category": "daily", "n_words": 7}
+{"id": "en_0323", "lang": "en", "text": "Turn on the news.", "category": "daily", "n_words": 4}
+{"id": "en_0324", "lang": "en", "text": "Put on the cricket match.", "category": "daily", "n_words": 5}
+{"id": "en_0325", "lang": "en", "text": "Change the channel, this serial is boring.", "category": "daily", "n_words": 7}
+{"id": "en_0326", "lang": "en", "text": "Lower the TV volume, the man next to me is sleeping.", "category": "daily", "n_words": 11}
+{"id": "en_0327", "lang": "en", "text": "I want to listen to old Kishore Kumar songs, the ones my father used to sing.", "category": "daily", "n_words": 16}
+{"id": "en_0328", "lang": "en", "text": "Play some bhajans on my phone.", "category": "daily", "n_words": 6}
+{"id": "en_0329", "lang": "en", "text": "Help me sit facing east, I'd like to say my evening prayer now.", "category": "daily", "n_words": 13}
+{"id": "en_0330", "lang": "en", "text": "Can you turn my bed to face the window?", "category": "daily", "n_words": 9}
+{"id": "en_0331", "lang": "en", "text": "Is it raining outside?", "category": "daily", "n_words": 4}
+{"id": "en_0332", "lang": "en", "text": "It's so hot today, switch on the AC.", "category": "daily", "n_words": 8}
+{"id": "en_0333", "lang": "en", "text": "Smells of medicine here.", "category": "daily", "n_words": 4}
+{"id": "en_0334", "lang": "en", "text": "I slept well last night for once.", "category": "daily", "n_words": 7}
+{"id": "en_0335", "lang": "en", "text": "I couldn't sleep because the man in the next bed was snoring all night.", "category": "daily", "n_words": 14}
+{"id": "en_0336", "lang": "en", "text": "Wake me up at six for my prayers.", "category": "daily", "n_words": 8}
+{"id": "en_0337", "lang": "en", "text": "I want to read the newspaper.", "category": "daily", "n_words": 6}
+{"id": "en_0338", "lang": "en", "text": "Could you read me the headlines?", "category": "daily", "n_words": 6}
+{"id": "en_0339", "lang": "en", "text": "What day is it?", "category": "daily", "n_words": 4}
+{"id": "en_0340", "lang": "en", "text": "Has the milkman been paid this month?", "category": "daily", "n_words": 7}
+{"id": "en_0341", "lang": "en", "text": "Khichdi, nothing heavy.", "category": "daily", "n_words": 3}
+{"id": "en_0342", "lang": "en", "text": "Can I eat a banana now?", "category": "daily", "n_words": 6}
+{"id": "en_0343", "lang": "en", "text": "Bring me some coconut water from the canteen, and get one for yourself too.", "category": "daily", "n_words": 14}
+{"id": "en_0344", "lang": "en", "text": "Soup's too bland.", "category": "daily", "n_words": 3}
+{"id": "en_0345", "lang": "en", "text": "I miss my mother's rajma chawal.", "category": "daily", "n_words": 6}
+{"id": "en_0346", "lang": "en", "text": "I want to sit in the garden for some fresh air.", "category": "daily", "n_words": 11}
+{"id": "en_0347", "lang": "en", "text": "Let me watch the sunset from the balcony.", "category": "daily", "n_words": 8}
+{"id": "en_0348", "lang": "en", "text": "Can you set an alarm for the IPL match?", "category": "daily", "n_words": 9}
+{"id": "en_0349", "lang": "en", "text": "I want to call my friend Ravi and chat.", "category": "daily", "n_words": 9}
+{"id": "en_0350", "lang": "en", "text": "Who won yesterday?", "category": "daily", "n_words": 3}
+{"id": "en_0351", "lang": "en", "text": "Light a diya near the photo of Ganesh ji.", "category": "daily", "n_words": 9}
+{"id": "en_0352", "lang": "en", "text": "Today is Ekadashi, I'm fasting.", "category": "daily", "n_words": 5}
+{"id": "en_0353", "lang": "en", "text": "I'd like to go to the gurudwara once I'm discharged.", "category": "daily", "n_words": 10}
+{"id": "en_0354", "lang": "en", "text": "Please tell the kitchen not to put onion or garlic in my food during Navratri.", "category": "daily", "n_words": 15}
+{"id": "en_0355", "lang": "en", "text": "Can you cut the apple into small pieces?", "category": "daily", "n_words": 8}
+{"id": "en_0356", "lang": "en", "text": "I can't chew hard food, give me something soft.", "category": "daily", "n_words": 9}
+{"id": "en_0357", "lang": "en", "text": "Is there a library or any books in this hospital?", "category": "daily", "n_words": 10}
+{"id": "en_0358", "lang": "en", "text": "The pigeons outside keep me company.", "category": "daily", "n_words": 6}
+{"id": "en_0359", "lang": "en", "text": "Very humid today.", "category": "daily", "n_words": 3}
+{"id": "en_0360", "lang": "en", "text": "Is the canteen open?", "category": "daily", "n_words": 4}
+{"id": "en_0361", "lang": "en", "text": "I'd like to shave and look decent before the visitors come.", "category": "daily", "n_words": 11}
+{"id": "en_0362", "lang": "en", "text": "Please bring my blue kurta, I want to wear it today.", "category": "daily", "n_words": 11}
+{"id": "en_0363", "lang": "en", "text": "My favourite show starts at nine.", "category": "daily", "n_words": 6}
+{"id": "en_0364", "lang": "en", "text": "Let's play a game of cards.", "category": "daily", "n_words": 6}
+{"id": "en_0365", "lang": "en", "text": "Teach me how to use video call on this phone.", "category": "daily", "n_words": 10}
+{"id": "en_0366", "lang": "en", "text": "I like the morning breeze from this window.", "category": "daily", "n_words": 8}
+{"id": "en_0367", "lang": "en", "text": "Could you put some coconut oil in my hair and comb it gently afterwards?", "category": "daily", "n_words": 14}
+{"id": "en_0368", "lang": "en", "text": "I enjoy the sound of the temple bells.", "category": "daily", "n_words": 8}
+{"id": "en_0369", "lang": "en", "text": "Is Diwali next week?", "category": "daily", "n_words": 4}
+{"id": "en_0370", "lang": "en", "text": "I want to send Pongal wishes to everyone in the family WhatsApp group.", "category": "daily", "n_words": 13}
+{"id": "en_0371", "lang": "en", "text": "The breakfast poha was nice and soft.", "category": "daily", "n_words": 7}
+{"id": "en_0372", "lang": "en", "text": "Keep the radio on low volume.", "category": "daily", "n_words": 6}
+{"id": "en_0373", "lang": "en", "text": "I'd like a hot water bath tomorrow morning.", "category": "daily", "n_words": 8}
+{"id": "en_0374", "lang": "en", "text": "Let me rest now, no more talking.", "category": "daily", "n_words": 7}
+{"id": "en_0375", "lang": "en", "text": "I'm too tired for visitors this evening.", "category": "daily", "n_words": 7}
+{"id": "en_0376", "lang": "en", "text": "Open the window a little, it's stuffy.", "category": "daily", "n_words": 7}
+{"id": "en_0377", "lang": "en", "text": "Cloudy or sunny today?", "category": "daily", "n_words": 4}
+{"id": "en_0378", "lang": "en", "text": "After lunch I always take a short nap.", "category": "daily", "n_words": 8}
+{"id": "en_0379", "lang": "en", "text": "I want to finish my crossword before dinner.", "category": "daily", "n_words": 8}
+{"id": "en_0380", "lang": "en", "text": "I prefer to eat with my hands, not a spoon.", "category": "daily", "n_words": 10}
+{"id": "en_0381", "lang": "en", "text": "Can someone take me to the hospital temple this evening, if the doctor allows?", "category": "daily", "n_words": 14}
+{"id": "en_0382", "lang": "en", "text": "At home I always wake up early and walk for half an hour.", "category": "daily", "n_words": 13}
+{"id": "en_0383", "lang": "en", "text": "If the weather is nice tomorrow, I'd like to sit outside after breakfast.", "category": "daily", "n_words": 13}
+{"id": "en_0384", "lang": "en", "text": "My grandson set up this tablet so I can watch movies at night.", "category": "daily", "n_words": 13}
+{"id": "en_0385", "lang": "en", "text": "I'm scared of the operation, but I know it has to be done.", "category": "emotion", "n_words": 13}
+{"id": "en_0386", "lang": "en", "text": "I feel so helpless lying here while everyone else does everything for me.", "category": "emotion", "n_words": 13}
+{"id": "en_0387", "lang": "en", "text": "Please be patient with me, my words come slowly.", "category": "emotion", "n_words": 9}
+{"id": "en_0388", "lang": "en", "text": "I'm frustrated that nobody understands me.", "category": "emotion", "n_words": 6}
+{"id": "en_0389", "lang": "en", "text": "Thank you for being so kind to me.", "category": "emotion", "n_words": 8}
+{"id": "en_0390", "lang": "en", "text": "I feel lonely at night.", "category": "emotion", "n_words": 5}
+{"id": "en_0391", "lang": "en", "text": "It's alright, we'll get through this.", "category": "emotion", "n_words": 6}
+{"id": "en_0392", "lang": "en", "text": "I'm happy you came.", "category": "emotion", "n_words": 4}
+{"id": "en_0393", "lang": "en", "text": "Don't cry, I'm getting better every day.", "category": "emotion", "n_words": 7}
+{"id": "en_0394", "lang": "en", "text": "I feel embarrassed asking for help with everything.", "category": "emotion", "n_words": 8}
+{"id": "en_0395", "lang": "en", "text": "I'm worried about the hospital bills and how my son will manage them alone.", "category": "emotion", "n_words": 14}
+{"id": "en_0396", "lang": "en", "text": "I miss home.", "category": "emotion", "n_words": 3}
+{"id": "en_0397", "lang": "en", "text": "Today I feel hopeful.", "category": "emotion", "n_words": 4}
+{"id": "en_0398", "lang": "en", "text": "I'm angry, not at you, just at this situation.", "category": "emotion", "n_words": 9}
+{"id": "en_0399", "lang": "en", "text": "Sit with me, I don't want to be alone.", "category": "emotion", "n_words": 9}
+{"id": "en_0400", "lang": "en", "text": "I'm proud I walked ten steps today.", "category": "emotion", "n_words": 7}
+{"id": "en_0401", "lang": "en", "text": "I'm tired of being in bed, I want to walk to the market again.", "category": "emotion", "n_words": 14}
+{"id": "en_0402", "lang": "en", "text": "It feels good to hear my own voice again.", "category": "emotion", "n_words": 9}
+{"id": "en_0403", "lang": "en", "text": "I'm grateful to all the nurses here.", "category": "emotion", "n_words": 7}
+{"id": "en_0404", "lang": "en", "text": "Please don't talk about me as if I'm not here.", "category": "emotion", "n_words": 10}
+{"id": "en_0405", "lang": "en", "text": "I feel like a burden on my family.", "category": "emotion", "n_words": 8}
+{"id": "en_0406", "lang": "en", "text": "You're not a burden, we love you.", "category": "emotion", "n_words": 7}
+{"id": "en_0407", "lang": "en", "text": "I'm nervous about the test results, I couldn't sleep thinking about them.", "category": "emotion", "n_words": 12}
+{"id": "en_0408", "lang": "en", "text": "Relax, the doctor said it's nothing serious.", "category": "emotion", "n_words": 7}
+{"id": "en_0409", "lang": "en", "text": "Much calmer now.", "category": "emotion", "n_words": 3}
+{"id": "en_0410", "lang": "en", "text": "I want to cry.", "category": "emotion", "n_words": 4}
+{"id": "en_0411", "lang": "en", "text": "I'm glad the pain is less today.", "category": "emotion", "n_words": 7}
+{"id": "en_0412", "lang": "en", "text": "I'm sorry I snapped at you earlier.", "category": "emotion", "n_words": 7}
+{"id": "en_0413", "lang": "en", "text": "Hold my hand.", "category": "emotion", "n_words": 3}
+{"id": "en_0414", "lang": "en", "text": "This is hard, but I'm trying.", "category": "emotion", "n_words": 6}
+{"id": "en_0415", "lang": "en", "text": "I feel safe when you're here.", "category": "emotion", "n_words": 6}
+{"id": "en_0416", "lang": "en", "text": "Take a deep breath, you're doing great.", "category": "emotion", "n_words": 7}
+{"id": "en_0417", "lang": "en", "text": "I'm afraid I won't be able to speak properly again.", "category": "emotion", "n_words": 10}
+{"id": "en_0418", "lang": "en", "text": "It means a lot that you understood what I was trying to say.", "category": "emotion", "n_words": 13}
+{"id": "en_0419", "lang": "en", "text": "Every small improvement feels like a big victory to me right now.", "category": "emotion", "n_words": 12}
+{"id": "en_0420", "lang": "en", "text": "I get upset when people finish my sentences for me before I'm done.", "category": "emotion", "n_words": 13}
+{"id": "en_0421", "lang": "en", "text": "I want to go back to teaching, even if it's just a few hours a week.", "category": "emotion", "n_words": 16}
+{"id": "en_0422", "lang": "en", "text": "Please don't lose hope, the therapist said your speech is improving.", "category": "emotion", "n_words": 11}
+{"id": "en_0423", "lang": "en", "text": "I feel stronger today than I have in weeks.", "category": "emotion", "n_words": 9}
+{"id": "en_0424", "lang": "en", "text": "I'm overwhelmed.", "category": "emotion", "n_words": 2}
+{"id": "en_0425", "lang": "en", "text": "That made me smile.", "category": "emotion", "n_words": 4}
+{"id": "en_0426", "lang": "en", "text": "I trust you.", "category": "emotion", "n_words": 3}
+{"id": "en_0427", "lang": "en", "text": "I don't want sympathy, I just want to be heard.", "category": "emotion", "n_words": 10}
+{"id": "en_0428", "lang": "en", "text": "It's okay to feel low some days.", "category": "emotion", "n_words": 7}
+{"id": "en_0429", "lang": "en", "text": "I'm excited to see the grandchildren on Sunday.", "category": "emotion", "n_words": 8}
+{"id": "en_0430", "lang": "en", "text": "My phone number is nine eight four five zero one two three six seven.", "category": "numbers", "n_words": 14}
+{"id": "en_0431", "lang": "en", "text": "Call me back on seven zero two six double four one eight nine five.", "category": "numbers", "n_words": 14}
+{"id": "en_0432", "lang": "en", "text": "My bed number is twenty-four.", "category": "numbers", "n_words": 5}
+{"id": "en_0433", "lang": "en", "text": "The room is on the third floor.", "category": "numbers", "n_words": 7}
+{"id": "en_0434", "lang": "en", "text": "I was admitted on the fourteenth of November, late at night through emergency.", "category": "numbers", "n_words": 13}
+{"id": "en_0435", "lang": "en", "text": "My date of birth is the second of March, nineteen fifty-eight.", "category": "numbers", "n_words": 11}
+{"id": "en_0436", "lang": "en", "text": "I'm sixty-seven years old.", "category": "numbers", "n_words": 4}
+{"id": "en_0437", "lang": "en", "text": "The appointment is at half past ten, so we should leave home by nine.", "category": "numbers", "n_words": 14}
+{"id": "en_0438", "lang": "en", "text": "Wake me at a quarter to six.", "category": "numbers", "n_words": 7}
+{"id": "en_0439", "lang": "en", "text": "It's been three weeks since the stroke.", "category": "numbers", "n_words": 7}
+{"id": "en_0440", "lang": "en", "text": "I weigh about seventy-two kilos now, I've lost almost five since the surgery.", "category": "numbers", "n_words": 13}
+{"id": "en_0441", "lang": "en", "text": "My sugar was one hundred and eighty after lunch.", "category": "numbers", "n_words": 9}
+{"id": "en_0442", "lang": "en", "text": "The BP reading was one forty over ninety.", "category": "numbers", "n_words": 8}
+{"id": "en_0443", "lang": "en", "text": "Pay him five hundred.", "category": "numbers", "n_words": 4}
+{"id": "en_0444", "lang": "en", "text": "How much is the room rent per day?", "category": "numbers", "n_words": 8}
+{"id": "en_0445", "lang": "en", "text": "The bill came to twelve thousand four hundred rupees, including the scan and medicines.", "category": "numbers", "n_words": 14}
+{"id": "en_0446", "lang": "en", "text": "I paid two thousand in cash this morning.", "category": "numbers", "n_words": 8}
+{"id": "en_0447", "lang": "en", "text": "The deposit is fifty thousand, isn't it?", "category": "numbers", "n_words": 7}
+{"id": "en_0448", "lang": "en", "text": "My Aadhaar ends with four four seven one.", "category": "numbers", "n_words": 8}
+{"id": "en_0449", "lang": "en", "text": "Blood group B positive.", "category": "numbers", "n_words": 4}
+{"id": "en_0450", "lang": "en", "text": "Take two tablets every eight hours.", "category": "numbers", "n_words": 6}
+{"id": "en_0451", "lang": "en", "text": "It's ten past four.", "category": "numbers", "n_words": 4}
+{"id": "en_0452", "lang": "en", "text": "Visiting hours are from five to seven in the evening, and only two people at a time.", "category": "numbers", "n_words": 17}
+{"id": "en_0453", "lang": "en", "text": "The doctor comes around eleven thirty.", "category": "numbers", "n_words": 6}
+{"id": "en_0454", "lang": "en", "text": "I sleep at about ten and wake up at five.", "category": "numbers", "n_words": 10}
+{"id": "en_0455", "lang": "en", "text": "My pension comes on the first of every month.", "category": "numbers", "n_words": 9}
+{"id": "en_0456", "lang": "en", "text": "The ambulance number is one zero eight.", "category": "numbers", "n_words": 7}
+{"id": "en_0457", "lang": "en", "text": "I have been diabetic for fifteen years.", "category": "numbers", "n_words": 7}
+{"id": "en_0458", "lang": "en", "text": "Give me ten minutes.", "category": "numbers", "n_words": 4}
+{"id": "en_0459", "lang": "en", "text": "The surgery is on Thursday at seven in the morning, so no food after midnight.", "category": "numbers", "n_words": 15}
+{"id": "en_0460", "lang": "en", "text": "I've had four episodes of vomiting since last night.", "category": "numbers", "n_words": 9}
+{"id": "en_0461", "lang": "en", "text": "My temperature was a hundred and one degrees.", "category": "numbers", "n_words": 8}
+{"id": "en_0462", "lang": "en", "text": "Our house number is forty-two B, Gandhi Nagar.", "category": "numbers", "n_words": 8}
+{"id": "en_0463", "lang": "en", "text": "The pincode is five six zero zero three four.", "category": "numbers", "n_words": 9}
+{"id": "en_0464", "lang": "en", "text": "My son's number is saved under Ravi, ending in three three nine.", "category": "numbers", "n_words": 12}
+{"id": "en_0465", "lang": "en", "text": "Please give the pharmacist three hundred and fifty rupees and keep the receipt.", "category": "numbers", "n_words": 13}
+{"id": "en_0466", "lang": "en", "text": "I'll be discharged on the twenty-ninth if the reports are fine.", "category": "numbers", "n_words": 11}
+{"id": "en_0467", "lang": "en", "text": "Sixth night without proper sleep.", "category": "numbers", "n_words": 5}
+{"id": "en_0468", "lang": "en", "text": "Two spoons of syrup, three times a day.", "category": "numbers", "n_words": 8}
+{"id": "en_0469", "lang": "en", "text": "My policy number starts with eight one seven.", "category": "numbers", "n_words": 8}
+{"id": "en_0470", "lang": "en", "text": "Remind me at nine tonight.", "category": "numbers", "n_words": 5}
+{"id": "en_0471", "lang": "en", "text": "The physiotherapy is every Monday, Wednesday and Friday at four in the afternoon.", "category": "numbers", "n_words": 13}
+{"id": "en_0472", "lang": "en", "text": "Half a litre of water only, until noon.", "category": "numbers", "n_words": 8}
+{"id": "en_0473", "lang": "en", "text": "My old landline was two six five one four three eight zero.", "category": "numbers", "n_words": 12}
+{"id": "en_0474", "lang": "en", "text": "We've been married for forty years this December, and she still makes my tea.", "category": "numbers", "n_words": 14}
+{"id": "en_0475", "lang": "en", "text": "Yes, please.", "category": "social", "n_words": 2}
+{"id": "en_0476", "lang": "en", "text": "No, thank you.", "category": "social", "n_words": 3}
+{"id": "en_0477", "lang": "en", "text": "Thank you so much.", "category": "social", "n_words": 4}
+{"id": "en_0478", "lang": "en", "text": "Sorry, my mistake.", "category": "social", "n_words": 3}
+{"id": "en_0479", "lang": "en", "text": "Good morning, sister.", "category": "social", "n_words": 3}
+{"id": "en_0480", "lang": "en", "text": "Good night, see you tomorrow.", "category": "social", "n_words": 5}
+{"id": "en_0481", "lang": "en", "text": "Maybe later.", "category": "social", "n_words": 2}
+{"id": "en_0482", "lang": "en", "text": "Not right now.", "category": "social", "n_words": 3}
+{"id": "en_0483", "lang": "en", "text": "That's fine.", "category": "social", "n_words": 2}
+{"id": "en_0484", "lang": "en", "text": "Of course.", "category": "social", "n_words": 2}
+{"id": "en_0485", "lang": "en", "text": "Okay, I understand.", "category": "social", "n_words": 3}
+{"id": "en_0486", "lang": "en", "text": "Excuse me, doctor.", "category": "social", "n_words": 3}
+{"id": "en_0487", "lang": "en", "text": "Just a minute.", "category": "social", "n_words": 3}
+{"id": "en_0488", "lang": "en", "text": "Bless you.", "category": "social", "n_words": 2}
+{"id": "en_0489", "lang": "en", "text": "How are you?", "category": "social", "n_words": 3}
+{"id": "en_0490", "lang": "en", "text": "Nice to meet you.", "category": "social", "n_words": 4}
+{"id": "en_0491", "lang": "en", "text": "Welcome, please sit down.", "category": "social", "n_words": 4}
+{"id": "en_0492", "lang": "en", "text": "I'm sorry for the trouble.", "category": "social", "n_words": 5}
+{"id": "en_0493", "lang": "en", "text": "Thanks for waiting.", "category": "social", "n_words": 3}
+{"id": "en_0494", "lang": "en", "text": "Yes, that's right.", "category": "social", "n_words": 3}
+{"id": "en_0495", "lang": "en", "text": "No, that's wrong.", "category": "social", "n_words": 3}
+{"id": "en_0496", "lang": "en", "text": "Please come again.", "category": "social", "n_words": 3}
+{"id": "en_0497", "lang": "en", "text": "Take care of yourself.", "category": "social", "n_words": 4}
+{"id": "en_0498", "lang": "en", "text": "Happy birthday, my dear.", "category": "social", "n_words": 4}
+{"id": "en_0499", "lang": "en", "text": "Congratulations on the new job!", "category": "social", "n_words": 5}
+{"id": "en_0500", "lang": "en", "text": "See you next week.", "category": "social", "n_words": 4}
+{"id": "en_0501", "lang": "en", "text": "Wait, let me finish.", "category": "social", "n_words": 4}
+{"id": "en_0502", "lang": "en", "text": "Absolutely, go ahead.", "category": "social", "n_words": 3}
+{"id": "en_0503", "lang": "en", "text": "I'm not sure.", "category": "social", "n_words": 3}
+{"id": "en_0504", "lang": "en", "text": "Thanks a lot, you've been very helpful today.", "category": "social", "n_words": 8}

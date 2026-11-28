@@ -6,6 +6,7 @@
 # python
 .venv/
 .venv-indicf5/
+.venv-parler/
 __pycache__/
 *.pyc
 .pytest_cache/
