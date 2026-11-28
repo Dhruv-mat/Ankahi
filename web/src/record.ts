@@ -253,10 +253,15 @@ function updateStart(): void { $<HTMLButtonElement>("start").disabled = !(tokenO
 async function checkToken(): Promise<void> {
   localStorage.setItem(TOKEN_KEY, tokenEl.value.trim());
   try { await apiJson("/record/status?lang=en&condition=normal"); tokenOk = true; $("token-state").textContent = "✓"; }
-  catch { tokenOk = false; $("token-state").textContent = tokenEl.value.trim() ? "That code doesn't work" : ""; }
+  catch (e) {
+    tokenOk = false;
+    const locked = String(e instanceof Error ? e.message : e).includes("429");
+    $("token-state").textContent = locked ? "Too many wrong tries: wait 15 minutes" : tokenEl.value.trim() ? "Wrong PIN" : "";
+  }
   updateStart();
 }
-tokenEl.addEventListener("input", () => void checkToken());
+// Check only once the PIN looks complete: every wrong attempt counts toward the server's lockout.
+tokenEl.addEventListener("input", () => { if (tokenEl.value.trim().length >= 4) void checkToken(); });
 
 async function refreshDevices(): Promise<void> {
   const sel = $<HTMLSelectElement>("device");
@@ -484,7 +489,7 @@ $("start").addEventListener("click", async () => {
       }
     }
   } catch {
-    $("mic-note").textContent = "Couldn't reach the server. Check the access code and try again.";
+    $("mic-note").textContent = "Couldn't reach the server. Check the PIN and try again.";
     updateStart();
     return;
   }

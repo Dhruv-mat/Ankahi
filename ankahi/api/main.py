@@ -163,6 +163,18 @@ app.add_middleware(
 _PROXY_HEADERS = ("cf-connecting-ip", "x-forwarded-for", "cf-ray")
 
 
+# Brute-force guard: the shared secret may be a short PIN, so lock out a client after
+# repeated wrong attempts. Cloudflare sets CF-Connecting-IP and overwrites any client value.
+MAX_FAILS = int(os.getenv("ANKAHI_MAX_AUTH_FAILS", "10"))
+LOCKOUT_S = int(os.getenv("ANKAHI_LOCKOUT_S", "900"))
+_fails: dict[str, list[float]] = {}
+_fails_lock = threading.Lock()
+
+
+def _client_id(request: Request) -> str:
+    return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "unknown")
+
+
 def require_token(request: Request) -> None:
     """Shared-token auth for everything except /health.
 
@@ -176,10 +188,20 @@ def require_token(request: Request) -> None:
         if any(h in request.headers for h in _PROXY_HEADERS):
             raise HTTPException(403, "remote access requires ANKAHI_API_TOKEN to be set on the server")
         return
+    client, now = _client_id(request), time.time()
+    with _fails_lock:
+        recent = [t for t in _fails.get(client, []) if now - t < LOCKOUT_S]
+        _fails[client] = recent
+        if len(recent) >= MAX_FAILS:
+            raise HTTPException(429, f"too many wrong attempts; try again in {LOCKOUT_S // 60} minutes")
     auth = request.headers.get("authorization", "")
     given = auth[7:] if auth.lower().startswith("bearer ") else ""
     if not hmac.compare_digest(given.encode(), token.encode()):
+        with _fails_lock:
+            _fails.setdefault(client, []).append(now)
         raise HTTPException(401, "missing or invalid API token")
+    with _fails_lock:
+        _fails.pop(client, None)
 
 
 router = APIRouter(prefix="/api/v1")
