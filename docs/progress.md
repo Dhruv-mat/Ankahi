@@ -104,3 +104,8 @@
 - Done since last check: safety fix evaluator-verified and pushed (19a0a82): real-clip numbers unchanged, loop stubs now flagged; M01 base 98.5 → 98.9 % (LoRA unchanged); morning.md updated.
 - In progress: step 3 stress test on the synthetic test split (357 n-best done, en + ta; corrections next); Hindi synthetic generation still queued (0 clips). No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
 - Blockers: none new.
+
+**29 Nov, 05:10 IST**
+- Done since last check: step 3 pushed (ef819e9): synthetic dataset en + ta (clean + 3 damage types) and M2 stress test on 388 synthetic test clips (SYNTHETIC: confirm flag 100 % precise but catches only 13 % en / 2 % ta of wrong outputs); morning.md updated (0dbc64d).
+- In progress: step 4 LoRA ablation. Stage-1 synthetic adapter "SYN" at step 540/606 (epoch 2.7), train loss 0.08–0.14, best val loss 0.285, 14.3 min elapsed, a step every ~15 s: **healthy, not stalled**. Stage-2 (SYN→F03/M01/F03_5min) next. Hindi synthetic still queued (0 clips).
+- Blockers: none new.
