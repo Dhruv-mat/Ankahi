@@ -1,0 +1,8 @@
+# Default gitleaks rules plus one narrow allowlist entry for a fake test credential.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fake token used only by the API auth bypass probe (not a real secret)"
+paths = ['''^eval/api_auth_probe\.py$''']
+regexes = ['''s3cret-Tok_en''']
