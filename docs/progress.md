@@ -29,3 +29,8 @@
 - Done since last check: recording mode built and committed (a444e92). /record page with lossless capture, browser audio processing off, level meter, prompts/voice-ref/video tabs; uploads saved as 16 kHz mono WAV + references.txt + manifest. Live at <quick-tunnel URL, not recorded> (token-protected, verified end to end). MIT LICENSE added; .env created with API token; MCP servers researched; 91/91 tests pass.
 - In progress: waiting for the user's recordings (0 clips so far; the backend and tunnel are up and return 200). No LoRA training running (last entry: DONE F03_5min at 21:50).
 - Blockers: user to record via /record, fill SARVAM_API_KEY + HF_TOKEN in .env (then IndicF5 Tamil test), and decide on MCP auth (Vercel OAuth via --no-browser link; Cloudflare API token).
+
+**28 Nov, 23:11 IST**
+- Done since last check: nothing new (waiting on the user). Recording page and tunnel still up (HTTP 200).
+- In progress: no recordings received yet (0 clips, 0 voice refs, 0 videos). No LoRA training running (last entry: DONE F03_5min at 21:50).
+- Blockers: user recordings via /record; SARVAM_API_KEY and HF_TOKEN still empty in .env (IndicF5 Tamil test waits on HF_TOKEN); MCP auth decision pending.
