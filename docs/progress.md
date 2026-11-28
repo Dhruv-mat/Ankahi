@@ -109,3 +109,8 @@
 - Done since last check: step 3 pushed (ef819e9): synthetic dataset en + ta (clean + 3 damage types) and M2 stress test on 388 synthetic test clips (SYNTHETIC: confirm flag 100 % precise but catches only 13 % en / 2 % ta of wrong outputs); morning.md updated (0dbc64d).
 - In progress: step 4 LoRA ablation. Stage-1 synthetic adapter "SYN" at step 540/606 (epoch 2.7), train loss 0.08–0.14, best val loss 0.285, 14.3 min elapsed, a step every ~15 s: **healthy, not stalled**. Stage-2 (SYN→F03/M01/F03_5min) next. Hindi synthetic still queued (0 clips).
 - Blockers: none new.
+
+**29 Nov, 05:11 IST**
+- Done since last check: nothing new (previous entry a minute ago).
+- In progress: SYN adapter at step 570/606 (epoch 2.8), train loss 0.079, best val loss 0.285, 15 min elapsed, progressing steadily: **not stalled, no crash** (one resume from checkpoint at 04:58, as designed). Stage-2 runs next; Hindi synthetic still queued (0 clips).
+- Blockers: none new.
