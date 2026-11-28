@@ -39,3 +39,8 @@
 - Done since last check: nothing new (waiting on the user). Recording page and tunnel still up (HTTP 200).
 - In progress: still no recordings (0 clips, 0 voice refs, 0 videos). No LoRA training running (last entry: DONE F03_5min at 21:50).
 - Blockers: unchanged. User recordings via /record; SARVAM_API_KEY and HF_TOKEN empty in .env; MCP auth decision pending.
+
+**29 Nov, 00:11 IST**
+- Done since last check: nothing new (waiting on the user). Recording page and tunnel still up (HTTP 200).
+- In progress: still no recordings (0 clips, 0 voice refs, 0 videos). No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
+- Blockers: unchanged. User recordings via /record; SARVAM_API_KEY and HF_TOKEN empty in .env; MCP auth decision pending. Deadline is 30 Nov 23:59 IST (about 48 h).
