@@ -49,3 +49,8 @@
 - Done since last check: nothing new (waiting on the user). Recording page and tunnel still up (HTTP 200).
 - In progress: still no recordings (0 clips, 0 voice refs, 0 videos). No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
 - Blockers: unchanged. User recordings via /record; SARVAM_API_KEY and HF_TOKEN empty in .env; MCP auth decision pending.
+
+**29 Nov, 01:11 IST**
+- Done since last check: keys verified (HF token + IndicF5 access, Sarvam key); real Sarvam end-to-end test (STT 0.5 s, TTS 2.6 s) found and fixed a correction bug (reasoning_effort); Roman Hindi + meanings + voice paragraphs added; pre-public hygiene (tunnel URL scrubbed from unpushed history, check_public.py clean); MIT licence.
+- In progress: guided /record session (record.html rebuilt 01:09, agent finishing); Sarvam STT baseline 250/250 cached, Whisper large-v3 hi baseline running; IndicF5 Tamil venv installed, test running. No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
+- Blockers: user recordings (hi + en; 0 so far); MCP logins planned for the morning; backend restart deferred until "clips done".
