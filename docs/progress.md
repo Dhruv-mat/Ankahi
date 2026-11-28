@@ -84,3 +84,8 @@
 - Done since last check: ASR repetition/length guard committed and pushed (ea50ccf; dev loops 2.4% → 0.4%, TORGO 4.7% → 0%, no truncation); deterministic personal-vocabulary snapping fixed a regressed live test; 123/123 tests pass.
 - In progress: evaluator re-running everything with the guard (pre-guard caches archived in logs/pre_guard/; real clips first, then TORGO, then synthetic). Synthetic generation: English and Tamil clean clips mostly done, Hindi not started, 1,512 damaged variants so far. No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
 - Blockers: none new.
+
+**29 Nov, 04:10 IST**
+- Done since last check: step 1 re-run with the repetition guard, committed and pushed (2a09eb3). English slurred top-1 1174% → 65.6% WER, Whisper large-v3 Hindi loops gone (611/971% → 58/92%), normal speech unchanged.
+- In progress: evaluator finishing TORGO (guarded) + synthetic re-run + re-reviews. Synthetic data: English 504 + Tamil 486 clean clips, 2,970 damaged variants; Hindi not started (IndicF5 routing for Hindi pending). No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
+- Blockers: none new.
