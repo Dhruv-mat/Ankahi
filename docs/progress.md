@@ -89,3 +89,8 @@
 - Done since last check: step 1 re-run with the repetition guard, committed and pushed (2a09eb3). English slurred top-1 1174% → 65.6% WER, Whisper large-v3 Hindi loops gone (611/971% → 58/92%), normal speech unchanged.
 - In progress: evaluator finishing TORGO (guarded) + synthetic re-run + re-reviews. Synthetic data: English 504 + Tamil 486 clean clips, 2,970 damaged variants; Hindi not started (IndicF5 routing for Hindi pending). No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
 - Blockers: none new.
+
+**29 Nov, 04:11 IST**
+- Done since last check: nothing new (previous entry a minute ago).
+- In progress: evaluator writing the post-guard M5 review (docs/reviews/M5.md being edited); synthetic counts unchanged (en 504, ta 486 clean; 2,970 damaged; Hindi pending). No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
+- Blockers: none new.
