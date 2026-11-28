@@ -64,3 +64,8 @@
 - Done since last check: all 60 real takes + 60 videos + 2 voice samples recorded; backend restarted with keys; M1/M2 on real clips done (a02b0bd) with real charts; 1,514 synthetic sentences written and checked (41ad2b9); Sarvam ToS §10.5(a) found, so synthetic TTS = Indic Parler-TTS, not Bulbul, and the Sarvam baseline is kept with a caveat.
 - In progress (overnight plan): (1) ASR repetition/length guard (approved), then the evaluator re-runs synthetic + real + TORGO numbers and re-reviews; (2) synthetic speech generation (Indic Parler if the HF gate opens, else parler-tts-mini-v1 for en + IndicF5 cloning public FLEURS voices for hi/ta, via the normal consent path) → degradation → checks; (3) then the M2 stress test on synthetic data and the stage-1 (synthetic) → stage-2 (TORGO) LoRA ablation, evaluated on real TORGO test data. No LoRA training running yet.
 - Blockers: Indic Parler-TTS still returns 403 for the token's HF account (`dhruvxxx`) after the user accepted, maybe propagation or a different account; fallback ready. MCP logins planned for the morning.
+
+**29 Nov, 02:43 IST**
+- Done since last check: nothing new beyond the overnight plan entry (minutes ago).
+- In progress: ASR repetition guard being implemented (ankahi/asr/nbest.py modified, calibration script started); synthetic generation waiting on the HF gate retry window or the fallback (0 clean clips yet). No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
+- Blockers: none new; Indic Parler-TTS access still pending (fallback ready).
