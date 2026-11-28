@@ -24,6 +24,7 @@ import numpy as np
 
 from ankahi.asr.metrics import cer, normalize, oracle, wer
 from eval import baseline_report as br
+from eval import guard_compare as gc
 from eval import baselines, cache_real, real_report
 from eval.cache_nbest import CACHE, MANIFEST, load_cache, load_manifest
 from eval.degrade import CONDITIONS
@@ -205,6 +206,11 @@ def _torgo_rows(d) -> dict[str, dict]:
     return {}
 
 
+def _pre_guard_audit() -> dict:
+    f = LOGS / "pre_guard" / "torgo_audit.json"
+    return json.loads(f.read_text(encoding="utf-8"))["results"] if f.exists() else {}
+
+
 def _audit_row(name: str, r: dict) -> dict:
     """One TORGO row from logs/torgo_audit.json. base_wer/lora_wer = UNSEEN-prompt bucket only."""
     bk = r["buckets"]
@@ -221,6 +227,14 @@ def _audit_row(name: str, r: dict) -> dict:
         row[f"{who}_guard_wer"] = u.get(f"{who}_guard", {}).get("wer")
         sn = seen.get(who, {}) if seen.get("n") else {}
         row[f"seen_{who}_wer"], row[f"seen_{who}_cer"] = sn.get("wer"), sn.get("cer")
+    pre = _pre_guard_audit().get(name, {}).get("buckets", {}).get("unseen")
+    if pre and pre.get("n"):
+        for who in ("base", "lora"):
+            row[f"{who}_preguard_wer"], row[f"{who}_preguard_cer"] = pre[who]["wer"], pre[who]["cer"]
+            row[f"{who}_preguard_posthoc_cap_wer"] = pre[f"{who}_guard"]["wer"]
+            row[f"{who}_preguard_halluc_length_n"] = pre[who]["halluc_length_n"]
+            row[f"{who}_preguard_insertion_share"] = pre[who]["insertion_share"]
+    # post-hoc cap applied on top of the already guarded decode (sanity: should change ~nothing)
     for sub in ("unseen_single", "unseen_multi"):
         b = bk.get(sub, {"n": 0})
         row[f"{sub}_n"] = b["n"]
@@ -282,26 +296,29 @@ def torgo_md(results: dict) -> list[str]:
                  f"{r['n_test_unseen']} | {f(r['base_wer'])} | {f(r['lora_wer'])} | {f(r['base_cer'])} | {f(r['lora_cer'])} | "
                  f"{r.get('unseen_single_n', 0)} | {f(r.get('unseen_single_base_wer'))} / {f(r.get('unseen_single_lora_wer'))} | "
                  f"{r.get('unseen_multi_n', 0)} | {f(r.get('unseen_multi_base_wer'))} / {f(r.get('unseen_multi_lora_wer'))} |")
-    L += ["", "**Read the base column with care.** Base corpus WER is 700-2000 % because of Whisper insertion loops (a one-word prompt",
-          "decoded as 200-444 repeated words, no repetition guard); 96-97 % of base errors are insertions. LoRA removes them. The",
-          "loop-robust numbers below (per-utterance WER capped at 1, exact match, CER without char-level loops) show the",
-          "gain on ordinary clips, which is real but much smaller than the corpus WER suggests.", "",
-          "| adapter | base capped utt-WER | LoRA capped utt-WER | base exact match | LoRA exact match | base CER excl. char loops (N dropped) | LoRA CER excl. char loops (N dropped) | base WER w/ loop guard* | LoRA WER w/ loop guard* |",
-          "|---|---:|---:|---:|---:|---|---|---:|---:|"]
+    bits = "; ".join(f"{r['speaker']} {f(r.get('base_preguard_wer'))} -> {f(r['base_wer'])} %" for r in rows if r.get("base_preguard_wer") is not None)
+    L += ["", "**Base column = the guarded decoder** (repetition/length guard, commit ea50ccf: duration-aware token cap + collapse of repeated "
+          "phrases; no LoRA involved). It is the production base path, so the earlier post-hoc length-cap estimate is no longer a separate "
+          "column. Base corpus WER pre-guard -> guarded: " + (bits or "n/a") + ". Section 4e has the full pre-guard vs guarded comparison.", "",
+          "| adapter | base capped utt-WER | LoRA capped utt-WER | base exact match | LoRA exact match | base CER excl. char loops (N dropped) | LoRA CER excl. char loops (N dropped) | base insertion share of errors | pre-guard base WER | pre-guard base WER + post-hoc cap (earlier estimate)* |",
+          "|---|---:|---:|---:|---:|---|---|---:|---:|---:|"]
     for r in rows:
         L.append(f"| {r['speaker']} | {f(r['base_mean_utt_wer_cap1'])} | {f(r['lora_mean_utt_wer_cap1'])} | {f(r['base_exact'])} | {f(r['lora_exact'])} | "
                  f"{f(r['base_cer_excl_char_loops'])} ({r['base_char_loop_n']}) | {f(r['lora_cer_excl_char_loops'])} ({r['lora_char_loop_n']}) | "
-                 f"{f(r['base_guard_wer'])} | {f(r['lora_guard_wer'])} |")
+                 f"{f(r['base_insertion_share'])} % | {f(r.get('base_preguard_wer'))} | {f(r.get('base_preguard_posthoc_cap_wer'))} |")
     f5 = next((r for r in rows if r["speaker"] == "F03_5min"), None)
-    L += ["", "\\* loop guard = hypothesis cut to ceil(3 x clip seconds) + 2 words and 20 x seconds + 10 characters (a cheap inference-time cap a",
-          "production system could use with no LoRA). Base is still far worse than LoRA with it, but far better than the raw number.",
-          "Char-loop = hypothesis longer than 10 x reference chars + 20 (catches spaceless loops such as `goatgoat...`, which jiwer counts as one word).",
-          ("F03_5min: the LoRA CER of " + f(f5["lora_cer"]) + " % comes from the " + str(f5["lora_char_loop_n"])
-           + " test clips of prompt `no` (array + head mic) decoded as a ~900-char `goatgoat...` loop; excluding them (of "
-           + str(f5["n_test_unseen"]) + " clips) the CER is " + f(f5["lora_cer_excl_char_loops"])
-           + " %. They are counted as hallucinations (no word overlap) below.") if f5 else "",
-          "Numerals: the fixed metric does not map digits to words. Spelling out digits in the hypotheses changes corpus WER by at most 0.4 percentage points (of a 700-2000 % corpus WER) "
-          "(base; 2 F03 and 1 M01 hypotheses contain digits) and 0 for LoRA (`wer_numerals_spelled` in the audit json): not material.", ""]
+    L += ["", "\\* the post-hoc estimate: the pre-guard decode with each hypothesis cut to ceil(3 x clip seconds) + 2 words and 20 x seconds + 10 characters "
+          "(`guard()` in `eval/torgo_audit.py`). Kept for continuity with the earlier report; the real guarded decoder replaces it.",
+          "Char-loop = hypothesis longer than 10 x reference chars + 20 (catches spaceless loops such as `goatgoat...`, which jiwer counts as one word, "
+          "and which the word-level collapse of the guard cannot see).",
+          (("F03_5min: LoRA CER " + f(f5["lora_cer"]) + " %; " + str(f5["lora_char_loop_n"]) + " of " + str(f5["n_test_unseen"])
+            + " test clips are spaceless char-level loops (pre-guard: `no` decoded as a ~900-char `goatgoat...`); excluding them the CER is "
+            + f(f5["lora_cer_excl_char_loops"]) + " %.") if f5 and f5["lora_char_loop_n"] else
+           ("F03_5min: no spaceless char-level loops remain in the guarded decode (LoRA CER " + f(f5["lora_cer"]) + " %; pre-guard "
+            + f(f5.get("lora_preguard_cer")) + " %).") if f5 else ""),
+          "Numerals: the fixed metric does not map digits to words; `wer_numerals_spelled` in the audit json gives the WER with digits spelled out "
+          "(base " + ", ".join(f"{r['speaker']} {f(r['base_wer_numerals_spelled'])}" for r in rows) + "; LoRA "
+          + ", ".join(f"{r['speaker']} {f(r['lora_wer_numerals_spelled'])}" for r in rows) + " %): not material.", ""]
     L += ["### 4b. Error types (unseen prompts, jiwer word alignment) and hallucinations", "",
           "Hallucination = hypothesis has >= 2x the reference words or >= 3 extra words (`length`), or is non-empty and shares no word with the reference",
           "(`any` = union). The no-overlap part also counts ordinary one-word misrecognitions (`sitting` -> `setting`), so `length` is the loop indicator.", "",
@@ -332,7 +349,7 @@ def torgo_md(results: dict) -> list[str]:
           "- TORGO prompts are a small closed list, mostly single words (146/194 of F03 and 134/154 of M01 test utterances), shared across speakers "
           "(63-69 test prompts also occur in other speakers' data). Test prompts are unseen but the LoRA also learns the prompt style (short, no punctuation, stop after one word).",
           "- N is small: 2 speakers (+ a 5-minute variant of one), 64-85 distinct test prompts, each recorded on two mics (utterances are not independent). No confidence intervals.",
-          "- The adapter fallback rule compares validation WER, which for base is dominated by loops (base val WER 1.86 / 17.75), so it is nearly always satisfied: a weak safeguard.", ""]
+          "- The adapter fallback rule compares validation WER measured before the guard, which for base was dominated by loops (base val WER 1.86 / 17.75 in `adapter_meta`), so it is nearly always satisfied: a weak safeguard (not re-measured with the guarded base).", ""]
     return L
 
 
@@ -411,6 +428,11 @@ def write_md(results: dict) -> None:
         "N = 25 utterances per cell, so differences of a few points between cells are within noise.",
         "",
     ]
+    gcs = (results.get("guard_compare") or {}).get("synth")
+    if gcs:
+        L += ["### 1c. Pre-guard vs guarded decoder (synthetic set)", "",
+              "Same 375 clips decoded before the repetition/length guard (commit ea50ccf; archived in `logs/pre_guard/`) and after it "
+              "(fresh caches). Rates in %, corpus-level. `clips whose top-1 changed` counts exact top-1 string differences.", ""] + gc.table(gcs) + [""]
     if any("correct_modes" in r for r in results["asr"]):
         L += ["### Correction behaviour (ankahi.correct, Ollama, history=[], vocab=[]; reference never passed)", "",
               "| lang | condition | select | edit | fallback_top1 | needs_confirm | correct p50 ms | correct p95 ms |",
@@ -439,6 +461,12 @@ def write_md(results: dict) -> None:
     L += [""]
     if results.get("real_asr"):
         L += real_report.section(results["real_asr"], results["meta"]["real"], results.get("sarvam_latency_real") or {})
+        gcr = (results.get("guard_compare") or {}).get("real")
+        if gcr:
+            L += ["### Pre-guard vs guarded decoder (real clips)", "",
+                  "Same 60 clips decoded before the repetition/length guard (commit ea50ccf; archived in `logs/pre_guard/`) and after it "
+                  "(fresh caches). WER/CER in %, corpus-level; `loop clips` = top-1 with >= 2x the reference words or >= 3 extra words. "
+                  "Sarvam is unaffected by the guard and is not repeated here.", ""] + gc.table(gcr) + [""]
     else:
         L += ["## 3. Real recordings (M1/M2)", "",
               "pending: eval/manifest.csv (or its clips under data/clips/) not present. Once it is, `eval.run_all` runs the",
@@ -448,6 +476,11 @@ def write_md(results: dict) -> None:
         "",
     ]
     L += torgo_md(results)
+    gct = (results.get("guard_compare") or {}).get("torgo")
+    if gct:
+        L += ["", "### 4e. Pre-guard vs guarded decoder (unseen prompts)", "",
+              "Pre-guard = decode before commit ea50ccf (max_new_tokens 444, no collapse; archived `logs/pre_guard/torgo_audit.json`); "
+              "guarded = the same test clips re-decoded with the guarded decoder (headline tables above). Rates in %.", ""] + gc.torgo_table(gct)
     L += ["", "## 5. Voice: ECAPA speaker similarity (reference vs synthesised)", ""]
     v = results["voice"]
     if v:
@@ -581,6 +614,13 @@ def main() -> None:
     results["real_asr"] = real_report.build(summarise)
     results["meta"]["real"] = {"label": real_report.LABEL, "n_clips": sum(r["n"] for r in results["real_asr"]),
                                "status": real_status}
+    results["guard_compare"] = {}
+    for k, fn in (("real", lambda: gc.real(summarise)), ("synth", lambda: gc.synth(summarise, manifest)), ("torgo", gc.torgo)):
+        try:
+            results["guard_compare"][k] = fn()
+        except Exception as e:  # noqa: BLE001
+            results["guard_compare"][k] = []
+            print(f"guard_compare[{k}] failed: {type(e).__name__}: {e}", flush=True)
     results["voice"] = load_voice()
     results["latency"], results["meta"]["latency_source"] = load_latency()
     results["torgo"] = load_torgo()

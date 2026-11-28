@@ -5,8 +5,11 @@
 
 Decoding goes through the PUBLIC API, ``ankahi.asr.transcribe(audio, "en", user_id=...)``;
 top-1 = hypotheses[0]. Base = ``user_id=None``. Both use identical settings (default
-num_beams = max(8, 2*n_best) = 10, n_best=5, max_new_tokens = 444, no repetition penalty,
-no length cap). We assert that ``adapter_id`` equals the requested adapter for LoRA rows and
+num_beams = max(8, 2*n_best) = 10, n_best=5) and the repetition/length guard of commit ea50ccf
+(duration-aware cap max_new_tokens = min(444, ceil(1.5 * 3.9 tok/s * seconds) + 16) for en, plus
+collapse of any 1..8-word phrase repeated more than 3 times; no repetition penalty, no in-beam
+n-gram block). Pre-guard decodes (max_new_tokens = 444, no guard) are archived in
+logs/pre_guard/torgo_audit_hyps.json. We assert that ``adapter_id`` equals the requested adapter for LoRA rows and
 is None for base rows.
 
 Text normalisation (fixed): ankahi.asr.metrics.normalize(text, "en") = NFC, lowercase,
@@ -318,7 +321,8 @@ def main() -> None:
     res = {
         "generated": time.strftime("%Y-%m-%d %H:%M"),
         "decode": "ankahi.asr.transcribe(audio,'en',user_id=...), top-1 of n-best; beam search num_beams=10 "
-                  "(default max(8,2*n_best)), n_best=5, max_new_tokens=444, no repetition guard; identical for base and LoRA",
+                  "(default max(8,2*n_best)), n_best=5, WITH the ea50ccf repetition/length guard (duration-aware max_new_tokens cap "
+                  "min(444, ceil(1.5*3.9*s)+16) + collapse of >3x repeated 1..8-word phrases); identical for base and LoRA",
         "normalisation": "ankahi.asr.metrics.normalize(text,'en'); corpus WER/CER over bucket",
         "hallucination_def": "hyp words >= 2x ref words OR >= 3 extra words (length) ; OR non-empty hyp sharing no word with ref (no_overlap). 'any' = union",
         "leakage": leak,

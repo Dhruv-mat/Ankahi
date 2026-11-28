@@ -250,14 +250,17 @@ def section(real_asr: list[dict], meta_real: dict, sarvam_lat: dict) -> list[str
     L += diag_table(real_asr) + [""]
     L += ["The trailing-silence column is only a rough description of the files: the `whisper` takes (and, at a 40 dB "
           "threshold, the slurred ones) have a steady background level close to the speech level, so they read 0.0 s although the "
-          "takes also run to ~8 s; it cannot show whether the loops start in silence. Judging from the transcripts, the en slurred loops (`hey hey ...`, `hmm hmm ...`) "
-          "are triggered by unintelligible vocalisation, not only by silence (Sarvam also returns `Aaye haye haye` for en slurred 003).", ""]
+          "takes also run to ~8 s; it cannot show whether the loops start in silence. Judging from the transcripts, the en slurred loops that the decoder produced before "
+          "the guard (`hey hey ...`, `hmm hmm ...`) are triggered by unintelligible vocalisation, not only by silence (Sarvam also returns `Aaye haye haye` for en slurred 003). "
+          "With the guard the loop is cut to a one-word stub (`Hey,`, `hmm`): the output is shorter but still wrong, and the stub is no longer flagged `needs_confirm` by the corrector.", ""]
     hi_rows = [r for r in real_asr if r["lang"] == "hi" and "whisper_large_I" in r]
     if hi_rows:
         L += ["Whisper large-v3 (hi, same clips, top-1): " + "; ".join(
             f"{r['condition']} S/D/I {r['whisper_large_S']}/{r['whisper_large_D']}/{r['whisper_large_I']} "
             f"(insertion share {100 * r['whisper_large_insertion_share']:.0f} %, {r['whisper_large_halluc_length_n']} loop clips)"
-            for r in hi_rows) + ". Its WER above 100 % on whisper/slurred is repetition loops (`कर दो कर दो ...`), not recognition errors.", ""]
+            for r in hi_rows) + (". Some cells exceed 100 % WER: repetition loops, not recognition errors." if any(r["whisper_large_wer"] > 1 for r in hi_rows)
+                                 else ". No cell exceeds 100 % WER with the guard; the 611 / 971 % seen before the guard (whisper / slurred) were repetition loops "
+                                      "(`कर दो कर दो ...`), see the pre-guard vs guarded table below."), ""]
     ex = [r for r in real_asr if "excl_loops_n" in r]
     if ex:
         L += ["Same cells with the loop/hallucination clips left out (diagnostic only, N shrinks, WER %): " + "; ".join(

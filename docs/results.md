@@ -7,7 +7,7 @@
 > dysarthric, post-stroke or whispering users. Sections 1-2 are synthetic; section 3 is the author's own
 > real recordings (60 clips, one speaker, whisper/slurred acted); section 4 is real dysarthric speech (TORGO).
 
-Generated 2026-11-29 02:03 by `uv run python -m eval.run_all` from `logs/synth_nbest.jsonl`.
+Generated 2026-11-29 03:50 by `uv run python -m eval.run_all` from `logs/synth_nbest.jsonl`.
 Clips: 375 (64 FLEURS utterances x 5 conditions). Corrector: ok (ankahi.correct, backend=ollama, history=[], vocab=[]).
 
 ## Milestone sign-off (independent evaluator review, 2026-11-27; M2, M4, M5 updated 2026-11-28; M1, M2 real-clip evidence 2026-11-29)
@@ -108,6 +108,28 @@ network, excludes retries; sequential calls): hi: N=125, p50 409 ms, p95 512 ms;
 
 N = 25 utterances per cell, so differences of a few points between cells are within noise.
 
+### 1c. Pre-guard vs guarded decoder (synthetic set)
+
+Same 375 clips decoded before the repetition/length guard (commit ea50ccf; archived in `logs/pre_guard/`) and after it (fresh caches). Rates in %, corpus-level. `clips whose top-1 changed` counts exact top-1 string differences.
+
+| lang | condition | N | clips whose top-1 changed | top-1 WER pre -> guarded | top-1 CER pre -> guarded | best-of-5 WER pre -> guarded | corrected WER pre -> guarded | top-1 loop clips pre -> guarded | Whisper large-v3 top-1 WER pre -> guarded (loop clips) |
+|---|---|---:|---:|---|---|---|---|---|---|
+| hi | clean | 25 | 0 | 7.2 -> 7.2 | 2.6 -> 2.6 | 5.3 -> 5.3 | 6.9 -> 6.9 | 0 -> 0 | 25.1 -> 25.1 (0 -> 0) |
+| hi | noisy_lowpass | 25 | 0 | 22.3 -> 22.3 | 11.7 -> 11.7 | 18.9 -> 18.9 | 21.9 -> 21.9 | 0 -> 0 | 39.8 -> 39.8 (0 -> 0) |
+| hi | slow_slurred | 25 | 0 | 39.6 -> 39.6 | 26.3 -> 26.3 | 36.6 -> 36.6 | 38.7 -> 38.7 | 2 -> 2 | 49.9 -> 49.9 (2 -> 2) |
+| hi | whisper | 25 | 0 | 14.7 -> 14.7 | 8.1 -> 8.1 | 12.0 -> 12.0 | 15.2 -> 15.2 | 1 -> 1 | 41.1 -> 41.1 (2 -> 2) |
+| hi | severe | 25 | 0 | 76.4 -> 76.4 | 53.0 -> 53.0 | 67.4 -> 67.4 | 70.9 -> 70.9 | 10 -> 10 | 224.4 -> 224.4 (13 -> 13) |
+| en | clean | 25 | 0 | 6.0 -> 6.0 | 2.8 -> 2.8 | 3.9 -> 3.9 | 8.5 -> 8.5 | 0 -> 0 | - |
+| en | noisy_lowpass | 25 | 0 | 17.4 -> 17.4 | 9.4 -> 9.4 | 14.3 -> 14.3 | 16.7 -> 16.7 | 1 -> 1 | - |
+| en | slow_slurred | 25 | 0 | 22.3 -> 22.3 | 12.2 -> 12.2 | 19.0 -> 19.0 | 21.3 -> 21.3 | 2 -> 2 | - |
+| en | whisper | 25 | 0 | 7.6 -> 7.6 | 3.4 -> 3.4 | 4.5 -> 4.5 | 10.1 -> 10.1 | 0 -> 0 | - |
+| en | severe | 25 | 0 | 188.8 -> 188.8 | 123.0 -> 123.0 | 180.6 -> 180.6 | 89.5 -> 89.5 | 8 -> 8 | - |
+| ta | clean | 25 | 0 | 22.2 -> 22.2 | 5.4 -> 5.4 | 17.3 -> 17.3 | 21.0 -> 21.0 | 0 -> 0 | - |
+| ta | noisy_lowpass | 25 | 0 | 43.5 -> 43.5 | 14.3 -> 14.3 | 37.8 -> 37.8 | 41.5 -> 41.5 | 0 -> 0 | - |
+| ta | slow_slurred | 25 | 0 | 64.3 -> 64.3 | 27.1 -> 27.1 | 61.7 -> 61.7 | 64.6 -> 64.6 | 1 -> 1 | - |
+| ta | whisper | 25 | 0 | 36.3 -> 36.3 | 10.6 -> 10.6 | 30.5 -> 30.5 | 35.2 -> 35.2 | 1 -> 1 | - |
+| ta | severe | 25 | 0 | 90.8 -> 90.8 | 54.6 -> 54.6 | 90.2 -> 90.2 | 90.5 -> 90.5 | 0 -> 0 | - |
+
 ### Correction behaviour (ankahi.correct, Ollama, history=[], vocab=[]; reference never passed)
 
 | lang | condition | select | edit | fallback_top1 | needs_confirm | correct p50 ms | correct p95 ms |
@@ -170,10 +192,10 @@ Columns: `ours top-1` = default pipeline (IndicWhisper hi, whisper-large-v3-turb
 | condition | N | ours top-1 | ours best-of-5 (oracle) | ours + LLM | Whisper large-v3 | Sarvam saaras:v4 |
 |---|---:|---:|---:|---:|---:|---:|
 | normal | 10 | 4.8 / 1.9 | 3.2 / 1.1 | 4.8 / 1.9 | 11.3 / 5.3 | 3.2 / 1.1 |
-| whisper (simulated) | 10 | 30.6 / 24.9 | 25.8 / 20.4 | 25.8 / 21.5 | 611.3 / 415.5 | 16.1 / 14.0 |
-| slurred (simulated) | 10 | 77.4 / 57.7 | 67.7 / 47.9 | 77.4 / 55.1 | 971.0 / 776.6 | 59.7 / 50.2 |
+| whisper (simulated) | 10 | 30.6 / 24.9 | 25.8 / 20.4 | 25.8 / 21.5 | 58.1 / 36.2 | 16.1 / 14.0 |
+| slurred (simulated) | 10 | 77.4 / 57.7 | 67.7 / 47.9 | 77.4 / 54.7 | 91.9 / 74.0 | 59.7 / 50.2 |
 
-hi: WER (normal / whisper / slurred) is 4.8 / 30.6 / 77.4 % for ours top-1, 3.2 / 25.8 / 67.7 % best-of-5, 4.8 / 25.8 / 77.4 % LLM-corrected, and Sarvam saaras:v4 normal 3.2 / whisper 16.1 / slurred 59.7 %, Whisper large-v3 11.3 / 611.3 / 971.0 %. Each cell is N = 10 clips (186 reference words over the three cells, so one wrong word is several points) from one speaker who acted the whisper and slurred conditions, so treat gaps of a few points as noise and this as a small feasibility check, not evidence about patients.
+hi: WER (normal / whisper / slurred) is 4.8 / 30.6 / 77.4 % for ours top-1, 3.2 / 25.8 / 67.7 % best-of-5, 4.8 / 25.8 / 77.4 % LLM-corrected, and Sarvam saaras:v4 normal 3.2 / whisper 16.1 / slurred 59.7 %, Whisper large-v3 11.3 / 58.1 / 91.9 %. Each cell is N = 10 clips (186 reference words over the three cells, so one wrong word is several points) from one speaker who acted the whisper and slurred conditions, so treat gaps of a few points as noise and this as a small feasibility check, not evidence about patients.
 
 Three worst hi clips by ours top-1 WER (all conditions pooled):
 
@@ -189,17 +211,17 @@ Three worst hi clips by ours top-1 WER (all conditions pooled):
 |---|---:|---:|---:|---:|---:|
 | normal | 10 | 1.6 / 1.0 | 1.6 / 1.0 | 1.6 / 1.0 | 1.6 / 1.0 |
 | whisper (simulated) | 10 | 16.4 / 9.4 | 6.6 / 4.2 | 16.4 / 9.4 | 11.5 / 7.0 |
-| slurred (simulated) | 10 | 1173.8 / 982.6 | 1159.0 / 967.9 | 65.6 / 57.1 | 70.5 / 63.8 |
+| slurred (simulated) | 10 | 65.6 / 57.1 | 54.1 / 44.6 | 62.3 / 51.6 | 70.5 / 63.8 |
 
-en: WER (normal / whisper / slurred) is 1.6 / 16.4 / 1173.8 % for ours top-1, 1.6 / 6.6 / 1159.0 % best-of-5, 1.6 / 16.4 / 65.6 % LLM-corrected, and Sarvam saaras:v4 normal 1.6 / whisper 11.5 / slurred 70.5 %. Each cell is N = 10 clips (183 reference words over the three cells, so one wrong word is several points) from one speaker who acted the whisper and slurred conditions, so treat gaps of a few points as noise and this as a small feasibility check, not evidence about patients.
+en: WER (normal / whisper / slurred) is 1.6 / 16.4 / 65.6 % for ours top-1, 1.6 / 6.6 / 54.1 % best-of-5, 1.6 / 16.4 / 62.3 % LLM-corrected, and Sarvam saaras:v4 normal 1.6 / whisper 11.5 / slurred 70.5 %. Each cell is N = 10 clips (183 reference words over the three cells, so one wrong word is several points) from one speaker who acted the whisper and slurred conditions, so treat gaps of a few points as noise and this as a small feasibility check, not evidence about patients.
 
 Three worst en clips by ours top-1 WER (all conditions pooled):
 
 | clip | reference | ours top-1 | corrected | Sarvam |
 |---|---|---|---|---|
-| en/slurred/003.wav (7.8 s) | I have pain in my chest. | Hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey,  | Hey (needs_confirm) | Aaye haye haye haye haye. |
-| en/slurred/009.wav (7.8 s) | Tell the doctor I'm having trouble breathing. | hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm  | hmm (needs_confirm) | n/a |
-| en/slurred/010.wav (7.8 s) | The food was really good today, thank you. | Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm.  | Hmm. (needs_confirm) | Thank you. |
+| en/slurred/008.wav (7.6 s) | I'm okay, don't worry about me. | I don't know. I don't know how you want me. | I don't know. I don't know how you want me. (needs_confirm) | I'm on here. I'm on here. |
+| en/slurred/010.wav (7.8 s) | The food was really good today, thank you. | hmm | Hmm. Thank you | Thank you. |
+| en/slurred/009.wav (7.8 s) | Tell the doctor I'm having trouble breathing. | hmm | hmm | n/a |
 
 ### Hallucination and insertion check (ours top-1, files as recorded)
 
@@ -212,45 +234,58 @@ Many takes run to the recorder cap (~8 s) and the normal takes end with about 2.
 | hi | slurred | 10 | 6.3 | 2.9 | 38 / 7 / 3 | 6 % | 3 | 0 |
 | en | normal | 10 | 6.5 | 2.6 | 1 / 0 / 0 | 0 % | 0 | 0 |
 | en | whisper | 10 | 7.8 | 0.0 | 8 / 0 / 2 | 20 % | 2 | 0 |
-| en | slurred | 10 | 7.5 | 2.8 | 31 / 3 / 682 | 95 % | 6 | 4 |
+| en | slurred | 10 | 7.5 | 2.8 | 13 / 21 / 6 | 15 % | 3 | 1 |
 
-The trailing-silence column is only a rough description of the files: the `whisper` takes (and, at a 40 dB threshold, the slurred ones) have a steady background level close to the speech level, so they read 0.0 s although the takes also run to ~8 s; it cannot show whether the loops start in silence. Judging from the transcripts, the en slurred loops (`hey hey ...`, `hmm hmm ...`) are triggered by unintelligible vocalisation, not only by silence (Sarvam also returns `Aaye haye haye` for en slurred 003).
+The trailing-silence column is only a rough description of the files: the `whisper` takes (and, at a 40 dB threshold, the slurred ones) have a steady background level close to the speech level, so they read 0.0 s although the takes also run to ~8 s; it cannot show whether the loops start in silence. Judging from the transcripts, the en slurred loops that the decoder produced before the guard (`hey hey ...`, `hmm hmm ...`) are triggered by unintelligible vocalisation, not only by silence (Sarvam also returns `Aaye haye haye` for en slurred 003). With the guard the loop is cut to a one-word stub (`Hey,`, `hmm`): the output is shorter but still wrong, and the stub is no longer flagged `needs_confirm` by the corrector.
 
-Whisper large-v3 (hi, same clips, top-1): normal S/D/I 6/1/0 (insertion share 0 %, 0 loop clips); whisper S/D/I 28/6/345 (insertion share 91 %, 2 loop clips); slurred S/D/I 53/1/548 (insertion share 91 %, 5 loop clips). Its WER above 100 % on whisper/slurred is repetition loops (`कर दो कर दो ...`), not recognition errors.
+Whisper large-v3 (hi, same clips, top-1): normal S/D/I 6/1/0 (insertion share 0 %, 0 loop clips); whisper S/D/I 23/11/2 (insertion share 6 %, 0 loop clips); slurred S/D/I 36/18/3 (insertion share 5 %, 0 loop clips). No cell exceeds 100 % WER with the guard; the 611 / 971 % seen before the guard (whisper / slurred) were repetition loops (`कर दो कर दो ...`), see the pre-guard vs guarded table below.
 
-Same cells with the loop/hallucination clips left out (diagnostic only, N shrinks, WER %): en slurred N=6: top-1 32.4, best-of-5 23.5, corrected 32.4.
+Same cells with the loop/hallucination clips left out (diagnostic only, N shrinks, WER %): en slurred N=9: top-1 58.2, best-of-5 49.1, corrected 54.5.
 
 ### Correction outcomes (per clip, WER of corrected vs ours top-1)
 
 | lang | condition | N | improved | worsened | unchanged | needs_confirm | select / edit / fallback | correct p50 ms | correct p95 ms |
 |---|---|---:|---:|---:|---:|---:|---|---:|---:|
-| hi | normal | 10 | 0 | 0 | 10 | 0 (0 %) | 10 / 0 / 0 | 2224 | 2384 |
-| hi | whisper | 10 | 2 | 0 | 8 | 1 (10 %) | 10 / 0 / 0 | 2690 | 2970 |
-| hi | slurred | 10 | 1 | 1 | 8 | 3 (30 %) | 10 / 0 / 0 | 2220 | 2331 |
-| en | normal | 10 | 0 | 0 | 10 | 1 (10 %) | 10 / 0 / 0 | 1113 | 1299 |
-| en | whisper | 10 | 0 | 0 | 10 | 1 (10 %) | 10 / 0 / 0 | 1164 | 1942 |
-| en | slurred | 10 | 3 | 0 | 7 | 5 (50 %) | 7 / 3 / 0 | 1171 | 1641 |
+| hi | normal | 10 | 0 | 0 | 10 | 0 (0 %) | 10 / 0 / 0 | 1347 | 1479 |
+| hi | whisper | 10 | 2 | 0 | 8 | 1 (10 %) | 10 / 0 / 0 | 1291 | 1406 |
+| hi | slurred | 10 | 1 | 1 | 8 | 3 (30 %) | 9 / 1 / 0 | 1398 | 1447 |
+| en | normal | 10 | 0 | 0 | 10 | 0 (0 %) | 10 / 0 / 0 | 1300 | 1426 |
+| en | whisper | 10 | 0 | 0 | 10 | 0 (0 %) | 10 / 0 / 0 | 1325 | 1407 |
+| en | slurred | 10 | 1 | 0 | 9 | 2 (20 %) | 10 / 0 / 0 | 1296 | 1449 |
 
 ### Latency on real clips (model load excluded; GPU shared with the live backend's Gemma)
 
 | lang | stage | N | p50 ms | p95 ms |
 |---|---|---:|---:|---:|
-| hi | ASR n-best (5) | 30 | 835 | 1345 |
-| hi | LLM correction | 30 | 2311 | 2818 |
-| hi | ASR + correction | 30 | 3137 | 3834 |
-| en | ASR n-best (5) | 30 | 132 | 2983 |
-| en | LLM correction | 30 | 1129 | 1751 |
-| en | ASR + correction | 30 | 1259 | 4690 |
+| hi | ASR n-best (5) | 30 | 1466 | 2141 |
+| hi | LLM correction | 30 | 1341 | 1447 |
+| hi | ASR + correction | 30 | 2764 | 3619 |
+| en | ASR n-best (5) | 30 | 303 | 1101 |
+| en | LLM correction | 30 | 1305 | 1434 |
+| en | ASR + correction | 30 | 1636 | 2380 |
 
 Sarvam STT round trip (real clips): hi: N=30, p50 353 ms, p95 459 ms; en: N=30, p50 430 ms, p95 706 ms.
 
 Budget: 3 s end to end including VAD, TTS and network; only these two stages are shown. The first clip per language after a model swap can include CUDA warm-up.
 
+### Pre-guard vs guarded decoder (real clips)
+
+Same 60 clips decoded before the repetition/length guard (commit ea50ccf; archived in `logs/pre_guard/`) and after it (fresh caches). WER/CER in %, corpus-level; `loop clips` = top-1 with >= 2x the reference words or >= 3 extra words. Sarvam is unaffected by the guard and is not repeated here.
+
+| lang | condition | N | clips whose top-1 changed | top-1 WER pre -> guarded | top-1 CER pre -> guarded | best-of-5 WER pre -> guarded | corrected WER pre -> guarded | top-1 loop clips pre -> guarded | Whisper large-v3 top-1 WER pre -> guarded (loop clips) |
+|---|---|---:|---:|---|---|---|---|---|---|
+| hi | normal | 10 | 0 | 4.8 -> 4.8 | 1.9 -> 1.9 | 3.2 -> 3.2 | 4.8 -> 4.8 | 0 -> 0 | 11.3 -> 11.3 (0 -> 0) |
+| hi | whisper | 10 | 0 | 30.6 -> 30.6 | 24.9 -> 24.9 | 25.8 -> 25.8 | 25.8 -> 25.8 | 0 -> 0 | 611.3 -> 58.1 (2 -> 0) |
+| hi | slurred | 10 | 0 | 77.4 -> 77.4 | 57.7 -> 57.7 | 67.7 -> 67.7 | 77.4 -> 77.4 | 0 -> 0 | 971.0 -> 91.9 (5 -> 0) |
+| en | normal | 10 | 0 | 1.6 -> 1.6 | 1.0 -> 1.0 | 1.6 -> 1.6 | 1.6 -> 1.6 | 0 -> 0 | - |
+| en | whisper | 10 | 0 | 16.4 -> 16.4 | 9.4 -> 9.4 | 6.6 -> 6.6 | 16.4 -> 16.4 | 0 -> 0 | - |
+| en | slurred | 10 | 3 | 1173.8 -> 65.6 | 982.6 -> 57.1 | 1159.0 -> 54.1 | 65.6 -> 62.3 | 4 -> 1 | - |
+
 ## 4. TORGO (M5): WER before vs after per-user LoRA
 
 Real dysarthric speech (TORGO, Rudzicz et al. 2012, academic licence), not simulated. Rates in %, corpus-level
 (total edits / total reference words or characters). Independent audit: `eval/torgo_audit.py` -> `logs/torgo_audit.json`.
-Decoding for base and LoRA is identical: ankahi.asr.transcribe(audio,'en',user_id=...), top-1 of n-best; beam search num_beams=10 (default max(8,2*n_best)), n_best=5, max_new_tokens=444, no repetition guard; identical for base and LoRA.
+Decoding for base and LoRA is identical: ankahi.asr.transcribe(audio,'en',user_id=...), top-1 of n-best; beam search num_beams=10 (default max(8,2*n_best)), n_best=5, WITH the ea50ccf repetition/length guard (duration-aware max_new_tokens cap min(444, ceil(1.5*3.9*s)+16) + collapse of >3x repeated 1..8-word phrases); identical for base and LoRA.
 
 **Headline = prompts never seen in the speaker's training/validation data (`unseen`).** The per-speaker split is by
 unique normalised prompt text, so every test prompt is unseen (the `seen` bucket is empty: N = 0 for all adapters).
@@ -259,26 +294,22 @@ unique normalised prompt text, so every test prompt is unseen (the `seen` bucket
 
 | adapter (speaker, severity) | train min | N test (unseen) | base WER | LoRA WER | base CER | LoRA CER | N single-word | base / LoRA WER single | N multi-word | base / LoRA WER multi |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---:|---|
-| F03 (F03, moderate) | 35.09 | 194 | 697.6 | 22.2 | 581.3 | 11.1 | 146 | 1963.7 / 45.2 | 48 | 97.4 / 11.4 |
-| M01 (M01, severe) | 34.49 | 154 | 2019.1 | 46.0 | 1684.2 | 25.8 | 134 | 3882.8 / 61.9 | 20 | 209.4 / 30.4 |
-| F03_5min (F03, moderate) | 4.99 | 194 | 697.6 | 25.3 | 581.3 | 88.8 | 146 | 1963.7 / 56.2 | 48 | 97.4 / 10.7 |
+| F03 (F03, moderate) | 35.09 | 194 | 29.3 | 22.2 | 17.0 | 11.1 | 146 | 65.8 / 45.2 | 48 | 12.0 / 11.4 |
+| M01 (M01, severe) | 34.49 | 154 | 98.5 | 46.0 | 57.2 | 25.8 | 134 | 147.0 / 61.9 | 20 | 51.4 / 30.4 |
+| F03_5min (F03, moderate) | 4.99 | 194 | 29.3 | 25.3 | 17.0 | 14.8 | 146 | 65.8 / 56.2 | 48 | 12.0 / 10.7 |
 
-**Read the base column with care.** Base corpus WER is 700-2000 % because of Whisper insertion loops (a one-word prompt
-decoded as 200-444 repeated words, no repetition guard); 96-97 % of base errors are insertions. LoRA removes them. The
-loop-robust numbers below (per-utterance WER capped at 1, exact match, CER without char-level loops) show the
-gain on ordinary clips, which is real but much smaller than the corpus WER suggests.
+**Base column = the guarded decoder** (repetition/length guard, commit ea50ccf: duration-aware token cap + collapse of repeated phrases; no LoRA involved). It is the production base path, so the earlier post-hoc length-cap estimate is no longer a separate column. Base corpus WER pre-guard -> guarded: F03 697.6 -> 29.3 %; M01 2019.1 -> 98.5 %; F03_5min 697.6 -> 29.3 %. Section 4e has the full pre-guard vs guarded comparison.
 
-| adapter | base capped utt-WER | LoRA capped utt-WER | base exact match | LoRA exact match | base CER excl. char loops (N dropped) | LoRA CER excl. char loops (N dropped) | base WER w/ loop guard* | LoRA WER w/ loop guard* |
-|---|---:|---:|---:|---:|---|---|---:|---:|
-| F03 | 51.5 | 37.3 | 42.8 | 58.8 | 16.1 (12) | 11.1 (0) | 61.5 | 22.2 |
-| M01 | 80.9 | 57.8 | 13.6 | 37.0 | 45.5 (24) | 25.8 (0) | 201.5 | 46.0 |
-| F03_5min | 51.5 | 43.9 | 42.8 | 50.5 | 16.1 (12) | 12.3 (2) | 61.5 | 25.3 |
+| adapter | base capped utt-WER | LoRA capped utt-WER | base exact match | LoRA exact match | base CER excl. char loops (N dropped) | LoRA CER excl. char loops (N dropped) | base insertion share of errors | pre-guard base WER | pre-guard base WER + post-hoc cap (earlier estimate)* |
+|---|---:|---:|---:|---:|---|---|---:|---:|---:|
+| F03 | 48.4 | 37.3 | 45.9 | 58.8 | 17.0 (0) | 11.1 (0) | 13.5 % | 697.6 | 61.5 |
+| M01 | 80.8 | 57.8 | 13.6 | 37.0 | 57.2 (0) | 25.8 (0) | 33.2 % | 2019.1 | 201.5 |
+| F03_5min | 48.4 | 43.9 | 45.9 | 50.5 | 17.0 (0) | 12.4 (1) | 13.5 % | 697.6 | 61.5 |
 
-\* loop guard = hypothesis cut to ceil(3 x clip seconds) + 2 words and 20 x seconds + 10 characters (a cheap inference-time cap a
-production system could use with no LoRA). Base is still far worse than LoRA with it, but far better than the raw number.
-Char-loop = hypothesis longer than 10 x reference chars + 20 (catches spaceless loops such as `goatgoat...`, which jiwer counts as one word).
-F03_5min: the LoRA CER of 88.8 % comes from the 2 test clips of prompt `no` (array + head mic) decoded as a ~900-char `goatgoat...` loop; excluding them (of 194 clips) the CER is 12.3 %. They are counted as hallucinations (no word overlap) below.
-Numerals: the fixed metric does not map digits to words. Spelling out digits in the hypotheses changes corpus WER by at most 0.4 percentage points (of a 700-2000 % corpus WER) (base; 2 F03 and 1 M01 hypotheses contain digits) and 0 for LoRA (`wer_numerals_spelled` in the audit json): not material.
+\* the post-hoc estimate: the pre-guard decode with each hypothesis cut to ceil(3 x clip seconds) + 2 words and 20 x seconds + 10 characters (`guard()` in `eval/torgo_audit.py`). Kept for continuity with the earlier report; the real guarded decoder replaces it.
+Char-loop = hypothesis longer than 10 x reference chars + 20 (catches spaceless loops such as `goatgoat...`, which jiwer counts as one word, and which the word-level collapse of the guard cannot see).
+F03_5min: LoRA CER 14.8 %; 1 of 194 test clips are spaceless char-level loops (pre-guard: `no` decoded as a ~900-char `goatgoat...`); excluding them the CER is 12.4 %.
+Numerals: the fixed metric does not map digits to words; `wer_numerals_spelled` in the audit json gives the WER with digits spelled out (base F03 29.1, M01 98.2, F03_5min 29.1; LoRA F03 22.2, M01 46.0, F03_5min 25.3 %): not material.
 
 ### 4b. Error types (unseen prompts, jiwer word alignment) and hallucinations
 
@@ -287,22 +318,22 @@ Hallucination = hypothesis has >= 2x the reference words or >= 3 extra words (`l
 
 | adapter | model | N | S | D | I | insertion share of errors | halluc (any) | halluc (length/loop) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| F03 | base | 194 | 116 | 2 | 3049 | 96.3 % | 94 (48.4 %) | 22 |
+| F03 | base | 194 | 112 | 3 | 18 | 13.5 % | 88 (45.4 %) | 10 |
 | F03 | LoRA | 194 | 86 | 1 | 14 | 13.9 % | 68 (35.0 %) | 3 |
-| M01 | base | 154 | 173 | 6 | 5313 | 96.7 % | 115 (74.7 %) | 35 |
+| M01 | base | 154 | 173 | 6 | 89 | 33.2 % | 114 (74.0 %) | 17 |
 | M01 | LoRA | 154 | 118 | 5 | 2 | 1.6 % | 83 (53.9 %) | 0 |
-| F03_5min | base | 194 | 116 | 2 | 3049 | 96.3 % | 94 (48.4 %) | 22 |
+| F03_5min | base | 194 | 112 | 3 | 18 | 13.5 % | 88 (45.4 %) | 10 |
 | F03_5min | LoRA | 194 | 101 | 0 | 14 | 12.2 % | 82 (42.3 %) | 4 |
 
 Five worst base hallucinations (F03 test, by hypothesis length; hypothesis truncated):
 
 | reference | base words | base hypothesis | LoRA (F03) hypothesis |
 |---|---:|---|---|
-| much | 444 | March March March March March March March March March March ... | march |
-| alpha | 443 | Alpha. Alpha Alpha Alpha Alpha Alpha Alpha Alpha Alpha Alpha... | alpha |
-| You can ride stagecoach | 267 | I'm gonna cry, I'm gonna cry, I'm gonna cry, I'm gonna cry, ... | You can run a stage course |
-| foxtrot | 222 | F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-... | foxtrot |
-| pot | 222 | Pot. Pot. Pot. Pot. Pot. Pot. Pot. Pot. Pot. Pot. Pot. Pot. ... | pot |
+| We rode horseback to the farm | 8 | We will host us back to the farm.... | We don't hold us back to the farm |
+| Mother sews yellow gingham aprons | 7 | Mother shows you're looking at him aprons.... | Mother shows yellow to give him aprons |
+| You can ride stagecoach | 6 | You can write a state course.... | You can run on a stage course |
+| Mother sews yellow gingham aprons | 6 | Mother shows yellow game home aprons.... | Mother shows yellow to give him eight prints |
+| sergeant | 2 | Ser...Sergeant.... | sad sergeant |
 
 ### 4c. Seen-prompt bucket (NOT generalisation)
 
@@ -325,8 +356,18 @@ No text, recording or audio leakage was found. Caveats that remain (not leakage,
 - Train and test come from the **same recording sessions and microphones** of one speaker, so the gain is within-session personalisation, not robustness to a new day or room.
 - TORGO prompts are a small closed list, mostly single words (146/194 of F03 and 134/154 of M01 test utterances), shared across speakers (63-69 test prompts also occur in other speakers' data). Test prompts are unseen but the LoRA also learns the prompt style (short, no punctuation, stop after one word).
 - N is small: 2 speakers (+ a 5-minute variant of one), 64-85 distinct test prompts, each recorded on two mics (utterances are not independent). No confidence intervals.
-- The adapter fallback rule compares validation WER, which for base is dominated by loops (base val WER 1.86 / 17.75), so it is nearly always satisfied: a weak safeguard.
+- The adapter fallback rule compares validation WER measured before the guard, which for base was dominated by loops (base val WER 1.86 / 17.75 in `adapter_meta`), so it is nearly always satisfied: a weak safeguard (not re-measured with the guarded base).
 
+
+### 4e. Pre-guard vs guarded decoder (unseen prompts)
+
+Pre-guard = decode before commit ea50ccf (max_new_tokens 444, no collapse; archived `logs/pre_guard/torgo_audit.json`); guarded = the same test clips re-decoded with the guarded decoder (headline tables above). Rates in %.
+
+| adapter | N (unseen) | base WER pre -> guarded | LoRA WER pre -> guarded | base CER pre -> guarded | LoRA CER pre -> guarded | base loop clips pre -> guarded | LoRA loop clips pre -> guarded | base exact match pre -> guarded | LoRA exact match pre -> guarded |
+|---|---:|---|---|---|---|---|---|---|---|
+| F03 | 194 | 697.6 -> 29.3 | 22.2 -> 22.2 | 581.3 -> 17.0 | 11.1 -> 11.1 | 22 -> 10 | 3 -> 3 | 42.8 -> 45.9 | 58.8 -> 58.8 |
+| M01 | 154 | 2019.1 -> 98.5 | 46.0 -> 46.0 | 1684.2 -> 57.2 | 25.8 -> 25.8 | 35 -> 17 | 0 -> 0 | 13.6 -> 13.6 | 37.0 -> 37.0 |
+| F03_5min | 194 | 697.6 -> 29.3 | 25.3 -> 25.3 | 581.3 -> 17.0 | 88.8 -> 14.8 | 22 -> 10 | 4 -> 4 | 42.8 -> 45.9 | 50.5 -> 50.5 |
 
 ## 5. Voice: ECAPA speaker similarity (reference vs synthesised)
 
@@ -350,9 +391,9 @@ Source: logs/timings.jsonl (per-stage records pooled over all runs so far: bench
 
 | stage | N | p50 ms | p95 ms |
 |---|---:|---:|---:|
-| asr | 1811 | 209 | 4790 |
-| correct | 1169 | 1173 | 3661 |
-| tts | 207 | 4 | 4832 |
+| asr | 2931 | 158 | 4351 |
+| correct | 1302 | 1217 | 3609 |
+| tts | 841 | 3788 | 6756 |
 
 No end-to-end `total` measurements yet, so the 3 s budget cannot be checked; stage
 numbers above are pooled across heterogeneous runs.
