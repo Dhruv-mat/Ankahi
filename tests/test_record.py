@@ -158,8 +158,8 @@ def test_guided_take_and_video_same_nnn(client, tmp_path):
 
 # ---- Python reference of web/src/endpoint.ts (documents the thresholds; keep in sync)
 def _ref_endpoint(rms, dt, floor):
-    speech_thr = max(floor * 3, floor * 10 ** (6 / 20))
-    silence_thr = max(floor * 2, floor * 10 ** (3 / 20))
+    speech_thr = floor * 10 ** (6 / 20)
+    silence_thr = floor * 10 ** (3.5 / 20)
     t = run = silent = 0.0
     run_start = onset = last_loud = None
     for r in rms:
@@ -194,4 +194,4 @@ def test_endpoint_reference_whisper():
     # a blip shorter than 150 ms is not speech; never speaking times out at 8 s
     assert _ref_endpoint(quiet + [floor * 4] * 2 + [floor] * 300, dt, floor)[0] == "timeout"
     # just under 3x the floor is not speech
-    assert _ref_endpoint([floor * 2.9] * 300, dt, floor)[0] == "timeout"
+    assert _ref_endpoint([floor * 1.9] * 300, dt, floor)[0] == "timeout"

@@ -2,7 +2,7 @@
 // Audio: lossless PCM via AudioWorklet -> 16-bit WAV. Video: MediaRecorder, only during a take.
 
 import { PRIMARY_BASE, TOKEN_KEY } from "./api";
-import { Endpointer, estimateFloor, trimRange, FLOOR_WINDOW_S } from "./endpoint";
+import { Endpointer, estimateFloor, trimRange, FLOOR_WINDOW_S, MAX_TAKE_S } from "./endpoint";
 
 interface PlanTake { lang: string; condition: string; prompt_id: string; text: string; roman: string; meaning: string }
 interface Para { lang: string; roman: string; text: string; meaning: string }
@@ -84,12 +84,26 @@ class Mic {
     await this.ctx.audioWorklet.addModule(url);
     URL.revokeObjectURL(url);
     const src = this.ctx.createMediaStreamSource(new MediaStream(this.stream.getAudioTracks()));
-    const node = new AudioWorkletNode(this.ctx, "cap", { numberOfInputs: 1, numberOfOutputs: 0 });
+    // One output routed through a muted gain to the destination: a node with no path to the
+    // destination may never be pulled (no frames at all, so a flat level bar).
+    const node = new AudioWorkletNode(this.ctx, "cap", { numberOfInputs: 1, numberOfOutputs: 1 });
     node.port.onmessage = (ev: MessageEvent<Float32Array>) => this.onChunk(ev.data);
+    const mute = this.ctx.createGain();
+    mute.gain.value = 0;
     src.connect(node);
+    node.connect(mute).connect(this.ctx.destination);
+    this.framesSeen = 0;
+  }
+
+  framesSeen = 0;
+
+  /** Chrome keeps an AudioContext suspended until a user gesture: call from click handlers. */
+  async wake(): Promise<void> {
+    if (this.ctx && this.ctx.state !== "running") await this.ctx.resume().catch(() => {});
   }
 
   private onChunk(d: Float32Array): void {
+    this.framesSeen++;
     let sum = 0;
     for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
     const rms = Math.sqrt(sum / d.length);
@@ -177,7 +191,7 @@ let testPeak = 0;
 let frameHook: ((rms: number, dt: number) => void) | null = null;
 mic.onFrame = (rms, dt) => {
   const db = rms > 1e-6 ? 20 * Math.log10(rms) : -120;
-  const w = `${Math.round(Math.max(0, Math.min(1, (db + 60) / 50)) * 100)}%`;
+  const w = `${Math.round(Math.max(0, Math.min(1, (db + 70) / 60)) * 100)}%`;
   bars.forEach((b) => ((b.firstElementChild as HTMLElement).style.width = w));
   testPeak = Math.max(testPeak, rms);
   frameHook?.(rms, dt);
@@ -301,19 +315,28 @@ async function openMic(video: boolean): Promise<void> {
   }
   updateStart();
 }
-$("cam").addEventListener("click", () => { camTried = true; void openMic(true); });
+$("cam").addEventListener("click", () => { camTried = true; void openMic(true).then(() => mic.wake()); });
+for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, () => void mic.wake(), { capture: true });
 $<HTMLSelectElement>("device").addEventListener("change", (e) => {
   localStorage.setItem(DEV_KEY, (e.target as HTMLSelectElement).value);
   void openMic(camOn);
 });
 $("test").addEventListener("click", async () => {
   const q = $("quiet");
+  await mic.wake();
   q.textContent = "Listening... whisper something now";
   q.className = "";
+  const floor = Math.max(1e-5, Math.min(...(mic.recentRms(0.5).length ? mic.recentRms(0.5) : [1e-5])));
+  const seenBefore = mic.framesSeen;
   testPeak = 0;
   await delay(3500);
-  if (testPeak < 0.003) { q.textContent = "Too quiet, move the mic closer"; q.className = "warn"; }
-  else { q.textContent = "Sounds good ✓"; q.className = ""; }
+  if (mic.framesSeen === seenBefore) {
+    q.textContent = "No sound is reaching the page. Pick your mic again in the list above, or reload the page.";
+    q.className = "warn";
+  } else if (testPeak < 0.0015 && testPeak < floor * 3) {
+    q.textContent = "Very quiet: move the mic a bit closer (you can still start).";
+    q.className = "warn";
+  } else { q.textContent = "Sounds good ✓"; q.className = ""; }
 });
 
 // ------------------------------------------------------------------ session
@@ -346,7 +369,8 @@ function renderTake(): void {
   $("t-meaning").textContent = t.meaning;
 }
 
-type TakeResult = "ok" | "abort" | "silent";
+type TakeResult = "ok" | "saved_unsure" | "abort" | "silent" | "nosound";
+let missesOnTake = 0; // consecutive "didn't catch that" on the current take
 async function recordOne(t: PlanTake): Promise<TakeResult> {
   phase = "take";
   for (const n of [3, 2, 1]) {
@@ -355,10 +379,13 @@ async function recordOne(t: PlanTake): Promise<TakeResult> {
   }
   const floor = estimateFloor(mic.recentRms(FLOOR_WINDOW_S));
   const ep = new Endpointer(floor);
+  let peak = 0;
+  const framesAtStart = mic.framesSeen;
   let done: () => void = () => {};
   const finished = new Promise<void>((res) => { done = res; });
   frameHook = (rms, dt) => {
     if (!mic.recording) return;
+    peak = Math.max(peak, rms);
     const s = ep.push(rms, dt);
     if (s === "done" || s === "timeout") done();
   };
@@ -371,12 +398,23 @@ async function recordOne(t: PlanTake): Promise<TakeResult> {
   frameHook = null;
   const { pcm, video } = await mic.finish();
   if (abort) return "abort";
-  if (ep.state !== "done") return "silent";
+  if (mic.framesSeen === framesAtStart) return "nosound";
+  const fields = { lang: t.lang, condition: t.condition, prompt_id: String(parseInt(t.prompt_id, 10)), reference: t.text };
+  if (ep.state !== "done") {
+    // Never trap the user in a retry loop: if there was some sound, or this is the second miss,
+    // keep the whole take (<= 8.5 s) and let them use "Redo last" if it was wrong.
+    if (peak > floor * 1.5 || missesOnTake >= 1) {
+      missesOnTake = 0;
+      const n = Math.min(pcm.length, Math.round(mic.sr * (MAX_TAKE_S + 0.5)));
+      enqueue({ key: keyOf(t), label: `take ${idx + 1}`, kind: "take", wav: encodeWav(pcm.slice(0, n), mic.sr), video, fields });
+      return "saved_unsure";
+    }
+    missesOnTake++;
+    return "silent";
+  }
+  missesOnTake = 0;
   const [a, b] = trimRange(ep, pre, pcm.length, mic.sr);
-  enqueue({
-    key: keyOf(t), label: `take ${idx + 1}`, kind: "take", wav: encodeWav(pcm.slice(a, b), mic.sr), video,
-    fields: { lang: t.lang, condition: t.condition, prompt_id: String(parseInt(t.prompt_id, 10)), reference: t.text },
-  });
+  enqueue({ key: keyOf(t), label: `take ${idx + 1}`, kind: "take", wav: encodeWav(pcm.slice(a, b), mic.sr), video, fields });
   return "ok";
 }
 
@@ -391,11 +429,14 @@ async function runTakes(): Promise<void> {
     abort = false;
     renderTake();
     const r = await recordOne(plan.takes[idx]);
-    if (r === "ok") {
+    if (r === "ok" || r === "saved_unsure") {
       phase = "gotit";
       idx++;
-      setStatus("Got it ✓");
-      await sleep(800);
+      setStatus(r === "ok" ? "Got it ✓" : "Saved ✓ (if that wasn't right, press Redo last)");
+      await sleep(r === "ok" ? 800 : 1800);
+    } else if (r === "nosound") {
+      setStatus("No sound is reaching the page. Pick your mic again on the check screen, then press Resume.");
+      setPaused(true);
     } else if (r === "silent") {
       setStatus("Didn't catch that, let's try again");
       phase = "idle";

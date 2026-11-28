@@ -13,13 +13,14 @@ const gain = (db: number) => 10 ** (db / 20);
 /** Noise floor from a window of per-frame RMS values (linear, 0..1). */
 export function estimateFloor(rms: number[]): number {
   if (!rms.length) return 1e-4;
-  const mean = rms.reduce((a, b) => a + b, 0) / rms.length;
-  return Math.max(mean, 1e-5);
+  // 30th percentile, not the mean: robust to the user starting to speak during "1".
+  const sorted = [...rms].sort((a, b) => a - b);
+  return Math.max(sorted[Math.floor(0.3 * (sorted.length - 1))], 1e-5);
 }
-/** Speech starts above max(floor x 3, floor + 6 dB). */
-export const speechThreshold = (floor: number) => Math.max(floor * 3, floor * gain(6));
-/** Speech is over below max(floor x 2, floor + 3 dB). */
-export const silenceThreshold = (floor: number) => Math.max(floor * 2, floor * gain(3));
+/** Speech starts above floor + 6 dB (x2): whispers on a raw, no-auto-gain mic are often only ~6-10 dB over the room. */
+export const speechThreshold = (floor: number) => floor * gain(6);
+/** Speech is over below floor + 3.5 dB (x1.5). */
+export const silenceThreshold = (floor: number) => floor * gain(3.5);
 
 export type EpState = "waiting" | "speaking" | "done" | "timeout";
 
