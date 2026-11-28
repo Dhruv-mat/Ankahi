@@ -14,7 +14,12 @@ sorted by score (best first) and ranked 0..k-1 contiguously.
 
 from __future__ import annotations
 
+import logging
+import math
+import os
 import re
+import unicodedata
+from dataclasses import dataclass
 
 import numpy as np
 import torch
@@ -22,8 +27,92 @@ from transformers.generation import GenerationMixin
 
 from ankahi.asr.metrics import normalize
 
+log = logging.getLogger(__name__)
+
 SR = 16000
 MAX_SECONDS = 30.0
+
+# ------------------------------------------------------------------ repetition / length guard
+# Whisper beam search loops ("Hey, hey, hey ...", one TORGO word repeated 444 times) on hard
+# audio. Three independent layers, all ON by default (docs/asr-notes.md "Repetition / length
+# guard" has the calibration and the dev evaluation behind the numbers):
+#   1. duration-aware cap on generated tokens
+#   2. repetition control inside beam search (no_repeat_ngram_size / repetition_penalty)
+#   3. post-hoc collapse of any 1..8-word phrase repeated more than GuardConfig.collapse_k (3) times in a row
+# Env overrides (for experiments) are read once at import; tests/experiments may also replace
+# `nbest.GUARD` with `dataclasses.replace(nbest.GUARD, ...)`.
+
+# Whisper tokens per second of audio: 99th percentile over FLEURS-train clips (and TORGO
+# train/val for en), per language; see scripts/asr_guard_calibrate.py. Margin 1.5 on top.
+TOKENS_PER_SEC = {"en": 3.9, "hi": 17.4, "ta": 15.2}
+LEN_MARGIN = 1.5
+LEN_BASE = 16  # fixed extra tokens: punctuation, casing, very short clips
+
+
+def _env(name: str, default, cast):
+    v = os.environ.get(name)
+    return default if v is None or v == "" else cast(v)
+
+
+@dataclass(frozen=True)
+class GuardConfig:
+    length_cap: bool = True
+    margin: float = LEN_MARGIN
+    base: int = LEN_BASE
+    no_repeat_ngram_size: int = 0  # 0 = off
+    repetition_penalty: float = 1.0  # 1.0 = off
+    collapse_k: int = 3  # 0 = off
+
+
+GUARD = GuardConfig(
+    length_cap=bool(_env("ANKAHI_ASR_LEN_CAP", 1, int)),
+    margin=_env("ANKAHI_ASR_LEN_MARGIN", LEN_MARGIN, float),
+    base=_env("ANKAHI_ASR_LEN_BASE", LEN_BASE, int),
+    no_repeat_ngram_size=_env("ANKAHI_ASR_NO_REPEAT_NGRAM", 0, int),
+    repetition_penalty=_env("ANKAHI_ASR_REP_PENALTY", 1.0, float),
+    collapse_k=_env("ANKAHI_ASR_COLLAPSE_K", 3, int),
+)
+
+
+def max_new_tokens(audio_s: float, lang: str, limit: int, cfg: GuardConfig | None = None) -> int:
+    """Generation cap for a clip of `audio_s` seconds: min(limit, ceil(s*rate*margin) + base)."""
+    cfg = cfg or GUARD
+    if not cfg.length_cap:
+        return limit
+    cap = math.ceil(audio_s * TOKENS_PER_SEC[lang] * cfg.margin) + cfg.base
+    return max(1, min(limit, cap))
+
+
+def _wkey(w: str) -> str:
+    """Comparison key for a word: lowercase, punctuation/symbols dropped (marks kept: Indic matras)."""
+    return "".join(c for c in w.lower() if unicodedata.category(c)[0] not in "PSZC")
+
+
+COLLAPSE_MAX_N = 8  # longest repeated phrase (words) the collapser looks for
+
+
+def collapse_loops(text: str, k: int = 3, max_n: int = COLLAPSE_MAX_N) -> str:
+    """Collapse any 1..max_n-word (default 8) sequence repeated more than `k` times consecutively to ONE
+    occurrence (first surface form kept). Runs of <= k are legitimate ("no no no") and untouched."""
+    if k <= 0:
+        return text
+    words = text.split()
+    keys = [_wkey(w) for w in words]
+    changed = True
+    while changed:
+        changed = False
+        for n in range(1, max_n + 1):
+            i = 0
+            while i + n <= len(words):
+                c = 1
+                while keys[i + c * n : i + (c + 1) * n] == keys[i : i + n] and i + (c + 1) * n <= len(words):
+                    c += 1
+                if c > k:
+                    del words[i + n : i + c * n]
+                    del keys[i + n : i + c * n]
+                    changed = True
+                i += 1
+    return " ".join(words)
 
 
 def check_audio(audio) -> np.ndarray:
@@ -70,7 +159,14 @@ def decode_nbest(
     feats = feats.to(model.device, dtype=model.dtype)
     prompt = prompt_ids(processor.tokenizer, lang)
     decoder_input_ids = torch.tensor([prompt], device=model.device)
-    max_new = model.config.max_target_positions - len(prompt)
+    limit = model.config.max_target_positions - len(prompt)
+    g = GUARD
+    max_new = max_new_tokens(audio.size / SR, lang, limit, g)
+    extra = {}
+    if g.no_repeat_ngram_size > 0:
+        extra["no_repeat_ngram_size"] = g.no_repeat_ngram_size
+    if g.repetition_penalty != 1.0:
+        extra["repetition_penalty"] = g.repetition_penalty
     out = GenerationMixin.generate(
         model,
         input_features=feats,
@@ -82,6 +178,7 @@ def decode_nbest(
         max_new_tokens=max_new,
         length_penalty=1.0,
         do_sample=False,
+        **extra,
     )
     trans = model.compute_transition_scores(out.sequences, out.scores, out.beam_indices, normalize_logits=False)
     valid = out.beam_indices[:, : trans.shape[1]] >= 0
@@ -93,7 +190,10 @@ def decode_nbest(
     # Dedupe on normalised text: beams that differ only in case/punctuation are the
     # same hypothesis to the corrector. Keep the best-scoring surface form of each.
     best: dict[str, tuple[str, float]] = {}
-    for text, score in zip(texts, mean_lp):
+    for raw, score in zip(texts, mean_lp):
+        text = collapse_loops(raw, g.collapse_k)
+        if text != _ws(raw) and g.collapse_k > 0:
+            log.info("collapsed repetition loop (%d -> %d words): %r", len(raw.split()), len(text.split()), _ws(raw)[:120])
         t, key = _ws(text), normalize(text, lang)
         if key not in best or score > best[key][1]:
             best[key] = (t, score)

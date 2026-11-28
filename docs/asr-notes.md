@@ -103,3 +103,52 @@ enrolment prompts) and `base_model` equals the selected model (an en/turbo adapt
 Adapters are injected into the single resident base model via transformers' PEFT integration
 (`load_adapter`/`set_adapter`/`disable_adapters`) under a lock. One model stays on the GPU, each adapter adds ~52 MB,
 and `ASRResult.adapter_id` reports the adapter actually used (None = base). Tests: `tests/test_asr_lora.py`.
+
+## Repetition / length guard (2026-11-29)
+
+Problem: generic beam search (max_new_tokens 444, no repetition control) makes Whisper loop on hard audio
+("Hey, hey, hey ...", one TORGO word x222). Fix lives in `ankahi/asr/nbest.py` (`GUARD`, `GuardConfig`,
+`max_new_tokens`, `collapse_loops`); public signatures and `ASRResult` unchanged.
+
+Defaults (all configurable; env overrides read at import: `ANKAHI_ASR_LEN_CAP`, `ANKAHI_ASR_LEN_MARGIN`,
+`ANKAHI_ASR_LEN_BASE`, `ANKAHI_ASR_NO_REPEAT_NGRAM`, `ANKAHI_ASR_REP_PENALTY`, `ANKAHI_ASR_COLLAPSE_K`):
+
+| layer | default | note |
+|---|---|---|
+| length cap | ON: `max_new_tokens = min(444, ceil(audio_s * rate[lang] * 1.5) + 16)` | rates below |
+| `no_repeat_ngram_size` | OFF (0) | tested 3/4/5, rejected |
+| `repetition_penalty` | OFF (1.0) | tested 1.1/1.2/1.3 (en), 1.1 (hi); optional |
+| loop collapse | ON: any 1..8-word phrase repeated > 3x in a row -> 1 occurrence, per hypothesis, before dedupe | raw text only logged (INFO), contract has no debug field |
+
+Calibration (`scripts/asr_guard_calibrate.py`, `logs/asr_guard_calibration.json`). Reference texts tokenised
+with each model's tokenizer (+1 EOS) / clip duration; FLEURS **train** split (300 clips per language, 51-66 min)
+plus, for en, TORGO train/val of the dysarthric speakers (4,510 clips). No test split, no real user clips.
+Tokens per second p50/p90/p99/max: en 2.82/3.38/3.86/4.36 (TORGO alone p99 3.19, pooled 3.45), hi 11.4/14.6/17.3/17.7,
+ta 9.8/13.3/15.2/16.4. Stored `TOKENS_PER_SEC = {en: 3.9, hi: 17.4, ta: 15.2}` (p99, rounded up) x margin 1.5
++ 16 base. Check on the calibration clips: smallest cap/needed-tokens ratio 1.75 en, 1.60 hi, 1.49 ta, 2.24 TORGO;
+0 clips truncated. Note Hindi/Tamil need ~1 token per character, so the cap bites little for hi/ta (a 10 s hi clip
+still allows ~290 tokens); there the collapse is the effective guard. Turbo and large-v3 share a vocabulary.
+
+Dev evaluation (`scripts/asr_guard_eval.py`; dev only, NOT a result; raw n-best in `data/asr_guard/hyps_*.json`).
+Material: FLEURS validation clips x20 per language under clean/slow_slurred/whisper/severe (eval/degrade.py),
+10 per language "played twice" clips (legitimate repetition), 8 s low-level noise, and 64 TORGO train/val clips (en).
+248 clips decoded for en+hi; ta dev decoding was NOT run (interrupted for time; ta covered by calibration only).
+- en+hi, loop in top-1 (>3x consecutive repeat, or > 3x ref words + 5): before 2.4% (6/248; degraded subset 3.2%),
+  after cap+collapse 0.4% (1/248; that one is an 8 s noise clip that hallucinates a 7-word phrase, not a loop).
+  TORGO en: 4.7% -> 0%. Loops are 'severe' en/hi clips, TORGO single words, low-level noise.
+- no_repeat_ngram_size: removes loops, but hurts legitimate repetition and, badly, Indic text (byte-level tokens: a
+  repeated word is already >= 3-4 tokens): hi clean WER 9.8 -> 26.0, hi played-twice 14.4 -> 61.3, en played-twice
+  21.8 -> 53.4. Rejected for all sizes tested.
+- repetition_penalty: 1.1 was harmless on en and hi (en mean capped WER 33.7 -> 32.5, hi 31.7 -> 31.6, repeat2 unchanged;
+  1.2/1.3 worsen en repeat2 21.8 -> 26.8). Not enabled: with the collapse on it removes no extra loops on hi, the
+  gain is untested on ta and real speech, and it alters beam scores (penalty is applied to the log-probs that become
+  `Hypothesis.score`), which the corrector consumes. Enable with `ANKAHI_ASR_REP_PENALTY=1.1` to experiment.
+- Truncation check on clean FLEURS validation clips (en, hi, 20 each): median hyp/ref word ratio 1.0, min 0.95 (en),
+  0.96 (hi) with cap+collapse, identical to no guard; mean capped WER unchanged (4.8 en, 9.8 hi). Played-twice clips:
+  WER unchanged (21.8 en, 14.4 hi), so legitimate whole-sentence repetition survives. A collapsed loop becomes a short
+  stub (min ratio 0.19): the hypothesis is no longer a loop but is still not a correct transcript.
+- Collapsed loop hypotheses keep their original mean log-prob (looped text scores high, ~-0.1), so a collapsed stub can
+  still rank first; the evaluator/corrector should treat very short output for a long clip with suspicion.
+- Latency: the cap also removes the 444-token runaway decodes (en dev decode 47 s -> 28 s for 156 clips on a shared GPU).
+
+Tests: `tests/test_asr_guard.py` (collapser, cap formula, GPU: noise and three TORGO train/val loop clips give <= 20 / <= 12 words).

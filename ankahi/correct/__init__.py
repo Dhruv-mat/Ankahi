@@ -15,7 +15,9 @@ See docs/correction-notes.md.
 
 from __future__ import annotations
 
+import difflib
 import logging
+import re
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 
@@ -66,6 +68,48 @@ def _fallback(asr: ASRResult, weights: list[float], reason: str) -> dict:
     )
 
 
+VOCAB_MIN_RATIO = 0.75  # how close a word must be to a personal-vocabulary entry to take its spelling
+
+
+def _sound_key(word: str) -> str:
+    """Rough sound-alike key for romanised Indian names/words: ee/i, oo/u, aa/a, ph/f, w/v, doubled letters."""
+    w = word.lower()
+    if not w.isascii():
+        return w
+    for a, b in (("ee", "i"), ("oo", "u"), ("aa", "a"), ("ph", "f"), ("w", "v"), ("y", "i")):
+        w = w.replace(a, b)
+    return re.sub(r"(.)+", r"", w)
+
+
+def _similar(a: str, b: str) -> float:
+    raw = difflib.SequenceMatcher(None, a.lower(), b.lower()).ratio()
+    key = difflib.SequenceMatcher(None, _sound_key(a), _sound_key(b)).ratio()
+    return max(raw, key)
+
+
+def apply_vocab(sentence: str, vocab: list[str]) -> tuple[str, bool]:
+    """Deterministically snap near-spellings to the user's personal vocabulary ("Mira" -> "Meera").
+
+    The LLM is asked to use the vocabulary but doesn't always; names and medicines matter most, so
+    enforce it here. Only single-word entries, words of 3+ letters, same first letter, ratio >= 0.75.
+    """
+    entries = [v.strip() for v in vocab if v.strip() and len(v.split()) == 1 and len(v.strip()) >= 3]
+    if not entries:
+        return sentence, False
+    changed = False
+    out = []
+    for tok in sentence.split(" "):
+        m = re.match(r"^(\W*)(\w[\w'ऀ-෿]*)(\W*)$", tok)
+        if m and len(m.group(2)) >= 3:
+            word = m.group(2)
+            best = max(entries, key=lambda v: _similar(word, v))
+            ratio = _similar(word, best)
+            if word.lower() != best.lower() and ratio >= VOCAB_MIN_RATIO and word[0].lower() == best[0].lower():
+                tok, changed = f"{m.group(1)}{best}{m.group(3)}", True
+        out.append(tok)
+    return " ".join(out), changed
+
+
 def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str) -> dict:
     hyps = asr.hypotheses
     weights = hypothesis_weights([h.score for h in hyps])
@@ -88,6 +132,9 @@ def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str)
     if match is not None:
         mode, source_rank, sentence = "select", match.rank, match.text.strip()
     else:
+        mode, source_rank = "edit", None
+    sentence, snapped = apply_vocab(sentence, vocab)
+    if snapped:
         mode, source_rank = "edit", None
 
     agree = agreement(sentence, asr)

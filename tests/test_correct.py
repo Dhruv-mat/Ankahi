@@ -325,3 +325,20 @@ def test_live_garbage(warm, lang):
 def test_live_batch(warm):
     out = correct_batch([SELECT["en"], (VOCAB_EDIT["en"][0], VOCAB_EDIT["en"][1], VOCAB_EDIT["en"][2])])
     assert len(out) == 2 and all(o.backend == "ollama" for o in out)
+
+
+# --- deterministic personal-vocabulary snapping (added after the live vocab test regressed) ---
+
+@pytest.mark.parametrize("sentence,vocab,expected,changed", [
+    ("Please call Mira now.", ["Meera"], "Please call Meera now.", True),
+    ("Ask Rahool to come", ["Rahul"], "Ask Rahul to come", True),
+    ("I need near the window", ["Meera"], "I need near the window", False),
+    ("Call Maya please", ["Meera"], "Call Maya please", False),
+    ("I am fine", ["Fatima"], "I am fine", False),
+    ("Give me paracetamol", ["Paracetamol"], "Give me paracetamol", False),
+    ("anything", [], "anything", False),
+])
+def test_apply_vocab(sentence, vocab, expected, changed):
+    from ankahi.correct import apply_vocab
+
+    assert apply_vocab(sentence, vocab) == (expected, changed)
