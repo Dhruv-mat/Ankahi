@@ -25,6 +25,7 @@ import numpy as np
 from ankahi.asr.metrics import cer, normalize, oracle, wer
 from eval import baseline_report as br
 from eval import guard_compare as gc
+from eval import loop_scan
 from eval import baselines, cache_real, real_report
 from eval.cache_nbest import CACHE, MANIFEST, load_cache, load_manifest
 from eval.degrade import CONDITIONS
@@ -327,7 +328,7 @@ def torgo_md(results: dict) -> list[str]:
         for who, lab in (("base", "base"), ("lora", "LoRA")):
             L.append(f"| {r['speaker']} | {lab} | {r['n_test_unseen']} | {r[who + '_S']} | {r[who + '_D']} | {r[who + '_I']} | {f(r[who + '_insertion_share'])} % | "
                      f"{r[who + '_halluc_n']} ({f(r[who + '_halluc_share'])} %) | {r[who + '_halluc_length_n']} |")
-    L += ["", "Five worst base hallucinations (F03 test, by hypothesis length; hypothesis truncated):", "",
+    L += ["", "Five longest base hypotheses relative to the reference (F03 test, guarded decoder; before the guard the worst were 200-444-word loops):", "",
           "| reference | base words | base hypothesis | LoRA (F03) hypothesis |", "|---|---:|---|---|"]
     for w in au["results"]["F03"]["worst_base_halluc"]:
         L.append(f"| {w['ref']} | {w['base_words']} | {w['base_hyp'][:60].replace('|', '/')}... | {w['lora_hyp']} |")
@@ -433,6 +434,17 @@ def write_md(results: dict) -> None:
         L += ["### 1c. Pre-guard vs guarded decoder (synthetic set)", "",
               "Same 375 clips decoded before the repetition/length guard (commit ea50ccf; archived in `logs/pre_guard/`) and after it "
               "(fresh caches). Rates in %, corpus-level. `clips whose top-1 changed` counts exact top-1 string differences.", ""] + gc.table(gcs) + [""]
+        rl = results.get("guard_remaining_loops") or {}
+        if rl:
+            L += ["Repetition loops that survive the guard (top-1, `eval/loop_scan.py` -> `logs/guard_remaining_loops.json`; repeat = a 1..8-word phrase "
+                  "x3 in a row or a spaceless repeated unit covering >= 60 % of the string; overlong = >= 2x reference words or >= 3 extra, which also catches "
+                  "short fabricated sentences), pre-guard -> guarded:", "",
+                  "| set | repeat loops (ours) | overlong (ours) | repeat loops (Whisper large-v3 hi) | overlong (large-v3 hi) |", "|---|---|---|---|---|"]
+            for k in ("synth", "real"):
+                a, b, c, d = (rl[k][x] for x in ("pre_guard", "guarded", "whisper_large_pre_guard", "whisper_large_guarded"))
+                L.append(f"| {k} (N={b['n']}) | {a['repeat_top1']} -> {b['repeat_top1']} | {a['overlong_top1']} -> {b['overlong_top1']} | "
+                         f"{c['repeat_top1']} -> {d['repeat_top1']} (N={d['n']}) | {c['overlong_top1']} -> {d['overlong_top1']} |")
+            L.append("")
     if any("correct_modes" in r for r in results["asr"]):
         L += ["### Correction behaviour (ankahi.correct, Ollama, history=[], vocab=[]; reference never passed)", "",
               "| lang | condition | select | edit | fallback_top1 | needs_confirm | correct p50 ms | correct p95 ms |",
@@ -621,6 +633,12 @@ def main() -> None:
         except Exception as e:  # noqa: BLE001
             results["guard_compare"][k] = []
             print(f"guard_compare[{k}] failed: {type(e).__name__}: {e}", flush=True)
+    try:
+        loop_scan.main()
+        results["guard_remaining_loops"] = json.loads(loop_scan.OUT.read_text(encoding="utf-8"))
+    except Exception as e:  # noqa: BLE001
+        results["guard_remaining_loops"] = {}
+        print(f"loop_scan failed: {type(e).__name__}: {e}", flush=True)
     results["voice"] = load_voice()
     results["latency"], results["meta"]["latency_source"] = load_latency()
     results["torgo"] = load_torgo()

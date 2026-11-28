@@ -3,7 +3,7 @@
   "label": "Synthetic, preliminary (FLEURS + simulated degradation; not real impaired speech)",
   "synthetic": true,
   "preliminary": true,
-  "generated": "2026-11-29 03:50",
+  "generated": "2026-11-29 04:27",
   "sarvam_caveat": "Sarvam saaras:v4 is shown as an informal comparison only. Sarvam's Terms of Service (v2.0, §10.5(a)) restrict using its outputs to develop, train or test ML systems without written permission; we use Sarvam outputs solely to compare against Sarvam itself and never to train, tune or select our models.",
   "manifest": "eval/synth_manifest.csv",
   "cache": "logs/synth_nbest.jsonl",
@@ -43,8 +43,8 @@
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.08318668112073686,
-   "asr_ms_p50": 2492.8,
-   "asr_ms_p95": 5193.619999999995,
+   "asr_ms_p50": 2933.0,
+   "asr_ms_p95": 4059.56,
    "audio_s_mean": 8.22,
    "model_ids": [
     "ai4bharat/indicwhisper-medium-hi"
@@ -55,8 +55,8 @@
     "fallback_top1": 0
    },
    "needs_confirm": 0,
-   "correct_ms_p50": 2572.5,
-   "correct_ms_p95": 3799.1199999999994,
+   "correct_ms_p50": 1363.3,
+   "correct_ms_p95": 1515.78,
    "sarvam_n": 25,
    "sarvam_failed": 0,
    "sarvam_errors": [],
@@ -94,7 +94,7 @@
    "whisper_large_cer": 0.0807002561912895,
    "whisper_large_oracle_wer": 0.21263157894736842,
    "whisper_large_oracle_cer": 0.06746370623398805,
-   "whisper_large_ms_p50": 3392.4
+   "whisper_large_ms_p50": 4038.7
   },
   {
    "lang": "hi",
@@ -111,8 +111,8 @@
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.23575506086172393,
-   "asr_ms_p50": 2371.6,
-   "asr_ms_p95": 8168.759999999984,
+   "asr_ms_p50": 2959.5,
+   "asr_ms_p95": 3955.5999999999995,
    "audio_s_mean": 8.22,
    "model_ids": [
     "ai4bharat/indicwhisper-medium-hi"
@@ -123,8 +123,8 @@
     "fallback_top1": 0
    },
    "needs_confirm": 0,
-   "correct_ms_p50": 2583.2,
-   "correct_ms_p95": 3822.96,
+   "correct_ms_p50": 1364.6,
+   "correct_ms_p95": 1493.62,
    "sarvam_n": 25,
    "sarvam_failed": 0,
    "sarvam_errors": [],
@@ -162,7 +162,7 @@
    "whisper_large_cer": 0.2049530315969257,
    "whisper_large_oracle_wer": 0.3705263157894737,
    "whisper_large_oracle_cer": 0.18531169940222034,
-   "whisper_large_ms_p50": 3642.3
+   "whisper_large_ms_p50": 3995.6
   },
   {
    "lang": "hi",
@@ -179,8 +179,8 @@
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.4192314358201288,
-   "asr_ms_p50": 2520.7,
-   "asr_ms_p95": 3740.9599999999987,
+   "asr_ms_p50": 3024.9,
+   "asr_ms_p95": 4091.98,
    "audio_s_mean": 10.96,
    "model_ids": [
     "ai4bharat/indicwhisper-medium-hi"
@@ -191,8 +191,8 @@
     "fallback_top1": 0
    },
    "needs_confirm": 2,
-   "correct_ms_p50": 2537.5,
-   "correct_ms_p95": 3936.24,
+   "correct_ms_p50": 1360.5,
+   "correct_ms_p95": 1534.3399999999997,
    "sarvam_n": 25,
    "sarvam_failed": 0,
    "sarvam_errors": [],
@@ -230,7 +230,7 @@
    "whisper_large_cer": 0.26473099914602904,
    "whisper_large_oracle_wer": 0.4652631578947368,
    "whisper_large_oracle_cer": 0.23825789923142612,
-   "whisper_large_ms_p50": 3523.8
+   "whisper_large_ms_p50": 4103.7
   },
   {
    "lang": "hi",
@@ -247,8 +247,8 @@
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.17287122277522063,
-   "asr_ms_p50": 2648.1,
-   "asr_ms_p95": 5158.139999999999,
+   "asr_ms_p50": 3068.9,
+   "asr_ms_p95": 4048.6,
    "audio_s_mean": 8.22,
    "model_ids": [
     "ai4bharat/indicwhisper-medium-hi"
@@ -259,8 +259,8 @@
     "fallback_top1": 0
    },
    "needs_confirm": 0,
-   "correct_ms_p50": 2642.6,
-   "correct_ms_p95": 3735.62,
+   "correct_ms_p50": 1350.8,
+   "correct_ms_p95": 1497.0,
    "sarvam_n": 25,
    "sarvam_failed": 0,
    "sarvam_errors": [],
@@ -294,11 +294,11 @@
     481.5
    ],
    "whisper_large_n": 25,
-   "whisper_large_wer": 0.4105263157894737,
-   "whisper_large_cer": 0.23697694278394535,
-   "whisper_large_oracle_wer": 0.3705263157894737,
-   "whisper_large_oracle_cer": 0.22075149444918873,
-   "whisper_large_ms_p50": 3606.9
+   "whisper_large_wer": 0.3178947368421053,
+   "whisper_large_cer": 0.12766865926558496,
+   "whisper_large_oracle_wer": 0.2736842105263158,
+   "whisper_large_oracle_cer": 0.1063193851409052,
+   "whisper_large_ms_p50": 4182.8
   },
   {
    "lang": "hi",
@@ -306,29 +306,29 @@
    "n": 25,
    "ref_words": 475,
    "ref_chars": 2342,
-   "top1_wer": 0.7642105263157895,
+   "top1_wer": 0.751578947368421,
    "top1_cer": 0.5303159692570453,
-   "oracle_wer": 0.6736842105263158,
-   "oracle_cer": 0.4743808710503843,
-   "corrected_wer": 0.7094736842105264,
-   "corrected_cer": 0.5012809564474808,
+   "oracle_wer": 0.6631578947368421,
+   "oracle_cer": 0.4730999146029035,
+   "corrected_wer": 0.7010526315789474,
+   "corrected_cer": 0.5034158838599487,
    "empty_top1": 0,
    "empty_all": 0,
-   "mean_utt_top1_wer": 0.776696860663155,
-   "asr_ms_p50": 2592.3,
-   "asr_ms_p95": 18306.219999999958,
+   "mean_utt_top1_wer": 0.767096860663155,
+   "asr_ms_p50": 2984.0,
+   "asr_ms_p95": 4909.719999999999,
    "audio_s_mean": 9.67056,
    "model_ids": [
     "ai4bharat/indicwhisper-medium-hi"
    ],
    "correct_modes": {
-    "select": 22,
-    "edit": 3,
+    "select": 21,
+    "edit": 4,
     "fallback_top1": 0
    },
    "needs_confirm": 3,
-   "correct_ms_p50": 2630.0,
-   "correct_ms_p95": 4093.8999999999996,
+   "correct_ms_p50": 1359.7,
+   "correct_ms_p95": 1556.9199999999998,
    "sarvam_n": 25,
    "sarvam_failed": 0,
    "sarvam_errors": [],
@@ -362,11 +362,11 @@
     418.1
    ],
    "whisper_large_n": 25,
-   "whisper_large_wer": 2.2442105263157894,
-   "whisper_large_cer": 1.7493595217762596,
-   "whisper_large_oracle_wer": 2.1726315789473682,
-   "whisper_large_oracle_cer": 1.702391118701964,
-   "whisper_large_ms_p50": 4727.1
+   "whisper_large_wer": 0.8589473684210527,
+   "whisper_large_cer": 0.6349274124679761,
+   "whisper_large_oracle_wer": 0.84,
+   "whisper_large_oracle_cer": 0.5977796754910333,
+   "whisper_large_ms_p50": 4391.8
   },
   {
    "lang": "en",
@@ -383,8 +383,8 @@
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.06143216007760129,
-   "asr_ms_p50": 211.9,
-   "asr_ms_p95": 341.08,
+   "asr_ms_p50": 207.6,
+   "asr_ms_p95": 368.6399999999999,
    "audio_s_mean": 8.7672,
    "model_ids": [
     "openai/whisper-large-v3-turbo"
@@ -395,8 +395,8 @@
     "fallback_top1": 0
    },
    "needs_confirm": 1,
-   "correct_ms_p50": 1702.2,
-   "correct_ms_p95": 2947.1199999999994,
+   "correct_ms_p50": 1342.7,
+   "correct_ms_p95": 1550.34,
    "sarvam_n": 25,
    "sarvam_failed": 0,
    "sarvam_errors": [],
@@ -440,13 +440,13 @@
    "top1_cer": 0.09421265141318977,
    "oracle_wer": 0.1434108527131783,
    "oracle_cer": 0.08209959623149395,
-   "corrected_wer": 0.16666666666666666,
-   "corrected_cer": 0.09185733512786003,
+   "corrected_wer": 0.1686046511627907,
+   "corrected_cer": 0.09286675639300135,
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.1824449849847569,
-   "asr_ms_p50": 212.1,
-   "asr_ms_p95": 320.9,
+   "asr_ms_p50": 212.5,
+   "asr_ms_p95": 315.97999999999996,
    "audio_s_mean": 8.7672,
    "model_ids": [
     "openai/whisper-large-v3-turbo"
@@ -457,8 +457,8 @@
     "fallback_top1": 0
    },
    "needs_confirm": 0,
-   "correct_ms_p50": 1691.0,
-   "correct_ms_p95": 3136.299999999999,
+   "correct_ms_p50": 1352.3,
+   "correct_ms_p95": 1633.6599999999999,
    "sarvam_n": 25,
    "sarvam_failed": 0,
    "sarvam_errors": [],
@@ -503,12 +503,12 @@
    "oracle_wer": 0.18992248062015504,
    "oracle_cer": 0.10531628532974428,
    "corrected_wer": 0.2131782945736434,
-   "corrected_cer": 0.11810228802153432,
+   "corrected_cer": 0.11843876177658143,
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.2569346547123688,
-   "asr_ms_p50": 210.5,
-   "asr_ms_p95": 320.11999999999995,
+   "asr_ms_p50": 217.8,
+   "asr_ms_p95": 353.61999999999995,
    "audio_s_mean": 11.689599999999999,
    "model_ids": [
     "openai/whisper-large-v3-turbo"
@@ -519,8 +519,8 @@
     "fallback_top1": 0
    },
    "needs_confirm": 0,
-   "correct_ms_p50": 1736.6,
-   "correct_ms_p95": 3078.8799999999997,
+   "correct_ms_p50": 1337.0,
+   "correct_ms_p95": 1610.5399999999997,
    "sarvam_n": 25,
    "sarvam_failed": 0,
    "sarvam_errors": [],
@@ -564,13 +564,13 @@
    "top1_cer": 0.034320323014804845,
    "oracle_wer": 0.044573643410852716,
    "oracle_cer": 0.02187079407806191,
-   "corrected_wer": 0.10077519379844961,
-   "corrected_cer": 0.056191117092866755,
+   "corrected_wer": 0.10271317829457365,
+   "corrected_cer": 0.05652759084791386,
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.07591340105884227,
-   "asr_ms_p50": 247.9,
-   "asr_ms_p95": 544.2799999999994,
+   "asr_ms_p50": 205.5,
+   "asr_ms_p95": 328.23999999999995,
    "audio_s_mean": 8.7672,
    "model_ids": [
     "openai/whisper-large-v3-turbo"
@@ -581,8 +581,8 @@
     "fallback_top1": 0
    },
    "needs_confirm": 1,
-   "correct_ms_p50": 1752.6,
-   "correct_ms_p95": 2896.1,
+   "correct_ms_p50": 1356.0,
+   "correct_ms_p95": 1603.7,
    "sarvam_n": 25,
    "sarvam_failed": 0,
    "sarvam_errors": [],
@@ -622,29 +622,29 @@
    "n": 25,
    "ref_words": 516,
    "ref_chars": 2972,
-   "top1_wer": 1.8875968992248062,
-   "top1_cer": 1.2298115746971736,
-   "oracle_wer": 1.806201550387597,
-   "oracle_cer": 1.1729475100942126,
-   "corrected_wer": 0.8953488372093024,
-   "corrected_cer": 0.506393001345895,
+   "top1_wer": 0.5038759689922481,
+   "top1_cer": 0.31695827725437414,
+   "oracle_wer": 0.4437984496124031,
+   "oracle_cer": 0.27960969044414535,
+   "corrected_wer": 0.4941860465116279,
+   "corrected_cer": 0.3135935397039031,
    "empty_top1": 0,
    "empty_all": 0,
-   "mean_utt_top1_wer": 2.3453408869794794,
-   "asr_ms_p50": 243.0,
-   "asr_ms_p95": 8510.039999999992,
+   "mean_utt_top1_wer": 0.5348310830579108,
+   "asr_ms_p50": 237.9,
+   "asr_ms_p95": 406.1199999999999,
    "audio_s_mean": 10.314359999999999,
    "model_ids": [
     "openai/whisper-large-v3-turbo"
    ],
    "correct_modes": {
-    "select": 21,
-    "edit": 3,
-    "fallback_top1": 1
+    "select": 24,
+    "edit": 1,
+    "fallback_top1": 0
    },
-   "needs_confirm": 4,
-   "correct_ms_p50": 2152.0,
-   "correct_ms_p95": 4271.999999999996,
+   "needs_confirm": 1,
+   "correct_ms_p50": 1362.7,
+   "correct_ms_p95": 1679.24,
    "sarvam_n": 25,
    "sarvam_failed": 0,
    "sarvam_errors": [],
@@ -688,13 +688,13 @@
    "top1_cer": 0.05370246831220814,
    "oracle_wer": 0.1729106628242075,
    "oracle_cer": 0.03935957304869913,
-   "corrected_wer": 0.21037463976945245,
-   "corrected_cer": 0.0533689126084056,
+   "corrected_wer": 0.207492795389049,
+   "corrected_cer": 0.052701801200800535,
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.244727232691629,
-   "asr_ms_p50": 3403.2,
-   "asr_ms_p95": 4744.44,
+   "asr_ms_p50": 3186.0,
+   "asr_ms_p95": 4344.36,
    "audio_s_mean": 9.448,
    "model_ids": [
     "ai4bharat/indicwhisper-medium-ta"
@@ -705,8 +705,8 @@
     "fallback_top1": 0
    },
    "needs_confirm": 0,
-   "correct_ms_p50": 2777.1,
-   "correct_ms_p95": 3724.9399999999996
+   "correct_ms_p50": 1441.0,
+   "correct_ms_p95": 1778.8
   },
   {
    "lang": "ta",
@@ -718,13 +718,13 @@
    "top1_cer": 0.14342895263509006,
    "oracle_wer": 0.37752161383285304,
    "oracle_cer": 0.12208138759172782,
-   "corrected_wer": 0.414985590778098,
-   "corrected_cer": 0.14309539693128753,
+   "corrected_wer": 0.41786743515850144,
+   "corrected_cer": 0.1437625083388926,
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.4531263562718671,
-   "asr_ms_p50": 3478.5,
-   "asr_ms_p95": 4971.879999999999,
+   "asr_ms_p50": 3176.5,
+   "asr_ms_p95": 4362.82,
    "audio_s_mean": 9.448,
    "model_ids": [
     "ai4bharat/indicwhisper-medium-ta"
@@ -735,8 +735,8 @@
     "fallback_top1": 0
    },
    "needs_confirm": 0,
-   "correct_ms_p50": 2825.7,
-   "correct_ms_p95": 3662.4799999999996
+   "correct_ms_p50": 1439.4,
+   "correct_ms_p95": 1769.3999999999999
   },
   {
    "lang": "ta",
@@ -753,8 +753,8 @@
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.6599785195884266,
-   "asr_ms_p50": 3453.6,
-   "asr_ms_p95": 5295.179999999999,
+   "asr_ms_p50": 3293.9,
+   "asr_ms_p95": 4516.88,
    "audio_s_mean": 12.59732,
    "model_ids": [
     "ai4bharat/indicwhisper-medium-ta"
@@ -765,8 +765,8 @@
     "fallback_top1": 0
    },
    "needs_confirm": 1,
-   "correct_ms_p50": 2878.2,
-   "correct_ms_p95": 3731.7399999999993
+   "correct_ms_p50": 1524.5,
+   "correct_ms_p95": 1802.34
   },
   {
    "lang": "ta",
@@ -783,8 +783,8 @@
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.3800201700604178,
-   "asr_ms_p50": 3215.6,
-   "asr_ms_p95": 4752.739999999999,
+   "asr_ms_p50": 3069.2,
+   "asr_ms_p95": 4324.28,
    "audio_s_mean": 9.448,
    "model_ids": [
     "ai4bharat/indicwhisper-medium-ta"
@@ -795,8 +795,8 @@
     "fallback_top1": 0
    },
    "needs_confirm": 0,
-   "correct_ms_p50": 2840.9,
-   "correct_ms_p95": 3745.6799999999994
+   "correct_ms_p50": 1459.6,
+   "correct_ms_p95": 1782.3
   },
   {
    "lang": "ta",
@@ -809,12 +809,12 @@
    "oracle_wer": 0.9020172910662824,
    "oracle_cer": 0.5310206804536357,
    "corrected_wer": 0.9048991354466859,
-   "corrected_cer": 0.5446964643095397,
+   "corrected_cer": 0.5443629086057371,
    "empty_top1": 0,
    "empty_all": 0,
    "mean_utt_top1_wer": 0.9154162586639367,
-   "asr_ms_p50": 3430.5,
-   "asr_ms_p95": 4877.82,
+   "asr_ms_p50": 3161.4,
+   "asr_ms_p95": 4465.22,
    "audio_s_mean": 11.11528,
    "model_ids": [
     "ai4bharat/indicwhisper-medium-ta"
@@ -824,26 +824,26 @@
     "edit": 1,
     "fallback_top1": 0
    },
-   "needs_confirm": 8,
-   "correct_ms_p50": 2953.5,
-   "correct_ms_p95": 3706.9999999999995
+   "needs_confirm": 9,
+   "correct_ms_p50": 1485.0,
+   "correct_ms_p95": 1802.36
   }
  ],
  "latency_by_lang": {
   "hi": {
    "n": 125,
-   "p50": 2520.7,
-   "p95": 8129.179999999994
+   "p50": 2984.0,
+   "p95": 4097.5
   },
   "en": {
    "n": 125,
-   "p50": 222.5,
-   "p95": 549.8999999999995
+   "p50": 212.5,
+   "p95": 359.24
   },
   "ta": {
    "n": 125,
-   "p50": 3417.9,
-   "p95": 4981.48
+   "p50": 3172.4,
+   "p95": 4447.38
   }
  },
  "sarvam_latency_synth": {
@@ -1027,8 +1027,8 @@
   "real": "ok"
  },
  "baseline_notes": {
-  "hi": "hi: on synthetic degradation (FLEURS + simulated, N = 25 clips per cell, not real impaired speech) top-1 WER clean to severe is 7.2 to 76.4 for ours, 25.1 to 224.4 for Whisper large-v3, and 5.5 to 49.5 for Sarvam saaras:v4 (a commercial API, 0 failed calls in these two cells); all are measured on the same synthetic clips, so none of this says how they do on real dysarthric or whispered speech.",
-  "en": "en: on synthetic degradation (FLEURS + simulated, N = 25 clips per cell, not real impaired speech) top-1 WER clean to severe is 6.0 to 188.8 for ours, and 4.8 to 47.7 for Sarvam saaras:v4 (a commercial API, 0 failed calls in these two cells); all are measured on the same synthetic clips, so none of this says how they do on real dysarthric or whispered speech."
+  "hi": "hi: on synthetic degradation (FLEURS + simulated, N = 25 clips per cell, not real impaired speech) top-1 WER clean to severe is 7.2 to 75.2 for ours, 25.1 to 85.9 for Whisper large-v3, and 5.5 to 49.5 for Sarvam saaras:v4 (a commercial API, 0 failed calls in these two cells); all are measured on the same synthetic clips, so none of this says how they do on real dysarthric or whispered speech.",
+  "en": "en: on synthetic degradation (FLEURS + simulated, N = 25 clips per cell, not real impaired speech) top-1 WER clean to severe is 6.0 to 50.4 for ours, and 4.8 to 47.7 for Sarvam saaras:v4 (a commercial API, 0 failed calls in these two cells); all are measured on the same synthetic clips, so none of this says how they do on real dysarthric or whispered speech."
  },
  "real_asr": [
   {
@@ -1653,8 +1653,8 @@
      "oracle_cer": 0.018360375747224593,
      "corrected_wer": 0.06947368421052631,
      "corrected_cer": 0.02946199829205807,
-     "asr_ms_p50": 2492.8,
-     "asr_ms_p95": 5193.619999999995
+     "asr_ms_p50": 2933.0,
+     "asr_ms_p95": 4059.56
     },
     "loops_pre": 0,
     "loops_post": 0,
@@ -1693,8 +1693,8 @@
      "oracle_cer": 0.09180187873612297,
      "corrected_wer": 0.21894736842105264,
      "corrected_cer": 0.11357813834329633,
-     "asr_ms_p50": 2371.6,
-     "asr_ms_p95": 8168.759999999984
+     "asr_ms_p50": 2959.5,
+     "asr_ms_p95": 3955.5999999999995
     },
     "loops_pre": 0,
     "loops_post": 0,
@@ -1733,8 +1733,8 @@
      "oracle_cer": 0.24679760888129804,
      "corrected_wer": 0.3873684210526316,
      "corrected_cer": 0.26216908625106744,
-     "asr_ms_p50": 2520.7,
-     "asr_ms_p95": 3740.9599999999987
+     "asr_ms_p50": 3024.9,
+     "asr_ms_p95": 4091.98
     },
     "loops_pre": 2,
     "loops_post": 2,
@@ -1773,8 +1773,8 @@
      "oracle_cer": 0.06362083689154568,
      "corrected_wer": 0.15157894736842106,
      "corrected_cer": 0.08155422715627669,
-     "asr_ms_p50": 2648.1,
-     "asr_ms_p95": 5158.139999999999
+     "asr_ms_p50": 3068.9,
+     "asr_ms_p95": 4048.6
     },
     "loops_pre": 1,
     "loops_post": 1,
@@ -1785,8 +1785,8 @@
       "loops": 2
      },
      "post": {
-      "top1_wer": 0.4105263157894737,
-      "top1_cer": 0.23697694278394535,
+      "top1_wer": 0.3178947368421053,
+      "top1_cer": 0.12766865926558496,
       "loops": 2
      }
     }
@@ -1795,7 +1795,7 @@
     "lang": "hi",
     "condition": "severe",
     "n": 25,
-    "changed_top1_clips": 0,
+    "changed_top1_clips": 1,
     "pre": {
      "top1_wer": 0.7642105263157895,
      "top1_cer": 0.5303159692570453,
@@ -1807,17 +1807,17 @@
      "asr_ms_p95": 18306.219999999958
     },
     "post": {
-     "top1_wer": 0.7642105263157895,
+     "top1_wer": 0.751578947368421,
      "top1_cer": 0.5303159692570453,
-     "oracle_wer": 0.6736842105263158,
-     "oracle_cer": 0.4743808710503843,
-     "corrected_wer": 0.7094736842105264,
-     "corrected_cer": 0.5012809564474808,
-     "asr_ms_p50": 2592.3,
-     "asr_ms_p95": 18306.219999999958
+     "oracle_wer": 0.6631578947368421,
+     "oracle_cer": 0.4730999146029035,
+     "corrected_wer": 0.7010526315789474,
+     "corrected_cer": 0.5034158838599487,
+     "asr_ms_p50": 2984.0,
+     "asr_ms_p95": 4909.719999999999
     },
     "loops_pre": 10,
-    "loops_post": 10,
+    "loops_post": 9,
     "whisper_large": {
      "pre": {
       "top1_wer": 2.2442105263157894,
@@ -1825,9 +1825,9 @@
       "loops": 13
      },
      "post": {
-      "top1_wer": 2.2442105263157894,
-      "top1_cer": 1.7493595217762596,
-      "loops": 13
+      "top1_wer": 0.8589473684210527,
+      "top1_cer": 0.6349274124679761,
+      "loops": 4
      }
     }
    },
@@ -1853,8 +1853,8 @@
      "oracle_cer": 0.017160161507402422,
      "corrected_wer": 0.08527131782945736,
      "corrected_cer": 0.05686406460296097,
-     "asr_ms_p50": 211.9,
-     "asr_ms_p95": 341.08
+     "asr_ms_p50": 207.6,
+     "asr_ms_p95": 368.6399999999999
     },
     "loops_pre": 0,
     "loops_post": 0
@@ -1879,10 +1879,10 @@
      "top1_cer": 0.09421265141318977,
      "oracle_wer": 0.1434108527131783,
      "oracle_cer": 0.08209959623149395,
-     "corrected_wer": 0.16666666666666666,
-     "corrected_cer": 0.09185733512786003,
-     "asr_ms_p50": 212.1,
-     "asr_ms_p95": 320.9
+     "corrected_wer": 0.1686046511627907,
+     "corrected_cer": 0.09286675639300135,
+     "asr_ms_p50": 212.5,
+     "asr_ms_p95": 315.97999999999996
     },
     "loops_pre": 1,
     "loops_post": 1
@@ -1908,9 +1908,9 @@
      "oracle_wer": 0.18992248062015504,
      "oracle_cer": 0.10531628532974428,
      "corrected_wer": 0.2131782945736434,
-     "corrected_cer": 0.11810228802153432,
-     "asr_ms_p50": 210.5,
-     "asr_ms_p95": 320.11999999999995
+     "corrected_cer": 0.11843876177658143,
+     "asr_ms_p50": 217.8,
+     "asr_ms_p95": 353.61999999999995
     },
     "loops_pre": 2,
     "loops_post": 2
@@ -1935,10 +1935,10 @@
      "top1_cer": 0.034320323014804845,
      "oracle_wer": 0.044573643410852716,
      "oracle_cer": 0.02187079407806191,
-     "corrected_wer": 0.10077519379844961,
-     "corrected_cer": 0.056191117092866755,
-     "asr_ms_p50": 247.9,
-     "asr_ms_p95": 544.2799999999994
+     "corrected_wer": 0.10271317829457365,
+     "corrected_cer": 0.05652759084791386,
+     "asr_ms_p50": 205.5,
+     "asr_ms_p95": 328.23999999999995
     },
     "loops_pre": 0,
     "loops_post": 0
@@ -1947,7 +1947,7 @@
     "lang": "en",
     "condition": "severe",
     "n": 25,
-    "changed_top1_clips": 0,
+    "changed_top1_clips": 3,
     "pre": {
      "top1_wer": 1.8875968992248062,
      "top1_cer": 1.2298115746971736,
@@ -1959,17 +1959,17 @@
      "asr_ms_p95": 8510.039999999992
     },
     "post": {
-     "top1_wer": 1.8875968992248062,
-     "top1_cer": 1.2298115746971736,
-     "oracle_wer": 1.806201550387597,
-     "oracle_cer": 1.1729475100942126,
-     "corrected_wer": 0.8953488372093024,
-     "corrected_cer": 0.506393001345895,
-     "asr_ms_p50": 243.0,
-     "asr_ms_p95": 8510.039999999992
+     "top1_wer": 0.5038759689922481,
+     "top1_cer": 0.31695827725437414,
+     "oracle_wer": 0.4437984496124031,
+     "oracle_cer": 0.27960969044414535,
+     "corrected_wer": 0.4941860465116279,
+     "corrected_cer": 0.3135935397039031,
+     "asr_ms_p50": 237.9,
+     "asr_ms_p95": 406.1199999999999
     },
     "loops_pre": 8,
-    "loops_post": 8
+    "loops_post": 5
    },
    {
     "lang": "ta",
@@ -1991,10 +1991,10 @@
      "top1_cer": 0.05370246831220814,
      "oracle_wer": 0.1729106628242075,
      "oracle_cer": 0.03935957304869913,
-     "corrected_wer": 0.21037463976945245,
-     "corrected_cer": 0.0533689126084056,
-     "asr_ms_p50": 3403.2,
-     "asr_ms_p95": 4744.44
+     "corrected_wer": 0.207492795389049,
+     "corrected_cer": 0.052701801200800535,
+     "asr_ms_p50": 3186.0,
+     "asr_ms_p95": 4344.36
     },
     "loops_pre": 0,
     "loops_post": 0
@@ -2019,10 +2019,10 @@
      "top1_cer": 0.14342895263509006,
      "oracle_wer": 0.37752161383285304,
      "oracle_cer": 0.12208138759172782,
-     "corrected_wer": 0.414985590778098,
-     "corrected_cer": 0.14309539693128753,
-     "asr_ms_p50": 3478.5,
-     "asr_ms_p95": 4971.879999999999
+     "corrected_wer": 0.41786743515850144,
+     "corrected_cer": 0.1437625083388926,
+     "asr_ms_p50": 3176.5,
+     "asr_ms_p95": 4362.82
     },
     "loops_pre": 0,
     "loops_post": 0
@@ -2049,8 +2049,8 @@
      "oracle_cer": 0.256837891927952,
      "corrected_wer": 0.6455331412103746,
      "corrected_cer": 0.27284856571047367,
-     "asr_ms_p50": 3453.6,
-     "asr_ms_p95": 5295.179999999999
+     "asr_ms_p50": 3293.9,
+     "asr_ms_p95": 4516.88
     },
     "loops_pre": 1,
     "loops_post": 1
@@ -2077,8 +2077,8 @@
      "oracle_cer": 0.0847231487658439,
      "corrected_wer": 0.3515850144092219,
      "corrected_cer": 0.1027351567711808,
-     "asr_ms_p50": 3215.6,
-     "asr_ms_p95": 4752.739999999999
+     "asr_ms_p50": 3069.2,
+     "asr_ms_p95": 4324.28
     },
     "loops_pre": 1,
     "loops_post": 1
@@ -2104,9 +2104,9 @@
      "oracle_wer": 0.9020172910662824,
      "oracle_cer": 0.5310206804536357,
      "corrected_wer": 0.9048991354466859,
-     "corrected_cer": 0.5446964643095397,
-     "asr_ms_p50": 3430.5,
-     "asr_ms_p95": 4877.82
+     "corrected_cer": 0.5443629086057371,
+     "asr_ms_p50": 3161.4,
+     "asr_ms_p95": 4465.22
     },
     "loops_pre": 0,
     "loops_post": 0
@@ -2190,6 +2190,181 @@
    }
   ]
  },
+ "guard_remaining_loops": {
+  "real": {
+   "guarded": {
+    "n": 60,
+    "repeat_top1": 1,
+    "overlong_top1": 1,
+    "repeat_examples": [
+     {
+      "path": "data/clips/hi/slurred/008.wav",
+      "condition": "slurred",
+      "top1": "हूँहूँहूँहूँहूँ गहूँ"
+     }
+    ]
+   },
+   "pre_guard": {
+    "n": 60,
+    "repeat_top1": 4,
+    "overlong_top1": 4,
+    "repeat_examples": [
+     {
+      "path": "data/clips/en/slurred/003.wav",
+      "condition": "slurred",
+      "top1": "Hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, hey, "
+     },
+     {
+      "path": "data/clips/en/slurred/009.wav",
+      "condition": "slurred",
+      "top1": "hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm hmm "
+     },
+     {
+      "path": "data/clips/en/slurred/010.wav",
+      "condition": "slurred",
+      "top1": "Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. Hmm. "
+     },
+     {
+      "path": "data/clips/hi/slurred/008.wav",
+      "condition": "slurred",
+      "top1": "हूँहूँहूँहूँहूँ गहूँ"
+     }
+    ]
+   },
+   "whisper_large_guarded": {
+    "n": 30,
+    "repeat_top1": 0,
+    "overlong_top1": 0
+   },
+   "whisper_large_pre_guard": {
+    "n": 30,
+    "repeat_top1": 7,
+    "overlong_top1": 7
+   }
+  },
+  "synth": {
+   "guarded": {
+    "n": 375,
+    "repeat_top1": 1,
+    "overlong_top1": 22,
+    "repeat_examples": [
+     {
+      "path": "data/synth/severe/hi_05_fleurs1955.wav",
+      "condition": "severe",
+      "top1": "बाइट बीमारी के लिए दस जगह दस दस दस दर्ज की है जिसमें दिमाग में पहले दो और बहुत एक दिन शामिल हैं"
+     }
+    ]
+   },
+   "pre_guard": {
+    "n": 375,
+    "repeat_top1": 5,
+    "overlong_top1": 26,
+    "repeat_examples": [
+     {
+      "path": "data/synth/severe/en_04_fleurs1972.wav",
+      "condition": "severe",
+      "top1": "Maybe you don't think about that. I'm sorry. I'm scared. I'm scared. I'm scared. I'm scared. I'm sca"
+     },
+     {
+      "path": "data/synth/severe/en_16_fleurs2005.wav",
+      "condition": "severe",
+      "top1": "Oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, "
+     },
+     {
+      "path": "data/synth/severe/en_24_fleurs1858.wav",
+      "condition": "severe",
+      "top1": "Tell me how that's a game. Thank you, Alex. I'm going to see you. I'm going to see you. I'm going to"
+     },
+     {
+      "path": "data/synth/severe/hi_05_fleurs1955.wav",
+      "condition": "severe",
+      "top1": "बाइट बीमारी के लिए दस जगह दस दस दस दर्ज की है जिसमें दिमाग में पहले दो और बहुत एक दिन शामिल हैं"
+     },
+     {
+      "path": "data/synth/severe/hi_06_fleurs1797.wav",
+      "condition": "severe",
+      "top1": "आर्थन समाज से जुड़ना होता है और टारेटर से जुड़ना होता है और टारेटर से जुड़ना होता है और टारेटर से जु"
+     }
+    ]
+   },
+   "whisper_large_guarded": {
+    "n": 125,
+    "repeat_top1": 0,
+    "overlong_top1": 8
+   },
+   "whisper_large_pre_guard": {
+    "n": 125,
+    "repeat_top1": 10,
+    "overlong_top1": 17
+   }
+  },
+  "torgo": {
+   "guarded": {
+    "F03/base": {
+     "n": 194,
+     "repeat": 0,
+     "overlong": 10,
+     "max_words": 12
+    },
+    "F03/F03": {
+     "n": 194,
+     "repeat": 0,
+     "overlong": 3,
+     "max_words": 12
+    },
+    "F03/F03_5min": {
+     "n": 194,
+     "repeat": 1,
+     "overlong": 4,
+     "max_words": 12
+    },
+    "M01/base": {
+     "n": 154,
+     "repeat": 4,
+     "overlong": 17,
+     "max_words": 10
+    },
+    "M01/M01": {
+     "n": 154,
+     "repeat": 0,
+     "overlong": 0,
+     "max_words": 10
+    }
+   },
+   "pre_guard": {
+    "F03/base": {
+     "n": 194,
+     "repeat": 12,
+     "overlong": 22,
+     "max_words": 444
+    },
+    "F03/F03": {
+     "n": 194,
+     "repeat": 0,
+     "overlong": 3,
+     "max_words": 12
+    },
+    "F03/F03_5min": {
+     "n": 194,
+     "repeat": 2,
+     "overlong": 4,
+     "max_words": 12
+    },
+    "M01/base": {
+     "n": 154,
+     "repeat": 24,
+     "overlong": 35,
+     "max_words": 444
+    },
+    "M01/M01": {
+     "n": 154,
+     "repeat": 0,
+     "overlong": 0,
+     "max_words": 10
+    }
+   }
+  }
+ },
  "voice": {
   "own_mean": 0.4198,
   "impostor_mean": 0.0607,
@@ -2204,15 +2379,15 @@
  "latency": [
   {
    "stage": "asr",
-   "p50_ms": 158.4,
-   "p95_ms": 4351.1,
-   "n": 2931
+   "p50_ms": 189.8,
+   "p95_ms": 4664.35,
+   "n": 3431
   },
   {
    "stage": "correct",
-   "p50_ms": 1216.75,
-   "p95_ms": 3608.605,
-   "n": 1302
+   "p50_ms": 1324.5,
+   "p95_ms": 3368.18,
+   "n": 1677
   },
   {
    "stage": "tts",
