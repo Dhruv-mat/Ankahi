@@ -26,14 +26,14 @@ Latency on your clips (median / p95, GPU shared with an overnight job, so a slig
 | Speaker | Severity | Train audio | N test | Base (guarded) WER | LoRA WER | Exact match base → LoRA |
 |---|---|---|---|---|---|---|
 | F03 | moderate | 35 min | 194 | 29.3 % | **22.2 %** | 45.9 → 58.8 % |
-| M01 | severe | 34 min | 154 | 98.5 % | **46.0 %** | 13.6 → 37.0 % |
+| M01 | severe | 34 min | 154 | 98.9 % | **46.0 %** | 13.6 → 37.0 % |
 | F03 (5 min only) | moderate | 5 min | 194 | 29.3 % | **25.3 %** | 45.9 → 50.5 % |
 
-Correction to the earlier draft: the "base + loop cap 61.5 % / 201.5 %" baseline was a post-hoc estimate. With the real guarded decoder, the base is much stronger for F03, so the honest LoRA gain is **−7 points for the moderate speaker and −52 points for the severe one**.
+Correction to the earlier draft: the "base + loop cap 61.5 % / 201.5 %" baseline was a post-hoc estimate. With the real guarded decoder, the base is much stronger for F03, so the honest LoRA gain is **−7 points for the moderate speaker and −53 points for the severe one**.
 
 ## Key findings in plain English
-1. **Personalisation helps most where it's needed most.** For the severely dysarthric speaker (M01), a small LoRA adapter trained on ~34 minutes of his speech more than halves word errors on sentences it never heard (98.5 → 46.0 %) and nearly triples exact matches. For the moderate speaker (F03) the gain is smaller (29.3 → 22.2 %), and 5 minutes of audio already gets most of it.
-2. **Off-the-shelf Whisper breaks on impaired speech by looping.** It repeats words endlessly ("hey hey hey…"). The new guard removes almost all loops (real clips 4 → 1, TORGO word loops → 0) without cutting normal speech. The review caught that a collapsed stub (e.g. "Hey") was passed through confidently. **Fixed overnight (5f72e49):** collapsed stubs are now always flagged "please confirm", never spoken unprompted. Checked on your 3 looping clips; evaluator re-check in progress.
+1. **Personalisation helps most where it's needed most.** For the severely dysarthric speaker (M01), a small LoRA adapter trained on ~34 minutes of his speech more than halves word errors on sentences it never heard (98.9 → 46.0 %) and nearly triples exact matches. For the moderate speaker (F03) the gain is smaller (29.3 → 22.2 %), and 5 minutes of audio already gets most of it.
+2. **Off-the-shelf Whisper breaks on impaired speech by looping.** It repeats words endlessly ("hey hey hey…"). The new guard removes almost all loops (real clips 4 → 1, TORGO word loops → 0) without cutting normal speech. The review caught that a collapsed stub (e.g. "Hey") was passed through confidently. **Fixed overnight (5f72e49), evaluator-verified:** collapsed stubs are now always flagged "please confirm" (your 3 looping clips: flagged; normal speech: no extra confirms; all WER/CER unchanged). Still open: letter-level loops ("Sssss…") aren't collapsed yet.
 3. **On your acted clips, normal speech is near-perfect and impairment is hard.** Hindi slurred stays ~77 % WER. The right answer is often among our 5 alternatives ("best of 5" beats top-1 almost everywhere), but **the LLM corrector rarely picks it**. Treat 1–2 clip differences as noise: the corrector isn't fully reproducible.
 4. **Sarvam's commercial ASR beats our open models on impaired Hindi** (and English whisper). Ankahi's case is personalisation, your own voice and privacy (fully local), not generic accuracy. IndicWhisper clearly beats plain Whisper large-v3 on Hindi.
 5. **Latency:** English fits the 3 s budget; Hindi is ~3.1–3.6 s. Skipping the LLM when the 5 alternatives agree would bring it under.
@@ -53,4 +53,5 @@ Correction to the earlier draft: the "base + loop cap 61.5 % / 201.5 %" baseline
 ## Change log
 - 29 Nov ~03:00: first draft (pre-guard numbers). Repo pushed to private GitHub after a secret/recordings gate.
 - 29 Nov ~04:20: updated to guarded, re-reviewed numbers (cb9ce5f). TORGO baseline corrected from the post-hoc estimate to the real guarded decoder.
-- 29 Nov ~04:40: safety fix for collapsed stubs (5f72e49). Evaluator re-checking real clips + TORGO; any number change will be noted here.
+- 29 Nov ~04:40: safety fix for collapsed stubs (5f72e49).
+- 29 Nov ~04:55: evaluator verified the fix: real-clip numbers identical; M01 base 98.5 → 98.9 % (one letter-level loop now wins top-1); all LoRA numbers unchanged.
