@@ -13,7 +13,7 @@ on Cloudflare (needed for `cloudflared tunnel route dns`), add the Vercel CNAME 
 
 ## Before the repo goes public or the demo is recorded
 
-1. **Rotate the API token**: put a new value in `.env` (`py -c "import secrets; print(secrets.token_urlsafe(24))"` → `ANKAHI_API_TOKEN=`), then restart the backend (`scripts\serve_remote.ps1 -Stop`, then start it again). The old token stops working immediately.
+1. **Change the PIN / API token** (currently a short PIN, protected by a 10-tries lockout): put a new value in `.env` (`py -c "import secrets; print(secrets.token_urlsafe(24))"` → `ANKAHI_API_TOKEN=`), then restart the backend (`scripts\serve_remote.ps1 -Stop`, then start it again). The old token stops working immediately.
 2. **Restart the tunnel** so any URL seen so far is dead (a quick tunnel gets a new random URL on every start).
 3. **Scan**: `py -3.11 -m uv run python scripts/check_public.py --history` must print `clean` (it checks tracked files + all history for .env secret values, tunnel URLs and key-like strings).
 4. **UI**: the page never renders the token (password field) or backend URLs. Don't show the browser address bar or `.env` on screen while recording.
