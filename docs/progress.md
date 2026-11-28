@@ -79,3 +79,8 @@
 - Done since last check: nothing new (previous entry was a minute ago).
 - In progress: synthetic generation: English 510 clean files, Tamil 182, Hindi not started; 573 damaged variants. Repetition guard still in development. No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
 - Blockers: none new.
+
+**29 Nov, 03:42 IST**
+- Done since last check: ASR repetition/length guard committed and pushed (ea50ccf; dev loops 2.4% → 0.4%, TORGO 4.7% → 0%, no truncation); deterministic personal-vocabulary snapping fixed a regressed live test; 123/123 tests pass.
+- In progress: evaluator re-running everything with the guard (pre-guard caches archived in logs/pre_guard/; real clips first, then TORGO, then synthetic). Synthetic generation: English and Tamil clean clips mostly done, Hindi not started, 1,512 damaged variants so far. No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
+- Blockers: none new.
