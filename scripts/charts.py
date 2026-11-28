@@ -28,9 +28,15 @@ BASELINES = {"ours (top-1)": ("#2a78d6", "top1"), "Whisper large-v3": ("#eda100"
              "Sarvam saaras:v4": ("#e87ba4", "sarvam")}
 SURFACE, INK, INK2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
 LANG_NAME = {"en": "English", "hi": "Hindi", "ta": "Tamil"}
-COND_ORDER = ["clean", "noisy_lowpass", "slow_slurred", "whisper", "severe"]
+# Synthetic conditions, then the real recordings' speaking styles (normal / whisper / slurred).
+COND_ORDER = ["clean", "noisy_lowpass", "slow_slurred", "whisper", "severe", "normal", "slurred"]
 COND_LABEL = {"clean": "clean", "noisy_lowpass": "noisy +\nlow-pass", "slow_slurred": "slow +\nslurred",
-              "whisper": "whisper", "severe": "severe"}
+              "whisper": "whisper", "severe": "severe", "normal": "out loud", "slurred": "slurred"}
+
+
+def _label(res, key):
+    meta = res.get("meta") or {}
+    return (meta.get("real") or {}).get("label", "") if key == "real_asr" else meta.get("label", "")
 
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
@@ -65,8 +71,8 @@ def _legend(fig, names):
     fig.legend(handles, names, loc="upper right", ncol=len(names), frameon=False, fontsize=9)
 
 
-def chart_asr(res, metric):
-    rows = res.get("asr") or []
+def chart_asr(res, metric, key="asr"):
+    rows = res.get(key) or []
     langs = [lg for lg in ("en", "hi", "ta") if any(r["lang"] == lg for r in rows)]
     if not langs:
         return None
@@ -84,7 +90,7 @@ def chart_asr(res, metric):
         ax.tick_params(axis="x", labelsize=8)
     axes[0][0].set_ylabel(f"{metric.upper()} (%), lower is better")
     _legend(fig, names)
-    label = (res.get("meta") or {}).get("label", "")
+    label = _label(res, key)
     title = "top-1 vs best-of-5" + (" vs LLM-corrected" if has_corr else " (LLM-corrected pending)")
     fig.suptitle(f"ASR {metric.upper()}: {title}", x=0.01, ha="left", fontsize=12)
     fig.text(0.01, 0.005, label, fontsize=7.5, color=MUTED)
@@ -123,8 +129,8 @@ def chart_torgo(res):
     return fig
 
 
-def chart_baselines(res, metric="wer"):
-    rows = [r for r in (res.get("asr") or []) if r["lang"] in ("hi", "en")]
+def chart_baselines(res, metric="wer", key="asr"):
+    rows = [r for r in (res.get(key) or []) if r["lang"] in ("hi", "en")]
     if not any(r.get(f"sarvam_{metric}") is not None for r in rows):
         return None
     langs = [lg for lg in ("hi", "en") if any(r["lang"] == lg for r in rows)]
@@ -150,7 +156,7 @@ def chart_baselines(res, metric="wer"):
     handles = [plt.Rectangle((0, 0), 1, 1, color=BASELINES[n][0]) for n in used]
     fig.legend(handles, used, loc="upper left", bbox_to_anchor=(0.005, 0.93), ncol=len(used), frameon=False, fontsize=9)
     fig.suptitle(f"ASR {metric.upper()} vs baselines (top-1)", x=0.01, ha="left", fontsize=12)
-    fig.text(0.01, 0.01, (res.get("meta") or {}).get("label", ""), fontsize=7.5, color=MUTED)
+    fig.text(0.01, 0.01, _label(res, key), fontsize=7.5, color=MUTED)
     fig.tight_layout(rect=(0, 0.04, 1, 0.84))
     return fig
 
@@ -198,6 +204,10 @@ def main():
     charts = {"asr_wer": lambda: chart_asr(res, "wer"), "asr_cer": lambda: chart_asr(res, "cer"),
               "asr_baselines_wer": lambda: chart_baselines(res, "wer"),
               "asr_baselines_cer": lambda: chart_baselines(res, "cer"),
+              "real_asr_wer": lambda: chart_asr(res, "wer", "real_asr"),
+              "real_asr_cer": lambda: chart_asr(res, "cer", "real_asr"),
+              "real_baselines_wer": lambda: chart_baselines(res, "wer", "real_asr"),
+              "real_baselines_cer": lambda: chart_baselines(res, "cer", "real_asr"),
               "torgo_lora": lambda: chart_torgo(res), "voice_similarity": lambda: chart_voice(res),
               "latency": lambda: chart_latency(res)}
     for name, make in charts.items():

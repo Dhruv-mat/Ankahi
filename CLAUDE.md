@@ -28,6 +28,7 @@ Stop after each milestone, show results, ask questions.
 4. **Secrets** only in `.env` (gitignored); `.env.example` is committed. `data/`, `logs/*.log`, model weights and adapters are gitignored.
 5. **UI is deliberately basic** until the user supplies Pinterest references for a design phase. No styling work.
 6. **Honest numbers.** Simulated clips are labelled as simulated. Sample sizes are always reported.
+7. **Headline metrics ONLY on real speech** (TORGO + the user's recordings). Synthetic data (`data/synthetic/`, Sarvam Bulbul TTS + simulated damage) is for stress tests, LoRA stage-1 pre-training and Tamil coverage only, and is labelled "synthetic" in every results table. Synthetic-vs-real LoRA is reported as an ablation evaluated on real test data.
 
 ## Pipeline and stack
 1. **Capture:** close mic at 16 kHz mono, webcam at 30 fps.
@@ -45,6 +46,7 @@ Stop after each milestone, show results, ask questions.
 **VRAM plan (decided):** per-language lazy loading. Gemma-3-12B stays resident; only the session language's ASR + TTS are on the GPU (~13-14 GB peak). Switching language reloads them (~5-10 s).
 
 ## User decisions log
+- 29 Nov: Synthetic damaged-speech dataset approved: ~1,500 sentences hi/en/ta, several Bulbul voices, whisper/slurred/noisy-ward at varied severity, in data/synthetic/. Uses: M2 stress test, stage-1 LoRA (synthetic) → stage-2 (real), Tamil coverage. Rule 7 added.
 - 29 Nov: Access code replaced by a short PIN (in .env only, never committed) + brute-force lockout, at the user's request.
 - 29 Nov: Keys (SARVAM_API_KEY, HF_TOKEN) to be added by the user; then test IndicF5 in its own venv. **Tamil eval recordings skipped**: record hi + en only; Tamil = stretch (cloning/TTS demo only, if IndicF5 works). MCP (Vercel, Cloudflare) set up on the morning of 29 Nov with the user's logins, not before. No Supabase. Before going public / recording the demo: rotate ANKAHI_API_TOKEN; no token or tunnel URL committed or shown in the UI (scripts/check_public.py).
 - 28 Nov: MIT licence. Recording mode via /record page + Cloudflare quick tunnel (user records remotely from a MacBook). IndicF5 test approved once HF_TOKEN works.
