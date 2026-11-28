@@ -5,7 +5,7 @@
     # base vs adapter on each speaker's test split -> logs/torgo_lora.json
     py -3.11 -m uv run python scripts/asr_torgo_eval.py lora --speakers F03 M01 F03_5min
 
-Decoding = the production path: ankahi.asr n-best decode (beam search, num_beams=8,
+Decoding = the production path: ankahi.asr n-best decode (beam search, num_beams=max(8, 2*n_best)=10,
 n_best=5), top-1 = best mean log-prob hypothesis. Metrics: ankahi.asr.metrics.normalize
 ("en"); corpus WER/CER = total edits / total reference words (chars), plus mean
 per-utterance WER.
@@ -66,7 +66,7 @@ def decode_split(df, adapter_dir: Path | None, adapter_name: str | None, audio=N
 
 
 def run_baseline(speakers: list[str]) -> None:
-    res = {"model": models.REGISTRY[BASE].model_id, "decode": "beam8 n_best5 top1 (mean logprob)", "speakers": {}}
+    res = {"model": models.REGISTRY[BASE].model_id, "decode": "beam10 n_best5 top1 (mean logprob)", "speakers": {}}
     allr, allh = [], []
     for spk in speakers:
         df = read_split(spk, "test")
@@ -88,7 +88,7 @@ def run_baseline(speakers: list[str]) -> None:
 def run_lora(names: list[str]) -> None:
     out_path = LOGS / "torgo_lora.json"
     res = json.loads(out_path.read_text()) if out_path.exists() else {}
-    res.update({"model": models.REGISTRY[BASE].model_id, "decode": "beam8 n_best5 top1 (mean logprob)"})
+    res.update({"model": models.REGISTRY[BASE].model_id, "decode": "beam10 n_best5 top1 (mean logprob)"})
     res.setdefault("speakers", {})
     for name in names:
         adir = adapters.ADAPTER_DIR / name

@@ -9,3 +9,13 @@
 - Done since last check: M2-M4 committed; evaluator reviews M1-M4 signed off with caveats; API token auth + Sarvam 502 fix; TORGO baseline finished (logs/torgo_baseline.json); synthetic n-best 375/375.
 - In progress: LLM-corrected column resuming from 180/375; M5 LoRA agent resumed (training not started yet; waiting for VRAM).
 - Blockers: the previous session ended mid-run and stopped all agents (no data lost; caches resume). User items in docs/blocked.md.
+
+**28 Nov, 21:41 IST**
+- Done since last check: LLM-corrected column finished on all 375 synthetic clips and committed (1d70575); charts regenerated. LoRA speaker F03 DONE: early stop at step 150, best val loss 0.695, validation WER base 186% vs LoRA 14.6% -> adapter kept (test-split numbers pending).
+- In progress: LoRA speaker M01, step 40/402, train loss 1.36 (falling from 3.88), healthy (not stalled, 3.4 GB VRAM); then the M5 test-split eval + evaluator review, then docs/status.md.
+- Blockers: none for autonomous work; user items unchanged in docs/blocked.md.
+
+**28 Nov, 22:00 IST**
+- Done since last check: LoRA training finished for F03, M01 and F03_5min (all DONE, no crashes, 3–8 min each, peak 3.4 GB); every adapter beat base on validation, so all are kept. M5 code committed (5ebc98c). M5 numbers are deliberately NOT published yet.
+- In progress: evaluator's M5 audit, comparing test prompts with training prompts, WER for seen vs never-seen prompts, insertion/hallucination breakdown, then the M5 review. logs/torgo_audit.json is being written (updated 21:59). No training running.
+- Blockers: none for autonomous work; user items unchanged in docs/blocked.md.

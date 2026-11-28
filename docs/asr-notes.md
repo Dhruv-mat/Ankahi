@@ -11,7 +11,7 @@ from `logs/m1_nbest.jsonl`, not here.
   `model="large-v3"` selects `openai/whisper-large-v3` (benchmark option). Hub weights cache in `models/hf/`.
 - n-best: generic `GenerationMixin.generate` with explicit prompt
   `<|startoftranscript|><|lang|><|transcribe|><|notimestamps|>`, beam search
-  `num_beams = max(8, n_best + 3)`, all beams returned, `length_penalty=1.0`, `forced_decoder_ids=None`.
+  `num_beams = max(8, 2 * n_best)` (10 for n_best=5), all beams returned, deduped on normalised text, `length_penalty=1.0`, `forced_decoder_ids=None`.
   (Whisper's own `generate(num_return_sequences>1)` returns identical copies.)
 - Score: mean log-prob of generated tokens (EOS included, prompt excluded) from
   `compute_transition_scores`. Texts deduped after whitespace normalisation, sorted by score,
@@ -40,7 +40,7 @@ from `logs/m1_nbest.jsonl`, not here.
 Peak VRAM = `torch.cuda.max_memory_allocated()` from model load through the last clip
 (reset per model). Load time includes reading weights from disk (first load after a reboot is slower).
 Note for this run: the large-v3 load time (139 s) includes its first download from the Hub (~3.1 GB).
-A cached load takes a few seconds. IndicWhisper latency (~2.8-3.5 s for 11-13 s clips, 8 beams over a 24-layer
+A cached load takes a few seconds. IndicWhisper latency (~2.8-3.5 s for 11-13 s clips, measured with 8 beams before the switch to 10, over a 24-layer
 decoder) is the main ASR latency cost. Options are fewer beams or a turbo-based LoRA for hi/ta.
 The Hindi Vistaar zip also contains `whisper-large-hi-noldcil` (3 GB). It was not extracted; only the
 medium "alldata" checkpoint is kept.
@@ -73,7 +73,7 @@ the status stream in `logs/lora_progress.log`. Val loss: F03 2.73 -> 0.69 (best 
 M01 4.01 -> 1.00 (epoch 2, stop at step 201), F03_5min -> 0.755 (epoch 3, stop at step 80). Val loss rises quickly after
 the best step (overfitting to train prompts), so early stopping matters. A lower lr is an option if there is more time.
 
-Decoding for every number below: the production n-best decoder (beam 8, n_best 5, top-1 = best mean log-prob),
+Decoding for every number below: the production n-best decoder (beam 10, n_best 5, top-1 = best mean log-prob),
 `normalize(...,"en")`. Corpus WER/CER = total edits / total reference words (chars).
 
 | adapter | train min | wall | base test WER / CER | LoRA test WER / CER | mean utt WER capped at 1 (base -> LoRA) | exact match (base -> LoRA) | hallucinated loops* (base -> LoRA) | val WER base -> LoRA | use_adapter |
