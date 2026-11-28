@@ -62,7 +62,8 @@ class VADSegments(BaseModel):
 
 class Hypothesis(BaseModel):
     text: str
-    score: float                    # mean token log-prob (higher = better)
+    score: float                    # mean token log-prob (higher = better); minus nbest.LOOP_PENALTY (3.0)
+                                    # when a repetition loop was collapsed (orchestrator-approved 29 Nov)
     rank: int                       # 0 = model's top-1
 
 class ASRResult(BaseModel):

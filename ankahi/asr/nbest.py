@@ -34,11 +34,15 @@ MAX_SECONDS = 30.0
 
 # ------------------------------------------------------------------ repetition / length guard
 # Whisper beam search loops ("Hey, hey, hey ...", one TORGO word repeated 444 times) on hard
-# audio. Three independent layers, all ON by default (docs/asr-notes.md "Repetition / length
-# guard" has the calibration and the dev evaluation behind the numbers):
-#   1. duration-aware cap on generated tokens
+# audio. Three independent layers (docs/asr-notes.md "Repetition / length guard" has the
+# calibration and the dev evaluation behind the numbers):
+#   1. duration-aware cap on generated tokens                                   (ON)
 #   2. repetition control inside beam search (no_repeat_ngram_size / repetition_penalty)
+#                                                                                (OFF: hurt Hindi and legitimate repeats)
 #   3. post-hoc collapse of any 1..8-word phrase repeated more than GuardConfig.collapse_k (3) times in a row
+#                                                                                (ON)
+# A collapsed hypothesis is a stub of a loop, not a trustworthy transcript: its score is lowered by
+# LOOP_PENALTY so it ranks last and the corrector's low-ASR-score rule asks the user to confirm.
 # Env overrides (for experiments) are read once at import; tests/experiments may also replace
 # `nbest.GUARD` with `dataclasses.replace(nbest.GUARD, ...)`.
 
@@ -88,6 +92,7 @@ def _wkey(w: str) -> str:
     return "".join(c for c in w.lower() if unicodedata.category(c)[0] not in "PSZC")
 
 
+LOOP_PENALTY = 3.0  # subtracted from the mean log-prob of a hypothesis whose loop was collapsed
 COLLAPSE_MAX_N = 8  # longest repeated phrase (words) the collapser looks for
 
 
@@ -194,6 +199,7 @@ def decode_nbest(
         text = collapse_loops(raw, g.collapse_k)
         if text != _ws(raw) and g.collapse_k > 0:
             log.info("collapsed repetition loop (%d -> %d words): %r", len(raw.split()), len(text.split()), _ws(raw)[:120])
+            score -= LOOP_PENALTY
         t, key = _ws(text), normalize(text, lang)
         if key not in best or score > best[key][1]:
             best[key] = (t, score)

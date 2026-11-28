@@ -342,3 +342,26 @@ def test_apply_vocab(sentence, vocab, expected, changed):
     from ankahi.correct import apply_vocab
 
     assert apply_vocab(sentence, vocab) == (expected, changed)
+
+
+# --- low ASR score -> always confirm (guard-collapsed loop stubs land here) ---
+
+def test_low_asr_score_forces_confirm_even_if_llm_is_confident(fake):
+    # Like the real collapsed stubs: every beam looped, collapsed to "hmm", penalised below log(0.1).
+    asr = mk("en", [("hmm", -3.17), ("hmm hmm", -3.4), ("um", -3.5)])
+    fake({"sentence": "hmm", "confidence": 0.97, "mode": "select", "source_rank": 0})
+    c = correct(asr, [], [])
+    assert c.mode == "select" and c.needs_confirm, c
+
+
+def test_normal_asr_score_not_forced_to_confirm(fake):
+    asr = mk("en", [("I need some water", -0.3), ("I need sum water", -0.9), ("I need some waiter", -1.1)])
+    fake({"sentence": "I need some water", "confidence": 0.95, "mode": "select", "source_rank": 0})
+    assert not correct(asr, [], []).needs_confirm
+
+
+def test_collapsed_loop_score_is_penalised():
+    from ankahi.asr import nbest
+
+    assert nbest.LOOP_PENALTY > 0
+    assert -0.2 - nbest.LOOP_PENALTY < corr.LOW_ASR_SCORE  # a confident loop still ends up below the confirm line

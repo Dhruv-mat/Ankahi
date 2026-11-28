@@ -68,6 +68,9 @@ def _fallback(asr: ASRResult, weights: list[float], reason: str) -> dict:
     )
 
 
+# A hypothesis this improbable per the ASR (mean token log-prob; collapsed repetition loops are
+# pushed below it by ankahi.asr.nbest.LOOP_PENALTY) is never spoken without the user confirming.
+LOW_ASR_SCORE = -2.3  # = log(0.1)
 VOCAB_MIN_RATIO = 0.75  # how close a word must be to a personal-vocabulary entry to take its spelling
 
 
@@ -143,7 +146,9 @@ def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str)
     is_mock = isinstance(be, MockBackend)
     if is_mock:
         conf = min(conf, MOCK_MAX_CONF)
-    needs_confirm = is_mock or conf < CONFIRM_THRESHOLD or agree < AGREEMENT_MIN or supp < SUPPORT_MIN
+    chosen_score = match.score if match is not None else max(h.score for h in hyps)
+    low_asr = chosen_score < LOW_ASR_SCORE
+    needs_confirm = is_mock or conf < CONFIRM_THRESHOLD or agree < AGREEMENT_MIN or supp < SUPPORT_MIN or low_asr
     log.debug(
         "correct: mode=%s llm=%.2f agree=%.2f support=%.2f conf=%.2f", mode, reply.confidence, agree, supp, conf
     )
