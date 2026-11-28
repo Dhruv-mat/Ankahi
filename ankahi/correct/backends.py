@@ -147,7 +147,7 @@ class SarvamBackend:
             "messages": messages,
             "temperature": 0,
             "max_tokens": MAX_TOKENS,
-            "reasoning_effort": "none",
+            "reasoning_effort": "low",  # API accepts only low|medium|high (verified live 29 Nov)
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {"name": "correction", "schema": SCHEMA, "strict": True},

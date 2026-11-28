@@ -1,37 +1,37 @@
-id,lang,text
-01,en,"I need some water, please."
-02,en,Could you call the nurse?
-03,en,I have pain in my chest.
-04,en,I need to go to the bathroom.
-05,en,It's time for my medicine.
-06,en,"I'm feeling cold, can I have a blanket?"
-07,en,Please call my son.
-08,en,"I'm okay, don't worry about me."
-09,en,Tell the doctor I'm having trouble breathing.
-10,en,"The food was really good today, thank you."
-11,en,Please call {PERSON}.
-12,en,I need my {MEDICINE}.
-01,hi,मुझे पानी चाहिए।
-02,hi,कृपया नर्स को बुलाइए।
-03,hi,मेरे सीने में दर्द हो रहा है।
-04,hi,मुझे बाथरूम जाना है।
-05,hi,मेरी दवाई का समय हो गया है।
-06,hi,"मुझे बहुत ठंड लग रही है, कंबल दे दो।"
-07,hi,मेरे बेटे को फ़ोन कर दीजिए।
-08,hi,"मैं ठीक हूँ, चिंता मत करो।"
-09,hi,डॉक्टर से कहिए कि मुझे साँस लेने में तकलीफ़ है।
-10,hi,"आज खाना बहुत अच्छा था, धन्यवाद।"
-11,hi,{PERSON} को बुलाइए।
-12,hi,मुझे मेरी {MEDICINE} चाहिए।
-01,ta,எனக்கு தண்ணீர் வேண்டும்.
-02,ta,தயவுசெய்து நர்ஸை கூப்பிடுங்கள்.
-03,ta,எனக்கு நெஞ்சு வலிக்கிறது.
-04,ta,நான் கழிவறைக்குப் போக வேண்டும்.
-05,ta,என் மாத்திரை சாப்பிடும் நேரம் ஆகிவிட்டது.
-06,ta,"எனக்கு குளிர்கிறது, போர்வை கொடுங்கள்."
-07,ta,என் மகனுக்கு போன் செய்யுங்கள்.
-08,ta,"நான் நன்றாக இருக்கிறேன், கவலைப்படாதீர்கள்."
-09,ta,எனக்கு மூச்சு விட கஷ்டமாக இருக்கிறது என்று டாக்டரிடம் சொல்லுங்கள்.
-10,ta,"இன்று சாப்பாடு மிகவும் நன்றாக இருந்தது, நன்றி."
-11,ta,{PERSON}-ஐ கூப்பிடுங்கள்.
-12,ta,எனக்கு என் {MEDICINE} வேண்டும்.
+id,lang,text,roman,meaning,in_session
+01,en,"I need some water, please.","I need some water, please.",,yes
+02,en,Could you call the nurse?,Could you call the nurse?,,yes
+03,en,I have pain in my chest.,I have pain in my chest.,,yes
+04,en,I need to go to the bathroom.,I need to go to the bathroom.,,yes
+05,en,It's time for my medicine.,It's time for my medicine.,,yes
+06,en,"I'm feeling cold, can I have a blanket?","I'm feeling cold, can I have a blanket?",,yes
+07,en,Please call my son.,Please call my son.,,yes
+08,en,"I'm okay, don't worry about me.","I'm okay, don't worry about me.",,yes
+09,en,Tell the doctor I'm having trouble breathing.,Tell the doctor I'm having trouble breathing.,,yes
+10,en,"The food was really good today, thank you.","The food was really good today, thank you.",,yes
+11,en,Please call {PERSON}.,Please call {PERSON}.,,no
+12,en,I need my {MEDICINE}.,I need my {MEDICINE}.,,no
+01,hi,मुझे पानी चाहिए।,Mujhe paani chahiye.,I need water.,yes
+02,hi,कृपया नर्स को बुलाइए।,Kripya nurse ko bulaiye.,Please call the nurse.,yes
+03,hi,मेरे सीने में दर्द हो रहा है।,Mere seene mein dard ho raha hai.,I have pain in my chest.,yes
+04,hi,मुझे बाथरूम जाना है।,Mujhe bathroom jaana hai.,I need to go to the bathroom.,yes
+05,hi,मेरी दवाई का समय हो गया है।,Meri dawai ka samay ho gaya hai.,It's time for my medicine.,yes
+06,hi,"मुझे बहुत ठंड लग रही है, कंबल दे दो।","Mujhe bahut thand lag rahi hai, kambal de do.","I'm very cold, please give me a blanket.",yes
+07,hi,मेरे बेटे को फ़ोन कर दीजिए।,Mere bete ko phone kar dijiye.,Please call my son.,yes
+08,hi,"मैं ठीक हूँ, चिंता मत करो।","Main theek hoon, chinta mat karo.","I'm okay, don't worry.",yes
+09,hi,डॉक्टर से कहिए कि मुझे साँस लेने में तकलीफ़ है।,Doctor se kahiye ki mujhe saans lene mein takleef hai.,Tell the doctor I'm having trouble breathing.,yes
+10,hi,"आज खाना बहुत अच्छा था, धन्यवाद।","Aaj khaana bahut accha tha, dhanyavaad.","The food was really good today, thank you.",yes
+11,hi,{PERSON} को बुलाइए।,,,no
+12,hi,मुझे मेरी {MEDICINE} चाहिए।,,,no
+01,ta,எனக்கு தண்ணீர் வேண்டும்.,,,no
+02,ta,தயவுசெய்து நர்ஸை கூப்பிடுங்கள்.,,,no
+03,ta,எனக்கு நெஞ்சு வலிக்கிறது.,,,no
+04,ta,நான் கழிவறைக்குப் போக வேண்டும்.,,,no
+05,ta,என் மாத்திரை சாப்பிடும் நேரம் ஆகிவிட்டது.,,,no
+06,ta,"எனக்கு குளிர்கிறது, போர்வை கொடுங்கள்.",,,no
+07,ta,என் மகனுக்கு போன் செய்யுங்கள்.,,,no
+08,ta,"நான் நன்றாக இருக்கிறேன், கவலைப்படாதீர்கள்.",,,no
+09,ta,எனக்கு மூச்சு விட கஷ்டமாக இருக்கிறது என்று டாக்டரிடம் சொல்லுங்கள்.,,,no
+10,ta,"இன்று சாப்பாடு மிகவும் நன்றாக இருந்தது, நன்றி.",,,no
+11,ta,{PERSON}-ஐ கூப்பிடுங்கள்.,,,no
+12,ta,எனக்கு என் {MEDICINE} வேண்டும்.,,,no
