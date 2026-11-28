@@ -133,6 +133,7 @@ class Loaded:
     device: str
     dtype: torch.dtype
     load_ms: float
+    adapters: set[str] = field(default_factory=set)  # LoRA adapter names injected into `model`
 
 
 @dataclass

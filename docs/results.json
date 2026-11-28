@@ -1,0 +1,263 @@
+{
+ "meta": {
+  "label": "Synthetic, preliminary (FLEURS + simulated degradation; not real impaired speech)",
+  "synthetic": true,
+  "preliminary": true,
+  "generated": "2026-11-27 18:23",
+  "manifest": "eval/synth_manifest.csv",
+  "cache": "logs/synth_nbest.jsonl",
+  "n_clips": 130,
+  "n_missing": 245,
+  "n_source": 26,
+  "conditions": [
+   "clean",
+   "noisy_lowpass",
+   "slow_slurred",
+   "whisper",
+   "severe"
+  ],
+  "n_best": 5,
+  "corrector": "pending (Ollama not reachable at http://localhost:11434/api/tags: URLError)",
+  "aggregation": "corpus-level (per-clip rate weighted by normalised reference words/chars)"
+ },
+ "asr": [
+  {
+   "lang": "hi",
+   "condition": "clean",
+   "n": 1,
+   "ref_words": 24,
+   "ref_chars": 115,
+   "top1_wer": 0.0,
+   "top1_cer": 0.0,
+   "oracle_wer": 0.0,
+   "oracle_cer": 0.0,
+   "corrected_wer": null,
+   "corrected_cer": null,
+   "empty_top1": 0,
+   "empty_all": 0,
+   "mean_utt_top1_wer": 0.0,
+   "asr_ms_p50": 3310.0,
+   "asr_ms_p95": 3310.0,
+   "audio_s_mean": 9.12,
+   "model_ids": [
+    "ai4bharat/indicwhisper-medium-hi"
+   ]
+  },
+  {
+   "lang": "hi",
+   "condition": "noisy_lowpass",
+   "n": 1,
+   "ref_words": 24,
+   "ref_chars": 115,
+   "top1_wer": 0.3333333333333333,
+   "top1_cer": 0.17391304347826086,
+   "oracle_wer": 0.2916666666666667,
+   "oracle_cer": 0.16521739130434782,
+   "corrected_wer": null,
+   "corrected_cer": null,
+   "empty_top1": 0,
+   "empty_all": 0,
+   "mean_utt_top1_wer": 0.3333333333333333,
+   "asr_ms_p50": 2607.8,
+   "asr_ms_p95": 2607.8,
+   "audio_s_mean": 9.12,
+   "model_ids": [
+    "ai4bharat/indicwhisper-medium-hi"
+   ]
+  },
+  {
+   "lang": "hi",
+   "condition": "slow_slurred",
+   "n": 1,
+   "ref_words": 24,
+   "ref_chars": 115,
+   "top1_wer": 0.375,
+   "top1_cer": 0.23478260869565218,
+   "oracle_wer": 0.2916666666666667,
+   "oracle_cer": 0.1826086956521739,
+   "corrected_wer": null,
+   "corrected_cer": null,
+   "empty_top1": 0,
+   "empty_all": 0,
+   "mean_utt_top1_wer": 0.375,
+   "asr_ms_p50": 2629.4,
+   "asr_ms_p95": 2629.4,
+   "audio_s_mean": 12.16,
+   "model_ids": [
+    "ai4bharat/indicwhisper-medium-hi"
+   ]
+  },
+  {
+   "lang": "hi",
+   "condition": "whisper",
+   "n": 1,
+   "ref_words": 24,
+   "ref_chars": 115,
+   "top1_wer": 0.08333333333333333,
+   "top1_cer": 0.02608695652173913,
+   "oracle_wer": 0.041666666666666664,
+   "oracle_cer": 0.017391304347826087,
+   "corrected_wer": null,
+   "corrected_cer": null,
+   "empty_top1": 0,
+   "empty_all": 0,
+   "mean_utt_top1_wer": 0.08333333333333333,
+   "asr_ms_p50": 2884.5,
+   "asr_ms_p95": 2884.5,
+   "audio_s_mean": 9.12,
+   "model_ids": [
+    "ai4bharat/indicwhisper-medium-hi"
+   ]
+  },
+  {
+   "lang": "hi",
+   "condition": "severe",
+   "n": 1,
+   "ref_words": 24,
+   "ref_chars": 115,
+   "top1_wer": 0.7916666666666666,
+   "top1_cer": 0.5652173913043478,
+   "oracle_wer": 0.75,
+   "oracle_cer": 0.5391304347826087,
+   "corrected_wer": null,
+   "corrected_cer": null,
+   "empty_top1": 0,
+   "empty_all": 0,
+   "mean_utt_top1_wer": 0.7916666666666666,
+   "asr_ms_p50": 2858.1,
+   "asr_ms_p95": 2858.1,
+   "audio_s_mean": 10.729,
+   "model_ids": [
+    "ai4bharat/indicwhisper-medium-hi"
+   ]
+  },
+  {
+   "lang": "en",
+   "condition": "clean",
+   "n": 25,
+   "ref_words": 516,
+   "ref_chars": 2972,
+   "top1_wer": 0.060077519379844964,
+   "top1_cer": 0.027927321668909825,
+   "oracle_wer": 0.03875968992248062,
+   "oracle_cer": 0.017160161507402422,
+   "corrected_wer": null,
+   "corrected_cer": null,
+   "empty_top1": 0,
+   "empty_all": 0,
+   "mean_utt_top1_wer": 0.06143216007760129,
+   "asr_ms_p50": 211.9,
+   "asr_ms_p95": 341.08,
+   "audio_s_mean": 8.7672,
+   "model_ids": [
+    "openai/whisper-large-v3-turbo"
+   ]
+  },
+  {
+   "lang": "en",
+   "condition": "noisy_lowpass",
+   "n": 25,
+   "ref_words": 516,
+   "ref_chars": 2972,
+   "top1_wer": 0.1744186046511628,
+   "top1_cer": 0.09421265141318977,
+   "oracle_wer": 0.1434108527131783,
+   "oracle_cer": 0.08209959623149395,
+   "corrected_wer": null,
+   "corrected_cer": null,
+   "empty_top1": 0,
+   "empty_all": 0,
+   "mean_utt_top1_wer": 0.1824449849847569,
+   "asr_ms_p50": 212.1,
+   "asr_ms_p95": 320.9,
+   "audio_s_mean": 8.7672,
+   "model_ids": [
+    "openai/whisper-large-v3-turbo"
+   ]
+  },
+  {
+   "lang": "en",
+   "condition": "slow_slurred",
+   "n": 25,
+   "ref_words": 516,
+   "ref_chars": 2972,
+   "top1_wer": 0.22286821705426357,
+   "top1_cer": 0.12180349932705249,
+   "oracle_wer": 0.18992248062015504,
+   "oracle_cer": 0.10531628532974428,
+   "corrected_wer": null,
+   "corrected_cer": null,
+   "empty_top1": 0,
+   "empty_all": 0,
+   "mean_utt_top1_wer": 0.2569346547123688,
+   "asr_ms_p50": 210.5,
+   "asr_ms_p95": 320.11999999999995,
+   "audio_s_mean": 11.689599999999999,
+   "model_ids": [
+    "openai/whisper-large-v3-turbo"
+   ]
+  },
+  {
+   "lang": "en",
+   "condition": "whisper",
+   "n": 25,
+   "ref_words": 516,
+   "ref_chars": 2972,
+   "top1_wer": 0.06589147286821706,
+   "top1_cer": 0.03263795423956931,
+   "oracle_wer": 0.044573643410852716,
+   "oracle_cer": 0.023216689098250337,
+   "corrected_wer": null,
+   "corrected_cer": null,
+   "empty_top1": 0,
+   "empty_all": 0,
+   "mean_utt_top1_wer": 0.06789201068451073,
+   "asr_ms_p50": 215.1,
+   "asr_ms_p95": 328.82,
+   "audio_s_mean": 8.7672,
+   "model_ids": [
+    "openai/whisper-large-v3-turbo"
+   ]
+  },
+  {
+   "lang": "en",
+   "condition": "severe",
+   "n": 25,
+   "ref_words": 516,
+   "ref_chars": 2972,
+   "top1_wer": 0.6627906976744186,
+   "top1_cer": 0.41722745625841184,
+   "oracle_wer": 0.5988372093023255,
+   "oracle_cer": 0.38526244952893673,
+   "corrected_wer": null,
+   "corrected_cer": null,
+   "empty_top1": 0,
+   "empty_all": 0,
+   "mean_utt_top1_wer": 0.8168248607592791,
+   "asr_ms_p50": 225.2,
+   "asr_ms_p95": 352.75999999999993,
+   "audio_s_mean": 10.314359999999999,
+   "model_ids": [
+    "openai/whisper-large-v3-turbo"
+   ]
+  }
+ ],
+ "latency_by_lang": {
+  "hi": {
+   "n": 5,
+   "p50": 2858.1,
+   "p95": 3224.9
+  },
+  "en": {
+   "n": 125,
+   "p50": 215.9,
+   "p95": 341.08
+  }
+ },
+ "pending": [
+  "real_clips",
+  "torgo_lora",
+  "voice_similarity",
+  "e2e_latency"
+ ]
+}

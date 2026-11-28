@@ -1,0 +1,376 @@
+path,lang,speaker,condition,simulated,reference
+data/synth/clean/hi_00_fleurs1766.wav,hi,fleurs1766,clean,synthetic,कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है
+data/synth/noisy_lowpass/hi_00_fleurs1766.wav,hi,fleurs1766,noisy_lowpass,synthetic,कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है
+data/synth/slow_slurred/hi_00_fleurs1766.wav,hi,fleurs1766,slow_slurred,synthetic,कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है
+data/synth/whisper/hi_00_fleurs1766.wav,hi,fleurs1766,whisper,synthetic,कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है
+data/synth/severe/hi_00_fleurs1766.wav,hi,fleurs1766,severe,synthetic,कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है
+data/synth/clean/hi_01_fleurs1778.wav,hi,fleurs1778,clean,synthetic,टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुआं दिखाया गया है
+data/synth/noisy_lowpass/hi_01_fleurs1778.wav,hi,fleurs1778,noisy_lowpass,synthetic,टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुआं दिखाया गया है
+data/synth/slow_slurred/hi_01_fleurs1778.wav,hi,fleurs1778,slow_slurred,synthetic,टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुआं दिखाया गया है
+data/synth/whisper/hi_01_fleurs1778.wav,hi,fleurs1778,whisper,synthetic,टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुआं दिखाया गया है
+data/synth/severe/hi_01_fleurs1778.wav,hi,fleurs1778,severe,synthetic,टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुआं दिखाया गया है
+data/synth/clean/hi_02_fleurs1666.wav,hi,fleurs1666,clean,synthetic,अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती हैं
+data/synth/noisy_lowpass/hi_02_fleurs1666.wav,hi,fleurs1666,noisy_lowpass,synthetic,अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती हैं
+data/synth/slow_slurred/hi_02_fleurs1666.wav,hi,fleurs1666,slow_slurred,synthetic,अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती हैं
+data/synth/whisper/hi_02_fleurs1666.wav,hi,fleurs1666,whisper,synthetic,अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती हैं
+data/synth/severe/hi_02_fleurs1666.wav,hi,fleurs1666,severe,synthetic,अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती हैं
+data/synth/clean/hi_03_fleurs1792.wav,hi,fleurs1792,clean,synthetic,इसे केमिकल का ph कहा जाता है आप लाल गोभी के जूस का इस्तेमाल करके एक संकेतक बना सकते हैं
+data/synth/noisy_lowpass/hi_03_fleurs1792.wav,hi,fleurs1792,noisy_lowpass,synthetic,इसे केमिकल का ph कहा जाता है आप लाल गोभी के जूस का इस्तेमाल करके एक संकेतक बना सकते हैं
+data/synth/slow_slurred/hi_03_fleurs1792.wav,hi,fleurs1792,slow_slurred,synthetic,इसे केमिकल का ph कहा जाता है आप लाल गोभी के जूस का इस्तेमाल करके एक संकेतक बना सकते हैं
+data/synth/whisper/hi_03_fleurs1792.wav,hi,fleurs1792,whisper,synthetic,इसे केमिकल का ph कहा जाता है आप लाल गोभी के जूस का इस्तेमाल करके एक संकेतक बना सकते हैं
+data/synth/severe/hi_03_fleurs1792.wav,hi,fleurs1792,severe,synthetic,इसे केमिकल का ph कहा जाता है आप लाल गोभी के जूस का इस्तेमाल करके एक संकेतक बना सकते हैं
+data/synth/clean/hi_04_fleurs1827.wav,hi,fleurs1827,clean,synthetic,सबसे नज़दीकी सिरे पर क्रस्ट की मोटाई करीब 70 किलोमीटर है और सबसे दूर के सिरे पर यह 100 किलोमीटर है
+data/synth/noisy_lowpass/hi_04_fleurs1827.wav,hi,fleurs1827,noisy_lowpass,synthetic,सबसे नज़दीकी सिरे पर क्रस्ट की मोटाई करीब 70 किलोमीटर है और सबसे दूर के सिरे पर यह 100 किलोमीटर है
+data/synth/slow_slurred/hi_04_fleurs1827.wav,hi,fleurs1827,slow_slurred,synthetic,सबसे नज़दीकी सिरे पर क्रस्ट की मोटाई करीब 70 किलोमीटर है और सबसे दूर के सिरे पर यह 100 किलोमीटर है
+data/synth/whisper/hi_04_fleurs1827.wav,hi,fleurs1827,whisper,synthetic,सबसे नज़दीकी सिरे पर क्रस्ट की मोटाई करीब 70 किलोमीटर है और सबसे दूर के सिरे पर यह 100 किलोमीटर है
+data/synth/severe/hi_04_fleurs1827.wav,hi,fleurs1827,severe,synthetic,सबसे नज़दीकी सिरे पर क्रस्ट की मोटाई करीब 70 किलोमीटर है और सबसे दूर के सिरे पर यह 100 किलोमीटर है
+data/synth/clean/hi_05_fleurs1955.wav,hi,fleurs1955,clean,synthetic,ms बीमारी केंद्रीय तंत्रिका तंत्र पर असर करती है जिसमें दिमाग स्पाइनल कॉर्ड और ऑप्टिक नर्व शामिल हैं
+data/synth/noisy_lowpass/hi_05_fleurs1955.wav,hi,fleurs1955,noisy_lowpass,synthetic,ms बीमारी केंद्रीय तंत्रिका तंत्र पर असर करती है जिसमें दिमाग स्पाइनल कॉर्ड और ऑप्टिक नर्व शामिल हैं
+data/synth/slow_slurred/hi_05_fleurs1955.wav,hi,fleurs1955,slow_slurred,synthetic,ms बीमारी केंद्रीय तंत्रिका तंत्र पर असर करती है जिसमें दिमाग स्पाइनल कॉर्ड और ऑप्टिक नर्व शामिल हैं
+data/synth/whisper/hi_05_fleurs1955.wav,hi,fleurs1955,whisper,synthetic,ms बीमारी केंद्रीय तंत्रिका तंत्र पर असर करती है जिसमें दिमाग स्पाइनल कॉर्ड और ऑप्टिक नर्व शामिल हैं
+data/synth/severe/hi_05_fleurs1955.wav,hi,fleurs1955,severe,synthetic,ms बीमारी केंद्रीय तंत्रिका तंत्र पर असर करती है जिसमें दिमाग स्पाइनल कॉर्ड और ऑप्टिक नर्व शामिल हैं
+data/synth/clean/hi_06_fleurs1797.wav,hi,fleurs1797,clean,synthetic,हर कोई समाज से जुड़ा होता है और ट्रांसपोर्ट सिस्टम का उपयोग करता है लगभग सभी लोग ट्रांसपोर्ट सिस्टम के बारे में शिकायत करते हैं
+data/synth/noisy_lowpass/hi_06_fleurs1797.wav,hi,fleurs1797,noisy_lowpass,synthetic,हर कोई समाज से जुड़ा होता है और ट्रांसपोर्ट सिस्टम का उपयोग करता है लगभग सभी लोग ट्रांसपोर्ट सिस्टम के बारे में शिकायत करते हैं
+data/synth/slow_slurred/hi_06_fleurs1797.wav,hi,fleurs1797,slow_slurred,synthetic,हर कोई समाज से जुड़ा होता है और ट्रांसपोर्ट सिस्टम का उपयोग करता है लगभग सभी लोग ट्रांसपोर्ट सिस्टम के बारे में शिकायत करते हैं
+data/synth/whisper/hi_06_fleurs1797.wav,hi,fleurs1797,whisper,synthetic,हर कोई समाज से जुड़ा होता है और ट्रांसपोर्ट सिस्टम का उपयोग करता है लगभग सभी लोग ट्रांसपोर्ट सिस्टम के बारे में शिकायत करते हैं
+data/synth/severe/hi_06_fleurs1797.wav,hi,fleurs1797,severe,synthetic,हर कोई समाज से जुड़ा होता है और ट्रांसपोर्ट सिस्टम का उपयोग करता है लगभग सभी लोग ट्रांसपोर्ट सिस्टम के बारे में शिकायत करते हैं
+data/synth/clean/hi_07_fleurs1992.wav,hi,fleurs1992,clean,synthetic,विशेष रूप से सवाना पर बेहतरीन अफ़्रीकी वन्य जीवन को संपूर्ण रूप से देखने के लिए आमतौर पर सफ़ारी शब्द का उपयोग किया जाता है
+data/synth/noisy_lowpass/hi_07_fleurs1992.wav,hi,fleurs1992,noisy_lowpass,synthetic,विशेष रूप से सवाना पर बेहतरीन अफ़्रीकी वन्य जीवन को संपूर्ण रूप से देखने के लिए आमतौर पर सफ़ारी शब्द का उपयोग किया जाता है
+data/synth/slow_slurred/hi_07_fleurs1992.wav,hi,fleurs1992,slow_slurred,synthetic,विशेष रूप से सवाना पर बेहतरीन अफ़्रीकी वन्य जीवन को संपूर्ण रूप से देखने के लिए आमतौर पर सफ़ारी शब्द का उपयोग किया जाता है
+data/synth/whisper/hi_07_fleurs1992.wav,hi,fleurs1992,whisper,synthetic,विशेष रूप से सवाना पर बेहतरीन अफ़्रीकी वन्य जीवन को संपूर्ण रूप से देखने के लिए आमतौर पर सफ़ारी शब्द का उपयोग किया जाता है
+data/synth/severe/hi_07_fleurs1992.wav,hi,fleurs1992,severe,synthetic,विशेष रूप से सवाना पर बेहतरीन अफ़्रीकी वन्य जीवन को संपूर्ण रूप से देखने के लिए आमतौर पर सफ़ारी शब्द का उपयोग किया जाता है
+data/synth/clean/hi_08_fleurs1719.wav,hi,fleurs1719,clean,synthetic,गंभीर मौसम किसी भी खतरनाक मौसमी घटना के लिए वर्गीय शब्द है जिसमें नुकसान गंभीर सामाजिक व्यवधान या मानव जीवन की हानि की संभावना है
+data/synth/noisy_lowpass/hi_08_fleurs1719.wav,hi,fleurs1719,noisy_lowpass,synthetic,गंभीर मौसम किसी भी खतरनाक मौसमी घटना के लिए वर्गीय शब्द है जिसमें नुकसान गंभीर सामाजिक व्यवधान या मानव जीवन की हानि की संभावना है
+data/synth/slow_slurred/hi_08_fleurs1719.wav,hi,fleurs1719,slow_slurred,synthetic,गंभीर मौसम किसी भी खतरनाक मौसमी घटना के लिए वर्गीय शब्द है जिसमें नुकसान गंभीर सामाजिक व्यवधान या मानव जीवन की हानि की संभावना है
+data/synth/whisper/hi_08_fleurs1719.wav,hi,fleurs1719,whisper,synthetic,गंभीर मौसम किसी भी खतरनाक मौसमी घटना के लिए वर्गीय शब्द है जिसमें नुकसान गंभीर सामाजिक व्यवधान या मानव जीवन की हानि की संभावना है
+data/synth/severe/hi_08_fleurs1719.wav,hi,fleurs1719,severe,synthetic,गंभीर मौसम किसी भी खतरनाक मौसमी घटना के लिए वर्गीय शब्द है जिसमें नुकसान गंभीर सामाजिक व्यवधान या मानव जीवन की हानि की संभावना है
+data/synth/clean/hi_09_fleurs2006.wav,hi,fleurs2006,clean,synthetic,कैल्शियम और पोटैशियम जैसे तत्वों को धातु माना जाता है बेशक चांदी और सोने जैसी धातुएं भी हैं
+data/synth/noisy_lowpass/hi_09_fleurs2006.wav,hi,fleurs2006,noisy_lowpass,synthetic,कैल्शियम और पोटैशियम जैसे तत्वों को धातु माना जाता है बेशक चांदी और सोने जैसी धातुएं भी हैं
+data/synth/slow_slurred/hi_09_fleurs2006.wav,hi,fleurs2006,slow_slurred,synthetic,कैल्शियम और पोटैशियम जैसे तत्वों को धातु माना जाता है बेशक चांदी और सोने जैसी धातुएं भी हैं
+data/synth/whisper/hi_09_fleurs2006.wav,hi,fleurs2006,whisper,synthetic,कैल्शियम और पोटैशियम जैसे तत्वों को धातु माना जाता है बेशक चांदी और सोने जैसी धातुएं भी हैं
+data/synth/severe/hi_09_fleurs2006.wav,hi,fleurs2006,severe,synthetic,कैल्शियम और पोटैशियम जैसे तत्वों को धातु माना जाता है बेशक चांदी और सोने जैसी धातुएं भी हैं
+data/synth/clean/hi_10_fleurs1720.wav,hi,fleurs1720,clean,synthetic,हॉट चॉकलेट बेल्जियम के मानकों पर बनी है फलों का जूस महंगा है लेकिन बहुत अच्छा है
+data/synth/noisy_lowpass/hi_10_fleurs1720.wav,hi,fleurs1720,noisy_lowpass,synthetic,हॉट चॉकलेट बेल्जियम के मानकों पर बनी है फलों का जूस महंगा है लेकिन बहुत अच्छा है
+data/synth/slow_slurred/hi_10_fleurs1720.wav,hi,fleurs1720,slow_slurred,synthetic,हॉट चॉकलेट बेल्जियम के मानकों पर बनी है फलों का जूस महंगा है लेकिन बहुत अच्छा है
+data/synth/whisper/hi_10_fleurs1720.wav,hi,fleurs1720,whisper,synthetic,हॉट चॉकलेट बेल्जियम के मानकों पर बनी है फलों का जूस महंगा है लेकिन बहुत अच्छा है
+data/synth/severe/hi_10_fleurs1720.wav,hi,fleurs1720,severe,synthetic,हॉट चॉकलेट बेल्जियम के मानकों पर बनी है फलों का जूस महंगा है लेकिन बहुत अच्छा है
+data/synth/clean/hi_11_fleurs1818.wav,hi,fleurs1818,clean,synthetic,लोग यह अनुमान नहीं लगा सकते हैं कि घर लौटने वाले यात्रियों के लिए धैर्य और समझ भी आवश्यक है
+data/synth/noisy_lowpass/hi_11_fleurs1818.wav,hi,fleurs1818,noisy_lowpass,synthetic,लोग यह अनुमान नहीं लगा सकते हैं कि घर लौटने वाले यात्रियों के लिए धैर्य और समझ भी आवश्यक है
+data/synth/slow_slurred/hi_11_fleurs1818.wav,hi,fleurs1818,slow_slurred,synthetic,लोग यह अनुमान नहीं लगा सकते हैं कि घर लौटने वाले यात्रियों के लिए धैर्य और समझ भी आवश्यक है
+data/synth/whisper/hi_11_fleurs1818.wav,hi,fleurs1818,whisper,synthetic,लोग यह अनुमान नहीं लगा सकते हैं कि घर लौटने वाले यात्रियों के लिए धैर्य और समझ भी आवश्यक है
+data/synth/severe/hi_11_fleurs1818.wav,hi,fleurs1818,severe,synthetic,लोग यह अनुमान नहीं लगा सकते हैं कि घर लौटने वाले यात्रियों के लिए धैर्य और समझ भी आवश्यक है
+data/synth/clean/hi_12_fleurs1957.wav,hi,fleurs1957,clean,synthetic,उन्होंने अफवाहों को राजनीतिक बकवास और मूर्खतापूर्ण कहा
+data/synth/noisy_lowpass/hi_12_fleurs1957.wav,hi,fleurs1957,noisy_lowpass,synthetic,उन्होंने अफवाहों को राजनीतिक बकवास और मूर्खतापूर्ण कहा
+data/synth/slow_slurred/hi_12_fleurs1957.wav,hi,fleurs1957,slow_slurred,synthetic,उन्होंने अफवाहों को राजनीतिक बकवास और मूर्खतापूर्ण कहा
+data/synth/whisper/hi_12_fleurs1957.wav,hi,fleurs1957,whisper,synthetic,उन्होंने अफवाहों को राजनीतिक बकवास और मूर्खतापूर्ण कहा
+data/synth/severe/hi_12_fleurs1957.wav,hi,fleurs1957,severe,synthetic,उन्होंने अफवाहों को राजनीतिक बकवास और मूर्खतापूर्ण कहा
+data/synth/clean/hi_13_fleurs1802.wav,hi,fleurs1802,clean,synthetic,इंटरनेट लोगों और अंतर-परस्पर संचार दोनों के तत्वों को मिलाता है
+data/synth/noisy_lowpass/hi_13_fleurs1802.wav,hi,fleurs1802,noisy_lowpass,synthetic,इंटरनेट लोगों और अंतर-परस्पर संचार दोनों के तत्वों को मिलाता है
+data/synth/slow_slurred/hi_13_fleurs1802.wav,hi,fleurs1802,slow_slurred,synthetic,इंटरनेट लोगों और अंतर-परस्पर संचार दोनों के तत्वों को मिलाता है
+data/synth/whisper/hi_13_fleurs1802.wav,hi,fleurs1802,whisper,synthetic,इंटरनेट लोगों और अंतर-परस्पर संचार दोनों के तत्वों को मिलाता है
+data/synth/severe/hi_13_fleurs1802.wav,hi,fleurs1802,severe,synthetic,इंटरनेट लोगों और अंतर-परस्पर संचार दोनों के तत्वों को मिलाता है
+data/synth/clean/hi_14_fleurs1702.wav,hi,fleurs1702,clean,synthetic,केवल दो हफ़्तों में अमेरिकियों और फ़्री फ़्रेंच बलों ने दक्षिणी फ़्रांस को मुक्त कर दिया था और जर्मनी की ओर बढ़ रहे थे
+data/synth/noisy_lowpass/hi_14_fleurs1702.wav,hi,fleurs1702,noisy_lowpass,synthetic,केवल दो हफ़्तों में अमेरिकियों और फ़्री फ़्रेंच बलों ने दक्षिणी फ़्रांस को मुक्त कर दिया था और जर्मनी की ओर बढ़ रहे थे
+data/synth/slow_slurred/hi_14_fleurs1702.wav,hi,fleurs1702,slow_slurred,synthetic,केवल दो हफ़्तों में अमेरिकियों और फ़्री फ़्रेंच बलों ने दक्षिणी फ़्रांस को मुक्त कर दिया था और जर्मनी की ओर बढ़ रहे थे
+data/synth/whisper/hi_14_fleurs1702.wav,hi,fleurs1702,whisper,synthetic,केवल दो हफ़्तों में अमेरिकियों और फ़्री फ़्रेंच बलों ने दक्षिणी फ़्रांस को मुक्त कर दिया था और जर्मनी की ओर बढ़ रहे थे
+data/synth/severe/hi_14_fleurs1702.wav,hi,fleurs1702,severe,synthetic,केवल दो हफ़्तों में अमेरिकियों और फ़्री फ़्रेंच बलों ने दक्षिणी फ़्रांस को मुक्त कर दिया था और जर्मनी की ओर बढ़ रहे थे
+data/synth/clean/hi_15_fleurs1910.wav,hi,fleurs1910,clean,synthetic,ऐसा माना जाता है कि पेरिस के निवासी अहंकारी असभ्य और अभिमानी होते हैं
+data/synth/noisy_lowpass/hi_15_fleurs1910.wav,hi,fleurs1910,noisy_lowpass,synthetic,ऐसा माना जाता है कि पेरिस के निवासी अहंकारी असभ्य और अभिमानी होते हैं
+data/synth/slow_slurred/hi_15_fleurs1910.wav,hi,fleurs1910,slow_slurred,synthetic,ऐसा माना जाता है कि पेरिस के निवासी अहंकारी असभ्य और अभिमानी होते हैं
+data/synth/whisper/hi_15_fleurs1910.wav,hi,fleurs1910,whisper,synthetic,ऐसा माना जाता है कि पेरिस के निवासी अहंकारी असभ्य और अभिमानी होते हैं
+data/synth/severe/hi_15_fleurs1910.wav,hi,fleurs1910,severe,synthetic,ऐसा माना जाता है कि पेरिस के निवासी अहंकारी असभ्य और अभिमानी होते हैं
+data/synth/clean/hi_16_fleurs1721.wav,hi,fleurs1721,clean,synthetic,1963 में बांध बनने के बाद मौसमी बाढ़ जो पूरे नदी में तलछट फैला देगी वह रुक गई थी
+data/synth/noisy_lowpass/hi_16_fleurs1721.wav,hi,fleurs1721,noisy_lowpass,synthetic,1963 में बांध बनने के बाद मौसमी बाढ़ जो पूरे नदी में तलछट फैला देगी वह रुक गई थी
+data/synth/slow_slurred/hi_16_fleurs1721.wav,hi,fleurs1721,slow_slurred,synthetic,1963 में बांध बनने के बाद मौसमी बाढ़ जो पूरे नदी में तलछट फैला देगी वह रुक गई थी
+data/synth/whisper/hi_16_fleurs1721.wav,hi,fleurs1721,whisper,synthetic,1963 में बांध बनने के बाद मौसमी बाढ़ जो पूरे नदी में तलछट फैला देगी वह रुक गई थी
+data/synth/severe/hi_16_fleurs1721.wav,hi,fleurs1721,severe,synthetic,1963 में बांध बनने के बाद मौसमी बाढ़ जो पूरे नदी में तलछट फैला देगी वह रुक गई थी
+data/synth/clean/hi_17_fleurs1767.wav,hi,fleurs1767,clean,synthetic,यह ऑरोरा बोरेलिस को देखने का एक अच्छा अवसर प्रदान करता है क्योंकि आकाश में उस समय अंधकार सा ही रहेगा
+data/synth/noisy_lowpass/hi_17_fleurs1767.wav,hi,fleurs1767,noisy_lowpass,synthetic,यह ऑरोरा बोरेलिस को देखने का एक अच्छा अवसर प्रदान करता है क्योंकि आकाश में उस समय अंधकार सा ही रहेगा
+data/synth/slow_slurred/hi_17_fleurs1767.wav,hi,fleurs1767,slow_slurred,synthetic,यह ऑरोरा बोरेलिस को देखने का एक अच्छा अवसर प्रदान करता है क्योंकि आकाश में उस समय अंधकार सा ही रहेगा
+data/synth/whisper/hi_17_fleurs1767.wav,hi,fleurs1767,whisper,synthetic,यह ऑरोरा बोरेलिस को देखने का एक अच्छा अवसर प्रदान करता है क्योंकि आकाश में उस समय अंधकार सा ही रहेगा
+data/synth/severe/hi_17_fleurs1767.wav,hi,fleurs1767,severe,synthetic,यह ऑरोरा बोरेलिस को देखने का एक अच्छा अवसर प्रदान करता है क्योंकि आकाश में उस समय अंधकार सा ही रहेगा
+data/synth/clean/hi_18_fleurs1958.wav,hi,fleurs1958,clean,synthetic,यह शहर देश के बाकी शहरों से अलग है क्योंकि यह किसी अफ्रीकी शहर की बजाय अरब शहर लगता है
+data/synth/noisy_lowpass/hi_18_fleurs1958.wav,hi,fleurs1958,noisy_lowpass,synthetic,यह शहर देश के बाकी शहरों से अलग है क्योंकि यह किसी अफ्रीकी शहर की बजाय अरब शहर लगता है
+data/synth/slow_slurred/hi_18_fleurs1958.wav,hi,fleurs1958,slow_slurred,synthetic,यह शहर देश के बाकी शहरों से अलग है क्योंकि यह किसी अफ्रीकी शहर की बजाय अरब शहर लगता है
+data/synth/whisper/hi_18_fleurs1958.wav,hi,fleurs1958,whisper,synthetic,यह शहर देश के बाकी शहरों से अलग है क्योंकि यह किसी अफ्रीकी शहर की बजाय अरब शहर लगता है
+data/synth/severe/hi_18_fleurs1958.wav,hi,fleurs1958,severe,synthetic,यह शहर देश के बाकी शहरों से अलग है क्योंकि यह किसी अफ्रीकी शहर की बजाय अरब शहर लगता है
+data/synth/clean/hi_19_fleurs1669.wav,hi,fleurs1669,clean,synthetic,पुलिस अधीक्षक चंद्र शेखर सोलंकी ने कहा कि आरोपी ढके हुए चेहरे के साथ अदालत में पेश हुए थे
+data/synth/noisy_lowpass/hi_19_fleurs1669.wav,hi,fleurs1669,noisy_lowpass,synthetic,पुलिस अधीक्षक चंद्र शेखर सोलंकी ने कहा कि आरोपी ढके हुए चेहरे के साथ अदालत में पेश हुए थे
+data/synth/slow_slurred/hi_19_fleurs1669.wav,hi,fleurs1669,slow_slurred,synthetic,पुलिस अधीक्षक चंद्र शेखर सोलंकी ने कहा कि आरोपी ढके हुए चेहरे के साथ अदालत में पेश हुए थे
+data/synth/whisper/hi_19_fleurs1669.wav,hi,fleurs1669,whisper,synthetic,पुलिस अधीक्षक चंद्र शेखर सोलंकी ने कहा कि आरोपी ढके हुए चेहरे के साथ अदालत में पेश हुए थे
+data/synth/severe/hi_19_fleurs1669.wav,hi,fleurs1669,severe,synthetic,पुलिस अधीक्षक चंद्र शेखर सोलंकी ने कहा कि आरोपी ढके हुए चेहरे के साथ अदालत में पेश हुए थे
+data/synth/clean/hi_20_fleurs1953.wav,hi,fleurs1953,clean,synthetic,बाद में उन्हें कैम्ब्रिज में एडेनब्रुक के अस्पताल में स्थानांतरित कर दिया गया
+data/synth/noisy_lowpass/hi_20_fleurs1953.wav,hi,fleurs1953,noisy_lowpass,synthetic,बाद में उन्हें कैम्ब्रिज में एडेनब्रुक के अस्पताल में स्थानांतरित कर दिया गया
+data/synth/slow_slurred/hi_20_fleurs1953.wav,hi,fleurs1953,slow_slurred,synthetic,बाद में उन्हें कैम्ब्रिज में एडेनब्रुक के अस्पताल में स्थानांतरित कर दिया गया
+data/synth/whisper/hi_20_fleurs1953.wav,hi,fleurs1953,whisper,synthetic,बाद में उन्हें कैम्ब्रिज में एडेनब्रुक के अस्पताल में स्थानांतरित कर दिया गया
+data/synth/severe/hi_20_fleurs1953.wav,hi,fleurs1953,severe,synthetic,बाद में उन्हें कैम्ब्रिज में एडेनब्रुक के अस्पताल में स्थानांतरित कर दिया गया
+data/synth/clean/hi_21_fleurs1982.wav,hi,fleurs1982,clean,synthetic,महिलाएं यह अनुशंसा की जाती है कि कोई भी महिला यात्री वास्तविक वैवाहिक स्थिति के बावजूद कहती है कि वह विवाहित है
+data/synth/noisy_lowpass/hi_21_fleurs1982.wav,hi,fleurs1982,noisy_lowpass,synthetic,महिलाएं यह अनुशंसा की जाती है कि कोई भी महिला यात्री वास्तविक वैवाहिक स्थिति के बावजूद कहती है कि वह विवाहित है
+data/synth/slow_slurred/hi_21_fleurs1982.wav,hi,fleurs1982,slow_slurred,synthetic,महिलाएं यह अनुशंसा की जाती है कि कोई भी महिला यात्री वास्तविक वैवाहिक स्थिति के बावजूद कहती है कि वह विवाहित है
+data/synth/whisper/hi_21_fleurs1982.wav,hi,fleurs1982,whisper,synthetic,महिलाएं यह अनुशंसा की जाती है कि कोई भी महिला यात्री वास्तविक वैवाहिक स्थिति के बावजूद कहती है कि वह विवाहित है
+data/synth/severe/hi_21_fleurs1982.wav,hi,fleurs1982,severe,synthetic,महिलाएं यह अनुशंसा की जाती है कि कोई भी महिला यात्री वास्तविक वैवाहिक स्थिति के बावजूद कहती है कि वह विवाहित है
+data/synth/clean/hi_22_fleurs1978.wav,hi,fleurs1978,clean,synthetic,स्प्रिंगबोक्स के लिए इसने पांच-मैचों की हार का सिलसिला समाप्त कर दिया
+data/synth/noisy_lowpass/hi_22_fleurs1978.wav,hi,fleurs1978,noisy_lowpass,synthetic,स्प्रिंगबोक्स के लिए इसने पांच-मैचों की हार का सिलसिला समाप्त कर दिया
+data/synth/slow_slurred/hi_22_fleurs1978.wav,hi,fleurs1978,slow_slurred,synthetic,स्प्रिंगबोक्स के लिए इसने पांच-मैचों की हार का सिलसिला समाप्त कर दिया
+data/synth/whisper/hi_22_fleurs1978.wav,hi,fleurs1978,whisper,synthetic,स्प्रिंगबोक्स के लिए इसने पांच-मैचों की हार का सिलसिला समाप्त कर दिया
+data/synth/severe/hi_22_fleurs1978.wav,hi,fleurs1978,severe,synthetic,स्प्रिंगबोक्स के लिए इसने पांच-मैचों की हार का सिलसिला समाप्त कर दिया
+data/synth/clean/hi_23_fleurs1820.wav,hi,fleurs1820,clean,synthetic,लोग अब कंप्यूटर स्क्रीन पर संदेश लिखते हैं शार्पनर का उपयोग करने की आवश्यकता नहीं पड़ती
+data/synth/noisy_lowpass/hi_23_fleurs1820.wav,hi,fleurs1820,noisy_lowpass,synthetic,लोग अब कंप्यूटर स्क्रीन पर संदेश लिखते हैं शार्पनर का उपयोग करने की आवश्यकता नहीं पड़ती
+data/synth/slow_slurred/hi_23_fleurs1820.wav,hi,fleurs1820,slow_slurred,synthetic,लोग अब कंप्यूटर स्क्रीन पर संदेश लिखते हैं शार्पनर का उपयोग करने की आवश्यकता नहीं पड़ती
+data/synth/whisper/hi_23_fleurs1820.wav,hi,fleurs1820,whisper,synthetic,लोग अब कंप्यूटर स्क्रीन पर संदेश लिखते हैं शार्पनर का उपयोग करने की आवश्यकता नहीं पड़ती
+data/synth/severe/hi_23_fleurs1820.wav,hi,fleurs1820,severe,synthetic,लोग अब कंप्यूटर स्क्रीन पर संदेश लिखते हैं शार्पनर का उपयोग करने की आवश्यकता नहीं पड़ती
+data/synth/clean/hi_24_fleurs1742.wav,hi,fleurs1742,clean,synthetic,हांगकांग द्वीप हांगकांग के क्षेत्र को उसका नाम देता है और यह वह स्थान है जिसे कई पर्यटक मुख्य केंद्र बिंदु मानते हैं
+data/synth/noisy_lowpass/hi_24_fleurs1742.wav,hi,fleurs1742,noisy_lowpass,synthetic,हांगकांग द्वीप हांगकांग के क्षेत्र को उसका नाम देता है और यह वह स्थान है जिसे कई पर्यटक मुख्य केंद्र बिंदु मानते हैं
+data/synth/slow_slurred/hi_24_fleurs1742.wav,hi,fleurs1742,slow_slurred,synthetic,हांगकांग द्वीप हांगकांग के क्षेत्र को उसका नाम देता है और यह वह स्थान है जिसे कई पर्यटक मुख्य केंद्र बिंदु मानते हैं
+data/synth/whisper/hi_24_fleurs1742.wav,hi,fleurs1742,whisper,synthetic,हांगकांग द्वीप हांगकांग के क्षेत्र को उसका नाम देता है और यह वह स्थान है जिसे कई पर्यटक मुख्य केंद्र बिंदु मानते हैं
+data/synth/severe/hi_24_fleurs1742.wav,hi,fleurs1742,severe,synthetic,हांगकांग द्वीप हांगकांग के क्षेत्र को उसका नाम देता है और यह वह स्थान है जिसे कई पर्यटक मुख्य केंद्र बिंदु मानते हैं
+data/synth/clean/en_00_fleurs1904.wav,en,fleurs1904,clean,synthetic,"However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year."
+data/synth/noisy_lowpass/en_00_fleurs1904.wav,en,fleurs1904,noisy_lowpass,synthetic,"However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year."
+data/synth/slow_slurred/en_00_fleurs1904.wav,en,fleurs1904,slow_slurred,synthetic,"However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year."
+data/synth/whisper/en_00_fleurs1904.wav,en,fleurs1904,whisper,synthetic,"However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year."
+data/synth/severe/en_00_fleurs1904.wav,en,fleurs1904,severe,synthetic,"However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year."
+data/synth/clean/en_01_fleurs1675.wav,en,fleurs1675,clean,synthetic,"All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence."
+data/synth/noisy_lowpass/en_01_fleurs1675.wav,en,fleurs1675,noisy_lowpass,synthetic,"All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence."
+data/synth/slow_slurred/en_01_fleurs1675.wav,en,fleurs1675,slow_slurred,synthetic,"All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence."
+data/synth/whisper/en_01_fleurs1675.wav,en,fleurs1675,whisper,synthetic,"All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence."
+data/synth/severe/en_01_fleurs1675.wav,en,fleurs1675,severe,synthetic,"All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence."
+data/synth/clean/en_02_fleurs1950.wav,en,fleurs1950,clean,synthetic,To the north and within easy reach is the romantic and fascinating town of Sintra and which was made famous to foreigners after a glowing account of its splendours recorded by Lord Byron.
+data/synth/noisy_lowpass/en_02_fleurs1950.wav,en,fleurs1950,noisy_lowpass,synthetic,To the north and within easy reach is the romantic and fascinating town of Sintra and which was made famous to foreigners after a glowing account of its splendours recorded by Lord Byron.
+data/synth/slow_slurred/en_02_fleurs1950.wav,en,fleurs1950,slow_slurred,synthetic,To the north and within easy reach is the romantic and fascinating town of Sintra and which was made famous to foreigners after a glowing account of its splendours recorded by Lord Byron.
+data/synth/whisper/en_02_fleurs1950.wav,en,fleurs1950,whisper,synthetic,To the north and within easy reach is the romantic and fascinating town of Sintra and which was made famous to foreigners after a glowing account of its splendours recorded by Lord Byron.
+data/synth/severe/en_02_fleurs1950.wav,en,fleurs1950,severe,synthetic,To the north and within easy reach is the romantic and fascinating town of Sintra and which was made famous to foreigners after a glowing account of its splendours recorded by Lord Byron.
+data/synth/clean/en_03_fleurs1728.wav,en,fleurs1728,clean,synthetic,The cabbage juice changes color depending on how acidic or basic (alkaline) the chemical is.
+data/synth/noisy_lowpass/en_03_fleurs1728.wav,en,fleurs1728,noisy_lowpass,synthetic,The cabbage juice changes color depending on how acidic or basic (alkaline) the chemical is.
+data/synth/slow_slurred/en_03_fleurs1728.wav,en,fleurs1728,slow_slurred,synthetic,The cabbage juice changes color depending on how acidic or basic (alkaline) the chemical is.
+data/synth/whisper/en_03_fleurs1728.wav,en,fleurs1728,whisper,synthetic,The cabbage juice changes color depending on how acidic or basic (alkaline) the chemical is.
+data/synth/severe/en_03_fleurs1728.wav,en,fleurs1728,severe,synthetic,The cabbage juice changes color depending on how acidic or basic (alkaline) the chemical is.
+data/synth/clean/en_04_fleurs1972.wav,en,fleurs1972,clean,synthetic,Many people don't think about them as dinosaurs because they have feathers and can fly.
+data/synth/noisy_lowpass/en_04_fleurs1972.wav,en,fleurs1972,noisy_lowpass,synthetic,Many people don't think about them as dinosaurs because they have feathers and can fly.
+data/synth/slow_slurred/en_04_fleurs1972.wav,en,fleurs1972,slow_slurred,synthetic,Many people don't think about them as dinosaurs because they have feathers and can fly.
+data/synth/whisper/en_04_fleurs1972.wav,en,fleurs1972,whisper,synthetic,Many people don't think about them as dinosaurs because they have feathers and can fly.
+data/synth/severe/en_04_fleurs1972.wav,en,fleurs1972,severe,synthetic,Many people don't think about them as dinosaurs because they have feathers and can fly.
+data/synth/clean/en_05_fleurs1938.wav,en,fleurs1938,clean,synthetic,"The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others."
+data/synth/noisy_lowpass/en_05_fleurs1938.wav,en,fleurs1938,noisy_lowpass,synthetic,"The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others."
+data/synth/slow_slurred/en_05_fleurs1938.wav,en,fleurs1938,slow_slurred,synthetic,"The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others."
+data/synth/whisper/en_05_fleurs1938.wav,en,fleurs1938,whisper,synthetic,"The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others."
+data/synth/severe/en_05_fleurs1938.wav,en,fleurs1938,severe,synthetic,"The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others."
+data/synth/clean/en_06_fleurs1876.wav,en,fleurs1876,clean,synthetic,The Northern Marianas emergency management office said that there were no damages reported in the nation.
+data/synth/noisy_lowpass/en_06_fleurs1876.wav,en,fleurs1876,noisy_lowpass,synthetic,The Northern Marianas emergency management office said that there were no damages reported in the nation.
+data/synth/slow_slurred/en_06_fleurs1876.wav,en,fleurs1876,slow_slurred,synthetic,The Northern Marianas emergency management office said that there were no damages reported in the nation.
+data/synth/whisper/en_06_fleurs1876.wav,en,fleurs1876,whisper,synthetic,The Northern Marianas emergency management office said that there were no damages reported in the nation.
+data/synth/severe/en_06_fleurs1876.wav,en,fleurs1876,severe,synthetic,The Northern Marianas emergency management office said that there were no damages reported in the nation.
+data/synth/clean/en_07_fleurs1914.wav,en,fleurs1914,clean,synthetic,Twentieth century research has shown that there are two pools of genetic variation: hidden and expressed.
+data/synth/noisy_lowpass/en_07_fleurs1914.wav,en,fleurs1914,noisy_lowpass,synthetic,Twentieth century research has shown that there are two pools of genetic variation: hidden and expressed.
+data/synth/slow_slurred/en_07_fleurs1914.wav,en,fleurs1914,slow_slurred,synthetic,Twentieth century research has shown that there are two pools of genetic variation: hidden and expressed.
+data/synth/whisper/en_07_fleurs1914.wav,en,fleurs1914,whisper,synthetic,Twentieth century research has shown that there are two pools of genetic variation: hidden and expressed.
+data/synth/severe/en_07_fleurs1914.wav,en,fleurs1914,severe,synthetic,Twentieth century research has shown that there are two pools of genetic variation: hidden and expressed.
+data/synth/clean/en_08_fleurs1846.wav,en,fleurs1846,clean,synthetic,The aspect ratio of this format (dividing by twelve to obtain the simplest whole-number ratio) is therefore said to be 3:2.
+data/synth/noisy_lowpass/en_08_fleurs1846.wav,en,fleurs1846,noisy_lowpass,synthetic,The aspect ratio of this format (dividing by twelve to obtain the simplest whole-number ratio) is therefore said to be 3:2.
+data/synth/slow_slurred/en_08_fleurs1846.wav,en,fleurs1846,slow_slurred,synthetic,The aspect ratio of this format (dividing by twelve to obtain the simplest whole-number ratio) is therefore said to be 3:2.
+data/synth/whisper/en_08_fleurs1846.wav,en,fleurs1846,whisper,synthetic,The aspect ratio of this format (dividing by twelve to obtain the simplest whole-number ratio) is therefore said to be 3:2.
+data/synth/severe/en_08_fleurs1846.wav,en,fleurs1846,severe,synthetic,The aspect ratio of this format (dividing by twelve to obtain the simplest whole-number ratio) is therefore said to be 3:2.
+data/synth/clean/en_09_fleurs1806.wav,en,fleurs1806,clean,synthetic,"As light pollution in their heyday was not the kind of problem it is today, they are usually located in cities or at campuses, easier to reach than those built in modern times."
+data/synth/noisy_lowpass/en_09_fleurs1806.wav,en,fleurs1806,noisy_lowpass,synthetic,"As light pollution in their heyday was not the kind of problem it is today, they are usually located in cities or at campuses, easier to reach than those built in modern times."
+data/synth/slow_slurred/en_09_fleurs1806.wav,en,fleurs1806,slow_slurred,synthetic,"As light pollution in their heyday was not the kind of problem it is today, they are usually located in cities or at campuses, easier to reach than those built in modern times."
+data/synth/whisper/en_09_fleurs1806.wav,en,fleurs1806,whisper,synthetic,"As light pollution in their heyday was not the kind of problem it is today, they are usually located in cities or at campuses, easier to reach than those built in modern times."
+data/synth/severe/en_09_fleurs1806.wav,en,fleurs1806,severe,synthetic,"As light pollution in their heyday was not the kind of problem it is today, they are usually located in cities or at campuses, easier to reach than those built in modern times."
+data/synth/clean/en_10_fleurs1776.wav,en,fleurs1776,clean,synthetic,"Through the night between 150 and 200 copies were made, now known as ""Dunlap broadsides""."
+data/synth/noisy_lowpass/en_10_fleurs1776.wav,en,fleurs1776,noisy_lowpass,synthetic,"Through the night between 150 and 200 copies were made, now known as ""Dunlap broadsides""."
+data/synth/slow_slurred/en_10_fleurs1776.wav,en,fleurs1776,slow_slurred,synthetic,"Through the night between 150 and 200 copies were made, now known as ""Dunlap broadsides""."
+data/synth/whisper/en_10_fleurs1776.wav,en,fleurs1776,whisper,synthetic,"Through the night between 150 and 200 copies were made, now known as ""Dunlap broadsides""."
+data/synth/severe/en_10_fleurs1776.wav,en,fleurs1776,severe,synthetic,"Through the night between 150 and 200 copies were made, now known as ""Dunlap broadsides""."
+data/synth/clean/en_11_fleurs1729.wav,en,fleurs1729,clean,synthetic,"For example, each year students from Bennet School in North Carolina design a website about their trip to the State Capital, each year the website gets remodeled, but old versions are kept online to serve as a scrapbook."
+data/synth/noisy_lowpass/en_11_fleurs1729.wav,en,fleurs1729,noisy_lowpass,synthetic,"For example, each year students from Bennet School in North Carolina design a website about their trip to the State Capital, each year the website gets remodeled, but old versions are kept online to serve as a scrapbook."
+data/synth/slow_slurred/en_11_fleurs1729.wav,en,fleurs1729,slow_slurred,synthetic,"For example, each year students from Bennet School in North Carolina design a website about their trip to the State Capital, each year the website gets remodeled, but old versions are kept online to serve as a scrapbook."
+data/synth/whisper/en_11_fleurs1729.wav,en,fleurs1729,whisper,synthetic,"For example, each year students from Bennet School in North Carolina design a website about their trip to the State Capital, each year the website gets remodeled, but old versions are kept online to serve as a scrapbook."
+data/synth/severe/en_11_fleurs1729.wav,en,fleurs1729,severe,synthetic,"For example, each year students from Bennet School in North Carolina design a website about their trip to the State Capital, each year the website gets remodeled, but old versions are kept online to serve as a scrapbook."
+data/synth/clean/en_12_fleurs1855.wav,en,fleurs1855,clean,synthetic,"Lion prides act much like packs of wolves or dogs, animals surprisingly similar to lions (but not other big cats) in behavior, and also very deadly to their prey."
+data/synth/noisy_lowpass/en_12_fleurs1855.wav,en,fleurs1855,noisy_lowpass,synthetic,"Lion prides act much like packs of wolves or dogs, animals surprisingly similar to lions (but not other big cats) in behavior, and also very deadly to their prey."
+data/synth/slow_slurred/en_12_fleurs1855.wav,en,fleurs1855,slow_slurred,synthetic,"Lion prides act much like packs of wolves or dogs, animals surprisingly similar to lions (but not other big cats) in behavior, and also very deadly to their prey."
+data/synth/whisper/en_12_fleurs1855.wav,en,fleurs1855,whisper,synthetic,"Lion prides act much like packs of wolves or dogs, animals surprisingly similar to lions (but not other big cats) in behavior, and also very deadly to their prey."
+data/synth/severe/en_12_fleurs1855.wav,en,fleurs1855,severe,synthetic,"Lion prides act much like packs of wolves or dogs, animals surprisingly similar to lions (but not other big cats) in behavior, and also very deadly to their prey."
+data/synth/clean/en_13_fleurs1919.wav,en,fleurs1919,clean,synthetic,The city is also the base to climb the Nyiragongo volcano along with some of the cheapest Mountain Gorilla tracking in Africa.
+data/synth/noisy_lowpass/en_13_fleurs1919.wav,en,fleurs1919,noisy_lowpass,synthetic,The city is also the base to climb the Nyiragongo volcano along with some of the cheapest Mountain Gorilla tracking in Africa.
+data/synth/slow_slurred/en_13_fleurs1919.wav,en,fleurs1919,slow_slurred,synthetic,The city is also the base to climb the Nyiragongo volcano along with some of the cheapest Mountain Gorilla tracking in Africa.
+data/synth/whisper/en_13_fleurs1919.wav,en,fleurs1919,whisper,synthetic,The city is also the base to climb the Nyiragongo volcano along with some of the cheapest Mountain Gorilla tracking in Africa.
+data/synth/severe/en_13_fleurs1919.wav,en,fleurs1919,severe,synthetic,The city is also the base to climb the Nyiragongo volcano along with some of the cheapest Mountain Gorilla tracking in Africa.
+data/synth/clean/en_14_fleurs1802.wav,en,fleurs1802,clean,synthetic,The Internet combines elements of both mass and interpersonal communication.
+data/synth/noisy_lowpass/en_14_fleurs1802.wav,en,fleurs1802,noisy_lowpass,synthetic,The Internet combines elements of both mass and interpersonal communication.
+data/synth/slow_slurred/en_14_fleurs1802.wav,en,fleurs1802,slow_slurred,synthetic,The Internet combines elements of both mass and interpersonal communication.
+data/synth/whisper/en_14_fleurs1802.wav,en,fleurs1802,whisper,synthetic,The Internet combines elements of both mass and interpersonal communication.
+data/synth/severe/en_14_fleurs1802.wav,en,fleurs1802,severe,synthetic,The Internet combines elements of both mass and interpersonal communication.
+data/synth/clean/en_15_fleurs1992.wav,en,fleurs1992,clean,synthetic,"The term safari in popular use refers to overland travel to view the stunning African wildlife, particularly on savanna."
+data/synth/noisy_lowpass/en_15_fleurs1992.wav,en,fleurs1992,noisy_lowpass,synthetic,"The term safari in popular use refers to overland travel to view the stunning African wildlife, particularly on savanna."
+data/synth/slow_slurred/en_15_fleurs1992.wav,en,fleurs1992,slow_slurred,synthetic,"The term safari in popular use refers to overland travel to view the stunning African wildlife, particularly on savanna."
+data/synth/whisper/en_15_fleurs1992.wav,en,fleurs1992,whisper,synthetic,"The term safari in popular use refers to overland travel to view the stunning African wildlife, particularly on savanna."
+data/synth/severe/en_15_fleurs1992.wav,en,fleurs1992,severe,synthetic,"The term safari in popular use refers to overland travel to view the stunning African wildlife, particularly on savanna."
+data/synth/clean/en_16_fleurs2005.wav,en,fleurs2005,clean,synthetic,But there are a lot of things about birds that still look like a dinosaur.
+data/synth/noisy_lowpass/en_16_fleurs2005.wav,en,fleurs2005,noisy_lowpass,synthetic,But there are a lot of things about birds that still look like a dinosaur.
+data/synth/slow_slurred/en_16_fleurs2005.wav,en,fleurs2005,slow_slurred,synthetic,But there are a lot of things about birds that still look like a dinosaur.
+data/synth/whisper/en_16_fleurs2005.wav,en,fleurs2005,whisper,synthetic,But there are a lot of things about birds that still look like a dinosaur.
+data/synth/severe/en_16_fleurs2005.wav,en,fleurs2005,severe,synthetic,But there are a lot of things about birds that still look like a dinosaur.
+data/synth/clean/en_17_fleurs1982.wav,en,fleurs1982,clean,synthetic,"Women: It is recommended that any women travellers say that they are married, regardless of actual marital status."
+data/synth/noisy_lowpass/en_17_fleurs1982.wav,en,fleurs1982,noisy_lowpass,synthetic,"Women: It is recommended that any women travellers say that they are married, regardless of actual marital status."
+data/synth/slow_slurred/en_17_fleurs1982.wav,en,fleurs1982,slow_slurred,synthetic,"Women: It is recommended that any women travellers say that they are married, regardless of actual marital status."
+data/synth/whisper/en_17_fleurs1982.wav,en,fleurs1982,whisper,synthetic,"Women: It is recommended that any women travellers say that they are married, regardless of actual marital status."
+data/synth/severe/en_17_fleurs1982.wav,en,fleurs1982,severe,synthetic,"Women: It is recommended that any women travellers say that they are married, regardless of actual marital status."
+data/synth/clean/en_18_fleurs1674.wav,en,fleurs1674,clean,synthetic,"In some areas boiling water for a minute is enough, in others several minutes are needed."
+data/synth/noisy_lowpass/en_18_fleurs1674.wav,en,fleurs1674,noisy_lowpass,synthetic,"In some areas boiling water for a minute is enough, in others several minutes are needed."
+data/synth/slow_slurred/en_18_fleurs1674.wav,en,fleurs1674,slow_slurred,synthetic,"In some areas boiling water for a minute is enough, in others several minutes are needed."
+data/synth/whisper/en_18_fleurs1674.wav,en,fleurs1674,whisper,synthetic,"In some areas boiling water for a minute is enough, in others several minutes are needed."
+data/synth/severe/en_18_fleurs1674.wav,en,fleurs1674,severe,synthetic,"In some areas boiling water for a minute is enough, in others several minutes are needed."
+data/synth/clean/en_19_fleurs1952.wav,en,fleurs1952,clean,synthetic,"Anyone who's going to drive at high latitudes or over mountain passes should consider the possibility of snow, ice, or freezing temperatures."
+data/synth/noisy_lowpass/en_19_fleurs1952.wav,en,fleurs1952,noisy_lowpass,synthetic,"Anyone who's going to drive at high latitudes or over mountain passes should consider the possibility of snow, ice, or freezing temperatures."
+data/synth/slow_slurred/en_19_fleurs1952.wav,en,fleurs1952,slow_slurred,synthetic,"Anyone who's going to drive at high latitudes or over mountain passes should consider the possibility of snow, ice, or freezing temperatures."
+data/synth/whisper/en_19_fleurs1952.wav,en,fleurs1952,whisper,synthetic,"Anyone who's going to drive at high latitudes or over mountain passes should consider the possibility of snow, ice, or freezing temperatures."
+data/synth/severe/en_19_fleurs1952.wav,en,fleurs1952,severe,synthetic,"Anyone who's going to drive at high latitudes or over mountain passes should consider the possibility of snow, ice, or freezing temperatures."
+data/synth/clean/en_20_fleurs1752.wav,en,fleurs1752,clean,synthetic,"As a result, two fish species have become extinct, and two others have become endangered, including the humpback chub."
+data/synth/noisy_lowpass/en_20_fleurs1752.wav,en,fleurs1752,noisy_lowpass,synthetic,"As a result, two fish species have become extinct, and two others have become endangered, including the humpback chub."
+data/synth/slow_slurred/en_20_fleurs1752.wav,en,fleurs1752,slow_slurred,synthetic,"As a result, two fish species have become extinct, and two others have become endangered, including the humpback chub."
+data/synth/whisper/en_20_fleurs1752.wav,en,fleurs1752,whisper,synthetic,"As a result, two fish species have become extinct, and two others have become endangered, including the humpback chub."
+data/synth/severe/en_20_fleurs1752.wav,en,fleurs1752,severe,synthetic,"As a result, two fish species have become extinct, and two others have become endangered, including the humpback chub."
+data/synth/clean/en_21_fleurs1749.wav,en,fleurs1749,clean,synthetic,"It was ruled by the ""Vichy"" French. These were French people who had made peace with the Germans in 1940 and worked with the invaders instead of fighting them."
+data/synth/noisy_lowpass/en_21_fleurs1749.wav,en,fleurs1749,noisy_lowpass,synthetic,"It was ruled by the ""Vichy"" French. These were French people who had made peace with the Germans in 1940 and worked with the invaders instead of fighting them."
+data/synth/slow_slurred/en_21_fleurs1749.wav,en,fleurs1749,slow_slurred,synthetic,"It was ruled by the ""Vichy"" French. These were French people who had made peace with the Germans in 1940 and worked with the invaders instead of fighting them."
+data/synth/whisper/en_21_fleurs1749.wav,en,fleurs1749,whisper,synthetic,"It was ruled by the ""Vichy"" French. These were French people who had made peace with the Germans in 1940 and worked with the invaders instead of fighting them."
+data/synth/severe/en_21_fleurs1749.wav,en,fleurs1749,severe,synthetic,"It was ruled by the ""Vichy"" French. These were French people who had made peace with the Germans in 1940 and worked with the invaders instead of fighting them."
+data/synth/clean/en_22_fleurs1705.wav,en,fleurs1705,clean,synthetic,"On 15 August 1940, the Allies invaded southern France, the invasion was called ""Operation Dragoon""."
+data/synth/noisy_lowpass/en_22_fleurs1705.wav,en,fleurs1705,noisy_lowpass,synthetic,"On 15 August 1940, the Allies invaded southern France, the invasion was called ""Operation Dragoon""."
+data/synth/slow_slurred/en_22_fleurs1705.wav,en,fleurs1705,slow_slurred,synthetic,"On 15 August 1940, the Allies invaded southern France, the invasion was called ""Operation Dragoon""."
+data/synth/whisper/en_22_fleurs1705.wav,en,fleurs1705,whisper,synthetic,"On 15 August 1940, the Allies invaded southern France, the invasion was called ""Operation Dragoon""."
+data/synth/severe/en_22_fleurs1705.wav,en,fleurs1705,severe,synthetic,"On 15 August 1940, the Allies invaded southern France, the invasion was called ""Operation Dragoon""."
+data/synth/clean/en_23_fleurs1662.wav,en,fleurs1662,clean,synthetic,Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table.
+data/synth/noisy_lowpass/en_23_fleurs1662.wav,en,fleurs1662,noisy_lowpass,synthetic,Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table.
+data/synth/slow_slurred/en_23_fleurs1662.wav,en,fleurs1662,slow_slurred,synthetic,Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table.
+data/synth/whisper/en_23_fleurs1662.wav,en,fleurs1662,whisper,synthetic,Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table.
+data/synth/severe/en_23_fleurs1662.wav,en,fleurs1662,severe,synthetic,Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table.
+data/synth/clean/en_24_fleurs1858.wav,en,fleurs1858,clean,synthetic,"Danielle Lantagne, a UN expert on the disease, stated the outbreak was likely caused by the peacekeepers."
+data/synth/noisy_lowpass/en_24_fleurs1858.wav,en,fleurs1858,noisy_lowpass,synthetic,"Danielle Lantagne, a UN expert on the disease, stated the outbreak was likely caused by the peacekeepers."
+data/synth/slow_slurred/en_24_fleurs1858.wav,en,fleurs1858,slow_slurred,synthetic,"Danielle Lantagne, a UN expert on the disease, stated the outbreak was likely caused by the peacekeepers."
+data/synth/whisper/en_24_fleurs1858.wav,en,fleurs1858,whisper,synthetic,"Danielle Lantagne, a UN expert on the disease, stated the outbreak was likely caused by the peacekeepers."
+data/synth/severe/en_24_fleurs1858.wav,en,fleurs1858,severe,synthetic,"Danielle Lantagne, a UN expert on the disease, stated the outbreak was likely caused by the peacekeepers."
+data/synth/clean/ta_00_fleurs1792.wav,ta,fleurs1792,clean,synthetic,இது வேதியியல் ph என அழைக்கப்படுகிறது நீங்கள் சிவப்பு முட்டைக்கோஸ் சாற்றைப் பயன்படுத்தி ஒரு குறிகாட்டியை உருவாக்கலாம்
+data/synth/noisy_lowpass/ta_00_fleurs1792.wav,ta,fleurs1792,noisy_lowpass,synthetic,இது வேதியியல் ph என அழைக்கப்படுகிறது நீங்கள் சிவப்பு முட்டைக்கோஸ் சாற்றைப் பயன்படுத்தி ஒரு குறிகாட்டியை உருவாக்கலாம்
+data/synth/slow_slurred/ta_00_fleurs1792.wav,ta,fleurs1792,slow_slurred,synthetic,இது வேதியியல் ph என அழைக்கப்படுகிறது நீங்கள் சிவப்பு முட்டைக்கோஸ் சாற்றைப் பயன்படுத்தி ஒரு குறிகாட்டியை உருவாக்கலாம்
+data/synth/whisper/ta_00_fleurs1792.wav,ta,fleurs1792,whisper,synthetic,இது வேதியியல் ph என அழைக்கப்படுகிறது நீங்கள் சிவப்பு முட்டைக்கோஸ் சாற்றைப் பயன்படுத்தி ஒரு குறிகாட்டியை உருவாக்கலாம்
+data/synth/severe/ta_00_fleurs1792.wav,ta,fleurs1792,severe,synthetic,இது வேதியியல் ph என அழைக்கப்படுகிறது நீங்கள் சிவப்பு முட்டைக்கோஸ் சாற்றைப் பயன்படுத்தி ஒரு குறிகாட்டியை உருவாக்கலாம்
+data/synth/clean/ta_01_fleurs1891.wav,ta,fleurs1891,clean,synthetic,லக்கா சிங் பஜனையை வழங்கினார் பாடகர் ராஜு கண்டெல்வலும் அவருடன் வந்திருந்தார்
+data/synth/noisy_lowpass/ta_01_fleurs1891.wav,ta,fleurs1891,noisy_lowpass,synthetic,லக்கா சிங் பஜனையை வழங்கினார் பாடகர் ராஜு கண்டெல்வலும் அவருடன் வந்திருந்தார்
+data/synth/slow_slurred/ta_01_fleurs1891.wav,ta,fleurs1891,slow_slurred,synthetic,லக்கா சிங் பஜனையை வழங்கினார் பாடகர் ராஜு கண்டெல்வலும் அவருடன் வந்திருந்தார்
+data/synth/whisper/ta_01_fleurs1891.wav,ta,fleurs1891,whisper,synthetic,லக்கா சிங் பஜனையை வழங்கினார் பாடகர் ராஜு கண்டெல்வலும் அவருடன் வந்திருந்தார்
+data/synth/severe/ta_01_fleurs1891.wav,ta,fleurs1891,severe,synthetic,லக்கா சிங் பஜனையை வழங்கினார் பாடகர் ராஜு கண்டெல்வலும் அவருடன் வந்திருந்தார்
+data/synth/clean/ta_02_fleurs1800.wav,ta,fleurs1800,clean,synthetic,அந்தப் பாலம் செப்டெம்பர் 2017 இல் பிரேசிலிய சுங்கத்துறை சோதனைச் சாவடிகள் தயாரானதும் முழுவதுமாக செயல்படத் திட்டமிடப் பட்டுள்ளது
+data/synth/noisy_lowpass/ta_02_fleurs1800.wav,ta,fleurs1800,noisy_lowpass,synthetic,அந்தப் பாலம் செப்டெம்பர் 2017 இல் பிரேசிலிய சுங்கத்துறை சோதனைச் சாவடிகள் தயாரானதும் முழுவதுமாக செயல்படத் திட்டமிடப் பட்டுள்ளது
+data/synth/slow_slurred/ta_02_fleurs1800.wav,ta,fleurs1800,slow_slurred,synthetic,அந்தப் பாலம் செப்டெம்பர் 2017 இல் பிரேசிலிய சுங்கத்துறை சோதனைச் சாவடிகள் தயாரானதும் முழுவதுமாக செயல்படத் திட்டமிடப் பட்டுள்ளது
+data/synth/whisper/ta_02_fleurs1800.wav,ta,fleurs1800,whisper,synthetic,அந்தப் பாலம் செப்டெம்பர் 2017 இல் பிரேசிலிய சுங்கத்துறை சோதனைச் சாவடிகள் தயாரானதும் முழுவதுமாக செயல்படத் திட்டமிடப் பட்டுள்ளது
+data/synth/severe/ta_02_fleurs1800.wav,ta,fleurs1800,severe,synthetic,அந்தப் பாலம் செப்டெம்பர் 2017 இல் பிரேசிலிய சுங்கத்துறை சோதனைச் சாவடிகள் தயாரானதும் முழுவதுமாக செயல்படத் திட்டமிடப் பட்டுள்ளது
+data/synth/clean/ta_03_fleurs1752.wav,ta,fleurs1752,clean,synthetic,இதன் விளைவாக இரண்டு2 மீன் வகைகள் அழிந்துவிட்டன மேலும் ஹம்ப்பேக்  சப் உட்பட மற்ற இரண்டு 2 அழியும் நிலையில் உள்ளன
+data/synth/noisy_lowpass/ta_03_fleurs1752.wav,ta,fleurs1752,noisy_lowpass,synthetic,இதன் விளைவாக இரண்டு2 மீன் வகைகள் அழிந்துவிட்டன மேலும் ஹம்ப்பேக்  சப் உட்பட மற்ற இரண்டு 2 அழியும் நிலையில் உள்ளன
+data/synth/slow_slurred/ta_03_fleurs1752.wav,ta,fleurs1752,slow_slurred,synthetic,இதன் விளைவாக இரண்டு2 மீன் வகைகள் அழிந்துவிட்டன மேலும் ஹம்ப்பேக்  சப் உட்பட மற்ற இரண்டு 2 அழியும் நிலையில் உள்ளன
+data/synth/whisper/ta_03_fleurs1752.wav,ta,fleurs1752,whisper,synthetic,இதன் விளைவாக இரண்டு2 மீன் வகைகள் அழிந்துவிட்டன மேலும் ஹம்ப்பேக்  சப் உட்பட மற்ற இரண்டு 2 அழியும் நிலையில் உள்ளன
+data/synth/severe/ta_03_fleurs1752.wav,ta,fleurs1752,severe,synthetic,இதன் விளைவாக இரண்டு2 மீன் வகைகள் அழிந்துவிட்டன மேலும் ஹம்ப்பேக்  சப் உட்பட மற்ற இரண்டு 2 அழியும் நிலையில் உள்ளன
+data/synth/clean/ta_04_fleurs1917.wav,ta,fleurs1917,clean,synthetic,ரோம் நகரில் பல இடங்களில் ஏராளமான பெரிய தொலைக்காட்சித் திரைகள் அமைக்கப்பட்டு மக்கள் இந்த விழாவைக் காண முடிந்தது
+data/synth/noisy_lowpass/ta_04_fleurs1917.wav,ta,fleurs1917,noisy_lowpass,synthetic,ரோம் நகரில் பல இடங்களில் ஏராளமான பெரிய தொலைக்காட்சித் திரைகள் அமைக்கப்பட்டு மக்கள் இந்த விழாவைக் காண முடிந்தது
+data/synth/slow_slurred/ta_04_fleurs1917.wav,ta,fleurs1917,slow_slurred,synthetic,ரோம் நகரில் பல இடங்களில் ஏராளமான பெரிய தொலைக்காட்சித் திரைகள் அமைக்கப்பட்டு மக்கள் இந்த விழாவைக் காண முடிந்தது
+data/synth/whisper/ta_04_fleurs1917.wav,ta,fleurs1917,whisper,synthetic,ரோம் நகரில் பல இடங்களில் ஏராளமான பெரிய தொலைக்காட்சித் திரைகள் அமைக்கப்பட்டு மக்கள் இந்த விழாவைக் காண முடிந்தது
+data/synth/severe/ta_04_fleurs1917.wav,ta,fleurs1917,severe,synthetic,ரோம் நகரில் பல இடங்களில் ஏராளமான பெரிய தொலைக்காட்சித் திரைகள் அமைக்கப்பட்டு மக்கள் இந்த விழாவைக் காண முடிந்தது
+data/synth/clean/ta_05_fleurs1740.wav,ta,fleurs1740,clean,synthetic,பிரமிட் ஒலி மற்றும் ஒளி நிகழ்ச்சி ஆகியவை இந்தப் பகுதியில் குழந்தைகளுக்கு மிக சுவாரஸ்யமான விஷயங்களில் ஒன்றாகும்
+data/synth/noisy_lowpass/ta_05_fleurs1740.wav,ta,fleurs1740,noisy_lowpass,synthetic,பிரமிட் ஒலி மற்றும் ஒளி நிகழ்ச்சி ஆகியவை இந்தப் பகுதியில் குழந்தைகளுக்கு மிக சுவாரஸ்யமான விஷயங்களில் ஒன்றாகும்
+data/synth/slow_slurred/ta_05_fleurs1740.wav,ta,fleurs1740,slow_slurred,synthetic,பிரமிட் ஒலி மற்றும் ஒளி நிகழ்ச்சி ஆகியவை இந்தப் பகுதியில் குழந்தைகளுக்கு மிக சுவாரஸ்யமான விஷயங்களில் ஒன்றாகும்
+data/synth/whisper/ta_05_fleurs1740.wav,ta,fleurs1740,whisper,synthetic,பிரமிட் ஒலி மற்றும் ஒளி நிகழ்ச்சி ஆகியவை இந்தப் பகுதியில் குழந்தைகளுக்கு மிக சுவாரஸ்யமான விஷயங்களில் ஒன்றாகும்
+data/synth/severe/ta_05_fleurs1740.wav,ta,fleurs1740,severe,synthetic,பிரமிட் ஒலி மற்றும் ஒளி நிகழ்ச்சி ஆகியவை இந்தப் பகுதியில் குழந்தைகளுக்கு மிக சுவாரஸ்யமான விஷயங்களில் ஒன்றாகும்
+data/synth/clean/ta_06_fleurs1861.wav,ta,fleurs1861,clean,synthetic,அதன் பலனாக நடிகர்களும் கூட மேடையின் மீது கஞ்சாவை புகைக்கிறார்கள் மற்றும் தியேட்டரும் கூட பார்வையாளர்களை அதில் இணைய உற்சாகப்படுத்துகிறது
+data/synth/noisy_lowpass/ta_06_fleurs1861.wav,ta,fleurs1861,noisy_lowpass,synthetic,அதன் பலனாக நடிகர்களும் கூட மேடையின் மீது கஞ்சாவை புகைக்கிறார்கள் மற்றும் தியேட்டரும் கூட பார்வையாளர்களை அதில் இணைய உற்சாகப்படுத்துகிறது
+data/synth/slow_slurred/ta_06_fleurs1861.wav,ta,fleurs1861,slow_slurred,synthetic,அதன் பலனாக நடிகர்களும் கூட மேடையின் மீது கஞ்சாவை புகைக்கிறார்கள் மற்றும் தியேட்டரும் கூட பார்வையாளர்களை அதில் இணைய உற்சாகப்படுத்துகிறது
+data/synth/whisper/ta_06_fleurs1861.wav,ta,fleurs1861,whisper,synthetic,அதன் பலனாக நடிகர்களும் கூட மேடையின் மீது கஞ்சாவை புகைக்கிறார்கள் மற்றும் தியேட்டரும் கூட பார்வையாளர்களை அதில் இணைய உற்சாகப்படுத்துகிறது
+data/synth/severe/ta_06_fleurs1861.wav,ta,fleurs1861,severe,synthetic,அதன் பலனாக நடிகர்களும் கூட மேடையின் மீது கஞ்சாவை புகைக்கிறார்கள் மற்றும் தியேட்டரும் கூட பார்வையாளர்களை அதில் இணைய உற்சாகப்படுத்துகிறது
+data/synth/clean/ta_07_fleurs1755.wav,ta,fleurs1755,clean,synthetic,ஒரு வெடிகுண்டு ஆளுனர் அதிகாரி அலுவலகத்தின் வெளியே வெடித்தது
+data/synth/noisy_lowpass/ta_07_fleurs1755.wav,ta,fleurs1755,noisy_lowpass,synthetic,ஒரு வெடிகுண்டு ஆளுனர் அதிகாரி அலுவலகத்தின் வெளியே வெடித்தது
+data/synth/slow_slurred/ta_07_fleurs1755.wav,ta,fleurs1755,slow_slurred,synthetic,ஒரு வெடிகுண்டு ஆளுனர் அதிகாரி அலுவலகத்தின் வெளியே வெடித்தது
+data/synth/whisper/ta_07_fleurs1755.wav,ta,fleurs1755,whisper,synthetic,ஒரு வெடிகுண்டு ஆளுனர் அதிகாரி அலுவலகத்தின் வெளியே வெடித்தது
+data/synth/severe/ta_07_fleurs1755.wav,ta,fleurs1755,severe,synthetic,ஒரு வெடிகுண்டு ஆளுனர் அதிகாரி அலுவலகத்தின் வெளியே வெடித்தது
+data/synth/clean/ta_08_fleurs2006.wav,ta,fleurs2006,clean,synthetic,கால்சியம் மற்றும் பொட்டாசியம் போன்ற தனிமங்கள் உலோகங்களாக கருதப்படுகின்றன நிச்சயமாக தங்கம் வெள்ளி போன்ற உலோகங்களும் அதில் உள்ளன
+data/synth/noisy_lowpass/ta_08_fleurs2006.wav,ta,fleurs2006,noisy_lowpass,synthetic,கால்சியம் மற்றும் பொட்டாசியம் போன்ற தனிமங்கள் உலோகங்களாக கருதப்படுகின்றன நிச்சயமாக தங்கம் வெள்ளி போன்ற உலோகங்களும் அதில் உள்ளன
+data/synth/slow_slurred/ta_08_fleurs2006.wav,ta,fleurs2006,slow_slurred,synthetic,கால்சியம் மற்றும் பொட்டாசியம் போன்ற தனிமங்கள் உலோகங்களாக கருதப்படுகின்றன நிச்சயமாக தங்கம் வெள்ளி போன்ற உலோகங்களும் அதில் உள்ளன
+data/synth/whisper/ta_08_fleurs2006.wav,ta,fleurs2006,whisper,synthetic,கால்சியம் மற்றும் பொட்டாசியம் போன்ற தனிமங்கள் உலோகங்களாக கருதப்படுகின்றன நிச்சயமாக தங்கம் வெள்ளி போன்ற உலோகங்களும் அதில் உள்ளன
+data/synth/severe/ta_08_fleurs2006.wav,ta,fleurs2006,severe,synthetic,கால்சியம் மற்றும் பொட்டாசியம் போன்ற தனிமங்கள் உலோகங்களாக கருதப்படுகின்றன நிச்சயமாக தங்கம் வெள்ளி போன்ற உலோகங்களும் அதில் உள்ளன
+data/synth/clean/ta_09_fleurs1883.wav,ta,fleurs1883,clean,synthetic,பாலத்தின் கீழ் செங்குத்து நீளம் 15 மீட்டராக உள்ளது ஆகஸ்ட் 2011-இல் கட்டுமானப் பணிகள் நிறைவடைந்தன ஆனால் மார்ச் 2017-ஆம் ஆண்டு வரை போக்குவரத்துக்குத் திறக்கப்படவில்லை
+data/synth/noisy_lowpass/ta_09_fleurs1883.wav,ta,fleurs1883,noisy_lowpass,synthetic,பாலத்தின் கீழ் செங்குத்து நீளம் 15 மீட்டராக உள்ளது ஆகஸ்ட் 2011-இல் கட்டுமானப் பணிகள் நிறைவடைந்தன ஆனால் மார்ச் 2017-ஆம் ஆண்டு வரை போக்குவரத்துக்குத் திறக்கப்படவில்லை
+data/synth/slow_slurred/ta_09_fleurs1883.wav,ta,fleurs1883,slow_slurred,synthetic,பாலத்தின் கீழ் செங்குத்து நீளம் 15 மீட்டராக உள்ளது ஆகஸ்ட் 2011-இல் கட்டுமானப் பணிகள் நிறைவடைந்தன ஆனால் மார்ச் 2017-ஆம் ஆண்டு வரை போக்குவரத்துக்குத் திறக்கப்படவில்லை
+data/synth/whisper/ta_09_fleurs1883.wav,ta,fleurs1883,whisper,synthetic,பாலத்தின் கீழ் செங்குத்து நீளம் 15 மீட்டராக உள்ளது ஆகஸ்ட் 2011-இல் கட்டுமானப் பணிகள் நிறைவடைந்தன ஆனால் மார்ச் 2017-ஆம் ஆண்டு வரை போக்குவரத்துக்குத் திறக்கப்படவில்லை
+data/synth/severe/ta_09_fleurs1883.wav,ta,fleurs1883,severe,synthetic,பாலத்தின் கீழ் செங்குத்து நீளம் 15 மீட்டராக உள்ளது ஆகஸ்ட் 2011-இல் கட்டுமானப் பணிகள் நிறைவடைந்தன ஆனால் மார்ச் 2017-ஆம் ஆண்டு வரை போக்குவரத்துக்குத் திறக்கப்படவில்லை
+data/synth/clean/ta_10_fleurs1805.wav,ta,fleurs1805,clean,synthetic,வழக்கமாக சின்ட்ராவுக்கு செல்லும் ஸ்காட்டர்ப் பேருந்து 403 கேபோ டா ரோகாவில் நிற்கிறது
+data/synth/noisy_lowpass/ta_10_fleurs1805.wav,ta,fleurs1805,noisy_lowpass,synthetic,வழக்கமாக சின்ட்ராவுக்கு செல்லும் ஸ்காட்டர்ப் பேருந்து 403 கேபோ டா ரோகாவில் நிற்கிறது
+data/synth/slow_slurred/ta_10_fleurs1805.wav,ta,fleurs1805,slow_slurred,synthetic,வழக்கமாக சின்ட்ராவுக்கு செல்லும் ஸ்காட்டர்ப் பேருந்து 403 கேபோ டா ரோகாவில் நிற்கிறது
+data/synth/whisper/ta_10_fleurs1805.wav,ta,fleurs1805,whisper,synthetic,வழக்கமாக சின்ட்ராவுக்கு செல்லும் ஸ்காட்டர்ப் பேருந்து 403 கேபோ டா ரோகாவில் நிற்கிறது
+data/synth/severe/ta_10_fleurs1805.wav,ta,fleurs1805,severe,synthetic,வழக்கமாக சின்ட்ராவுக்கு செல்லும் ஸ்காட்டர்ப் பேருந்து 403 கேபோ டா ரோகாவில் நிற்கிறது
+data/synth/clean/ta_11_fleurs1761.wav,ta,fleurs1761,clean,synthetic,கழிவறை தேவைப்பட்ட மூதாட்டியின் இடத்தை புகைப்படக் கலைஞர்கள் எடுத்துக்கொண்டனர் மெண்டோசா சுட்டுக் கொல்லப்பட்டார்
+data/synth/noisy_lowpass/ta_11_fleurs1761.wav,ta,fleurs1761,noisy_lowpass,synthetic,கழிவறை தேவைப்பட்ட மூதாட்டியின் இடத்தை புகைப்படக் கலைஞர்கள் எடுத்துக்கொண்டனர் மெண்டோசா சுட்டுக் கொல்லப்பட்டார்
+data/synth/slow_slurred/ta_11_fleurs1761.wav,ta,fleurs1761,slow_slurred,synthetic,கழிவறை தேவைப்பட்ட மூதாட்டியின் இடத்தை புகைப்படக் கலைஞர்கள் எடுத்துக்கொண்டனர் மெண்டோசா சுட்டுக் கொல்லப்பட்டார்
+data/synth/whisper/ta_11_fleurs1761.wav,ta,fleurs1761,whisper,synthetic,கழிவறை தேவைப்பட்ட மூதாட்டியின் இடத்தை புகைப்படக் கலைஞர்கள் எடுத்துக்கொண்டனர் மெண்டோசா சுட்டுக் கொல்லப்பட்டார்
+data/synth/severe/ta_11_fleurs1761.wav,ta,fleurs1761,severe,synthetic,கழிவறை தேவைப்பட்ட மூதாட்டியின் இடத்தை புகைப்படக் கலைஞர்கள் எடுத்துக்கொண்டனர் மெண்டோசா சுட்டுக் கொல்லப்பட்டார்
+data/synth/clean/ta_12_fleurs1876.wav,ta,fleurs1876,clean,synthetic,நாட்டில் எந்தச் சேதமும் ஏற்படவில்லை என்று வடக்கு மரியானாஸ் அவசரநிலை மேலாண்மை அலுவலகம் தெரிவித்துள்ளது
+data/synth/noisy_lowpass/ta_12_fleurs1876.wav,ta,fleurs1876,noisy_lowpass,synthetic,நாட்டில் எந்தச் சேதமும் ஏற்படவில்லை என்று வடக்கு மரியானாஸ் அவசரநிலை மேலாண்மை அலுவலகம் தெரிவித்துள்ளது
+data/synth/slow_slurred/ta_12_fleurs1876.wav,ta,fleurs1876,slow_slurred,synthetic,நாட்டில் எந்தச் சேதமும் ஏற்படவில்லை என்று வடக்கு மரியானாஸ் அவசரநிலை மேலாண்மை அலுவலகம் தெரிவித்துள்ளது
+data/synth/whisper/ta_12_fleurs1876.wav,ta,fleurs1876,whisper,synthetic,நாட்டில் எந்தச் சேதமும் ஏற்படவில்லை என்று வடக்கு மரியானாஸ் அவசரநிலை மேலாண்மை அலுவலகம் தெரிவித்துள்ளது
+data/synth/severe/ta_12_fleurs1876.wav,ta,fleurs1876,severe,synthetic,நாட்டில் எந்தச் சேதமும் ஏற்படவில்லை என்று வடக்கு மரியானாஸ் அவசரநிலை மேலாண்மை அலுவலகம் தெரிவித்துள்ளது
+data/synth/clean/ta_13_fleurs1675.wav,ta,fleurs1675,clean,synthetic,எல்லாப் பெயர்ச்சொற்களும் sie என்ற வார்த்தையுடன் எப்போதும் ஒரு வாக்கியத்தின் நடுவில் கூட கேப்பிடல் எழுத்துடன் தொடங்குகின்றன
+data/synth/noisy_lowpass/ta_13_fleurs1675.wav,ta,fleurs1675,noisy_lowpass,synthetic,எல்லாப் பெயர்ச்சொற்களும் sie என்ற வார்த்தையுடன் எப்போதும் ஒரு வாக்கியத்தின் நடுவில் கூட கேப்பிடல் எழுத்துடன் தொடங்குகின்றன
+data/synth/slow_slurred/ta_13_fleurs1675.wav,ta,fleurs1675,slow_slurred,synthetic,எல்லாப் பெயர்ச்சொற்களும் sie என்ற வார்த்தையுடன் எப்போதும் ஒரு வாக்கியத்தின் நடுவில் கூட கேப்பிடல் எழுத்துடன் தொடங்குகின்றன
+data/synth/whisper/ta_13_fleurs1675.wav,ta,fleurs1675,whisper,synthetic,எல்லாப் பெயர்ச்சொற்களும் sie என்ற வார்த்தையுடன் எப்போதும் ஒரு வாக்கியத்தின் நடுவில் கூட கேப்பிடல் எழுத்துடன் தொடங்குகின்றன
+data/synth/severe/ta_13_fleurs1675.wav,ta,fleurs1675,severe,synthetic,எல்லாப் பெயர்ச்சொற்களும் sie என்ற வார்த்தையுடன் எப்போதும் ஒரு வாக்கியத்தின் நடுவில் கூட கேப்பிடல் எழுத்துடன் தொடங்குகின்றன
+data/synth/clean/ta_14_fleurs1705.wav,ta,fleurs1705,clean,synthetic,15 ஆம் தேதி ஆகஸ்ட் மாதம் 1940 ஆம் ஆண்டு நட்பு நாடுகள் தெற்கு பிரான்சில் ஊடுருவியதை அடுத்து அந்த ஊடுருவல் ஆபரேஷன் டிராகன்' என அழைக்கப்பட்டது
+data/synth/noisy_lowpass/ta_14_fleurs1705.wav,ta,fleurs1705,noisy_lowpass,synthetic,15 ஆம் தேதி ஆகஸ்ட் மாதம் 1940 ஆம் ஆண்டு நட்பு நாடுகள் தெற்கு பிரான்சில் ஊடுருவியதை அடுத்து அந்த ஊடுருவல் ஆபரேஷன் டிராகன்' என அழைக்கப்பட்டது
+data/synth/slow_slurred/ta_14_fleurs1705.wav,ta,fleurs1705,slow_slurred,synthetic,15 ஆம் தேதி ஆகஸ்ட் மாதம் 1940 ஆம் ஆண்டு நட்பு நாடுகள் தெற்கு பிரான்சில் ஊடுருவியதை அடுத்து அந்த ஊடுருவல் ஆபரேஷன் டிராகன்' என அழைக்கப்பட்டது
+data/synth/whisper/ta_14_fleurs1705.wav,ta,fleurs1705,whisper,synthetic,15 ஆம் தேதி ஆகஸ்ட் மாதம் 1940 ஆம் ஆண்டு நட்பு நாடுகள் தெற்கு பிரான்சில் ஊடுருவியதை அடுத்து அந்த ஊடுருவல் ஆபரேஷன் டிராகன்' என அழைக்கப்பட்டது
+data/synth/severe/ta_14_fleurs1705.wav,ta,fleurs1705,severe,synthetic,15 ஆம் தேதி ஆகஸ்ட் மாதம் 1940 ஆம் ஆண்டு நட்பு நாடுகள் தெற்கு பிரான்சில் ஊடுருவியதை அடுத்து அந்த ஊடுருவல் ஆபரேஷன் டிராகன்' என அழைக்கப்பட்டது
+data/synth/clean/ta_15_fleurs1851.wav,ta,fleurs1851,clean,synthetic,ரிப் கரண்ட்கள் என்பவை பெரும்பாலும் பாறை உள்ள இடங்கள் அல்லது அது போன்ற இடங்களில் கடற்கரையிலிருந்து வரும் அலைகளின் எதிர் ஓட்டமாகும்
+data/synth/noisy_lowpass/ta_15_fleurs1851.wav,ta,fleurs1851,noisy_lowpass,synthetic,ரிப் கரண்ட்கள் என்பவை பெரும்பாலும் பாறை உள்ள இடங்கள் அல்லது அது போன்ற இடங்களில் கடற்கரையிலிருந்து வரும் அலைகளின் எதிர் ஓட்டமாகும்
+data/synth/slow_slurred/ta_15_fleurs1851.wav,ta,fleurs1851,slow_slurred,synthetic,ரிப் கரண்ட்கள் என்பவை பெரும்பாலும் பாறை உள்ள இடங்கள் அல்லது அது போன்ற இடங்களில் கடற்கரையிலிருந்து வரும் அலைகளின் எதிர் ஓட்டமாகும்
+data/synth/whisper/ta_15_fleurs1851.wav,ta,fleurs1851,whisper,synthetic,ரிப் கரண்ட்கள் என்பவை பெரும்பாலும் பாறை உள்ள இடங்கள் அல்லது அது போன்ற இடங்களில் கடற்கரையிலிருந்து வரும் அலைகளின் எதிர் ஓட்டமாகும்
+data/synth/severe/ta_15_fleurs1851.wav,ta,fleurs1851,severe,synthetic,ரிப் கரண்ட்கள் என்பவை பெரும்பாலும் பாறை உள்ள இடங்கள் அல்லது அது போன்ற இடங்களில் கடற்கரையிலிருந்து வரும் அலைகளின் எதிர் ஓட்டமாகும்
+data/synth/clean/ta_16_fleurs1810.wav,ta,fleurs1810,clean,synthetic,கலிஃபோர்னியா கவர்னர் அர்னால்ட் ஸ்வார்ஸ்னேக்கர் சிறார்களுக்கு வன்முறை வீடியோ கேம்களை விற்பனை செய்வதையோ அல்லது வாடகைக்கு விடுவதையோ தடை செய்யும் மசோதாவில் கையெழுத்திட்டார்
+data/synth/noisy_lowpass/ta_16_fleurs1810.wav,ta,fleurs1810,noisy_lowpass,synthetic,கலிஃபோர்னியா கவர்னர் அர்னால்ட் ஸ்வார்ஸ்னேக்கர் சிறார்களுக்கு வன்முறை வீடியோ கேம்களை விற்பனை செய்வதையோ அல்லது வாடகைக்கு விடுவதையோ தடை செய்யும் மசோதாவில் கையெழுத்திட்டார்
+data/synth/slow_slurred/ta_16_fleurs1810.wav,ta,fleurs1810,slow_slurred,synthetic,கலிஃபோர்னியா கவர்னர் அர்னால்ட் ஸ்வார்ஸ்னேக்கர் சிறார்களுக்கு வன்முறை வீடியோ கேம்களை விற்பனை செய்வதையோ அல்லது வாடகைக்கு விடுவதையோ தடை செய்யும் மசோதாவில் கையெழுத்திட்டார்
+data/synth/whisper/ta_16_fleurs1810.wav,ta,fleurs1810,whisper,synthetic,கலிஃபோர்னியா கவர்னர் அர்னால்ட் ஸ்வார்ஸ்னேக்கர் சிறார்களுக்கு வன்முறை வீடியோ கேம்களை விற்பனை செய்வதையோ அல்லது வாடகைக்கு விடுவதையோ தடை செய்யும் மசோதாவில் கையெழுத்திட்டார்
+data/synth/severe/ta_16_fleurs1810.wav,ta,fleurs1810,severe,synthetic,கலிஃபோர்னியா கவர்னர் அர்னால்ட் ஸ்வார்ஸ்னேக்கர் சிறார்களுக்கு வன்முறை வீடியோ கேம்களை விற்பனை செய்வதையோ அல்லது வாடகைக்கு விடுவதையோ தடை செய்யும் மசோதாவில் கையெழுத்திட்டார்
+data/synth/clean/ta_17_fleurs1793.wav,ta,fleurs1793,clean,synthetic,உங்களுக்கு நாட்டுப்புற சாலைகளில் பயணம் செய்யும் பழக்கம் இல்லையெனில் விழிப்பாக இருங்கள் செங்குத்தான பாதைகள் குறுகிய சந்துகள் மற்றும் சிறிதான வளைவுகள் ஆகியவை அதிகம் தோன்றும்
+data/synth/noisy_lowpass/ta_17_fleurs1793.wav,ta,fleurs1793,noisy_lowpass,synthetic,உங்களுக்கு நாட்டுப்புற சாலைகளில் பயணம் செய்யும் பழக்கம் இல்லையெனில் விழிப்பாக இருங்கள் செங்குத்தான பாதைகள் குறுகிய சந்துகள் மற்றும் சிறிதான வளைவுகள் ஆகியவை அதிகம் தோன்றும்
+data/synth/slow_slurred/ta_17_fleurs1793.wav,ta,fleurs1793,slow_slurred,synthetic,உங்களுக்கு நாட்டுப்புற சாலைகளில் பயணம் செய்யும் பழக்கம் இல்லையெனில் விழிப்பாக இருங்கள் செங்குத்தான பாதைகள் குறுகிய சந்துகள் மற்றும் சிறிதான வளைவுகள் ஆகியவை அதிகம் தோன்றும்
+data/synth/whisper/ta_17_fleurs1793.wav,ta,fleurs1793,whisper,synthetic,உங்களுக்கு நாட்டுப்புற சாலைகளில் பயணம் செய்யும் பழக்கம் இல்லையெனில் விழிப்பாக இருங்கள் செங்குத்தான பாதைகள் குறுகிய சந்துகள் மற்றும் சிறிதான வளைவுகள் ஆகியவை அதிகம் தோன்றும்
+data/synth/severe/ta_17_fleurs1793.wav,ta,fleurs1793,severe,synthetic,உங்களுக்கு நாட்டுப்புற சாலைகளில் பயணம் செய்யும் பழக்கம் இல்லையெனில் விழிப்பாக இருங்கள் செங்குத்தான பாதைகள் குறுகிய சந்துகள் மற்றும் சிறிதான வளைவுகள் ஆகியவை அதிகம் தோன்றும்
+data/synth/clean/ta_18_fleurs1781.wav,ta,fleurs1781,clean,synthetic,மடகாஸ்கர் மிகப்பெரியது வனவிலங்குகளுக்கென்று வரும் நிலையில் இது ஒரு தனிக்கண்டமாக கருதப்படுகிறது
+data/synth/noisy_lowpass/ta_18_fleurs1781.wav,ta,fleurs1781,noisy_lowpass,synthetic,மடகாஸ்கர் மிகப்பெரியது வனவிலங்குகளுக்கென்று வரும் நிலையில் இது ஒரு தனிக்கண்டமாக கருதப்படுகிறது
+data/synth/slow_slurred/ta_18_fleurs1781.wav,ta,fleurs1781,slow_slurred,synthetic,மடகாஸ்கர் மிகப்பெரியது வனவிலங்குகளுக்கென்று வரும் நிலையில் இது ஒரு தனிக்கண்டமாக கருதப்படுகிறது
+data/synth/whisper/ta_18_fleurs1781.wav,ta,fleurs1781,whisper,synthetic,மடகாஸ்கர் மிகப்பெரியது வனவிலங்குகளுக்கென்று வரும் நிலையில் இது ஒரு தனிக்கண்டமாக கருதப்படுகிறது
+data/synth/severe/ta_18_fleurs1781.wav,ta,fleurs1781,severe,synthetic,மடகாஸ்கர் மிகப்பெரியது வனவிலங்குகளுக்கென்று வரும் நிலையில் இது ஒரு தனிக்கண்டமாக கருதப்படுகிறது
+data/synth/clean/ta_19_fleurs1702.wav,ta,fleurs1702,clean,synthetic,இரண்டே வாரங்களில் அமெரிக்கப் படைகளும் சுதந்திர பிரெஞ்சு படைகளும் தெற்கு பிரான்ஸை விடுவித்து ஜெர்மனியை நோக்கி திரும்பின
+data/synth/noisy_lowpass/ta_19_fleurs1702.wav,ta,fleurs1702,noisy_lowpass,synthetic,இரண்டே வாரங்களில் அமெரிக்கப் படைகளும் சுதந்திர பிரெஞ்சு படைகளும் தெற்கு பிரான்ஸை விடுவித்து ஜெர்மனியை நோக்கி திரும்பின
+data/synth/slow_slurred/ta_19_fleurs1702.wav,ta,fleurs1702,slow_slurred,synthetic,இரண்டே வாரங்களில் அமெரிக்கப் படைகளும் சுதந்திர பிரெஞ்சு படைகளும் தெற்கு பிரான்ஸை விடுவித்து ஜெர்மனியை நோக்கி திரும்பின
+data/synth/whisper/ta_19_fleurs1702.wav,ta,fleurs1702,whisper,synthetic,இரண்டே வாரங்களில் அமெரிக்கப் படைகளும் சுதந்திர பிரெஞ்சு படைகளும் தெற்கு பிரான்ஸை விடுவித்து ஜெர்மனியை நோக்கி திரும்பின
+data/synth/severe/ta_19_fleurs1702.wav,ta,fleurs1702,severe,synthetic,இரண்டே வாரங்களில் அமெரிக்கப் படைகளும் சுதந்திர பிரெஞ்சு படைகளும் தெற்கு பிரான்ஸை விடுவித்து ஜெர்மனியை நோக்கி திரும்பின
+data/synth/clean/ta_20_fleurs1928.wav,ta,fleurs1928,clean,synthetic,1976 வரை முப்பது சதவீத மச்சு பிச்சு மீட்டெடுக்கப்பட்டது அந்த மீட்டெடுக்கும் நடவடிக்கைகள் இன்று வரைத் தொடர்கின்றன
+data/synth/noisy_lowpass/ta_20_fleurs1928.wav,ta,fleurs1928,noisy_lowpass,synthetic,1976 வரை முப்பது சதவீத மச்சு பிச்சு மீட்டெடுக்கப்பட்டது அந்த மீட்டெடுக்கும் நடவடிக்கைகள் இன்று வரைத் தொடர்கின்றன
+data/synth/slow_slurred/ta_20_fleurs1928.wav,ta,fleurs1928,slow_slurred,synthetic,1976 வரை முப்பது சதவீத மச்சு பிச்சு மீட்டெடுக்கப்பட்டது அந்த மீட்டெடுக்கும் நடவடிக்கைகள் இன்று வரைத் தொடர்கின்றன
+data/synth/whisper/ta_20_fleurs1928.wav,ta,fleurs1928,whisper,synthetic,1976 வரை முப்பது சதவீத மச்சு பிச்சு மீட்டெடுக்கப்பட்டது அந்த மீட்டெடுக்கும் நடவடிக்கைகள் இன்று வரைத் தொடர்கின்றன
+data/synth/severe/ta_20_fleurs1928.wav,ta,fleurs1928,severe,synthetic,1976 வரை முப்பது சதவீத மச்சு பிச்சு மீட்டெடுக்கப்பட்டது அந்த மீட்டெடுக்கும் நடவடிக்கைகள் இன்று வரைத் தொடர்கின்றன
+data/synth/clean/ta_21_fleurs1988.wav,ta,fleurs1988,clean,synthetic,1920 களில் பெரும்பாலான குடிமக்கள் மற்றும் தேசங்களின் பரவலான மனப்போக்கு அமைதியையும் தனிமையையும் சார்ந்து இருந்தது
+data/synth/noisy_lowpass/ta_21_fleurs1988.wav,ta,fleurs1988,noisy_lowpass,synthetic,1920 களில் பெரும்பாலான குடிமக்கள் மற்றும் தேசங்களின் பரவலான மனப்போக்கு அமைதியையும் தனிமையையும் சார்ந்து இருந்தது
+data/synth/slow_slurred/ta_21_fleurs1988.wav,ta,fleurs1988,slow_slurred,synthetic,1920 களில் பெரும்பாலான குடிமக்கள் மற்றும் தேசங்களின் பரவலான மனப்போக்கு அமைதியையும் தனிமையையும் சார்ந்து இருந்தது
+data/synth/whisper/ta_21_fleurs1988.wav,ta,fleurs1988,whisper,synthetic,1920 களில் பெரும்பாலான குடிமக்கள் மற்றும் தேசங்களின் பரவலான மனப்போக்கு அமைதியையும் தனிமையையும் சார்ந்து இருந்தது
+data/synth/severe/ta_21_fleurs1988.wav,ta,fleurs1988,severe,synthetic,1920 களில் பெரும்பாலான குடிமக்கள் மற்றும் தேசங்களின் பரவலான மனப்போக்கு அமைதியையும் தனிமையையும் சார்ந்து இருந்தது
+data/synth/clean/ta_22_fleurs1858.wav,ta,fleurs1858,clean,synthetic,இந்த நோய் குறித்த ஐ.நா. நிபுணர் டேனியல் லாண்டாக்னே கூறுகையில் இந்த அமைதியின்மை அமைதி காக்கும் படையினரால் ஏற்படக்கூடும் என்று கூறினார்
+data/synth/noisy_lowpass/ta_22_fleurs1858.wav,ta,fleurs1858,noisy_lowpass,synthetic,இந்த நோய் குறித்த ஐ.நா. நிபுணர் டேனியல் லாண்டாக்னே கூறுகையில் இந்த அமைதியின்மை அமைதி காக்கும் படையினரால் ஏற்படக்கூடும் என்று கூறினார்
+data/synth/slow_slurred/ta_22_fleurs1858.wav,ta,fleurs1858,slow_slurred,synthetic,இந்த நோய் குறித்த ஐ.நா. நிபுணர் டேனியல் லாண்டாக்னே கூறுகையில் இந்த அமைதியின்மை அமைதி காக்கும் படையினரால் ஏற்படக்கூடும் என்று கூறினார்
+data/synth/whisper/ta_22_fleurs1858.wav,ta,fleurs1858,whisper,synthetic,இந்த நோய் குறித்த ஐ.நா. நிபுணர் டேனியல் லாண்டாக்னே கூறுகையில் இந்த அமைதியின்மை அமைதி காக்கும் படையினரால் ஏற்படக்கூடும் என்று கூறினார்
+data/synth/severe/ta_22_fleurs1858.wav,ta,fleurs1858,severe,synthetic,இந்த நோய் குறித்த ஐ.நா. நிபுணர் டேனியல் லாண்டாக்னே கூறுகையில் இந்த அமைதியின்மை அமைதி காக்கும் படையினரால் ஏற்படக்கூடும் என்று கூறினார்
+data/synth/clean/ta_23_fleurs1744.wav,ta,fleurs1744,clean,synthetic,ரோஸ்பி எண் குறைவாக உள்ள நட்சத்திரம் காந்தப்புற மாற்ற தொடர்புகளுடன் மிகவும் குறைந்த செயல்பாடு கொண்டதாகவே இருக்கும்
+data/synth/noisy_lowpass/ta_23_fleurs1744.wav,ta,fleurs1744,noisy_lowpass,synthetic,ரோஸ்பி எண் குறைவாக உள்ள நட்சத்திரம் காந்தப்புற மாற்ற தொடர்புகளுடன் மிகவும் குறைந்த செயல்பாடு கொண்டதாகவே இருக்கும்
+data/synth/slow_slurred/ta_23_fleurs1744.wav,ta,fleurs1744,slow_slurred,synthetic,ரோஸ்பி எண் குறைவாக உள்ள நட்சத்திரம் காந்தப்புற மாற்ற தொடர்புகளுடன் மிகவும் குறைந்த செயல்பாடு கொண்டதாகவே இருக்கும்
+data/synth/whisper/ta_23_fleurs1744.wav,ta,fleurs1744,whisper,synthetic,ரோஸ்பி எண் குறைவாக உள்ள நட்சத்திரம் காந்தப்புற மாற்ற தொடர்புகளுடன் மிகவும் குறைந்த செயல்பாடு கொண்டதாகவே இருக்கும்
+data/synth/severe/ta_23_fleurs1744.wav,ta,fleurs1744,severe,synthetic,ரோஸ்பி எண் குறைவாக உள்ள நட்சத்திரம் காந்தப்புற மாற்ற தொடர்புகளுடன் மிகவும் குறைந்த செயல்பாடு கொண்டதாகவே இருக்கும்
+data/synth/clean/ta_24_fleurs1833.wav,ta,fleurs1833,clean,synthetic,பூமி நீர் காற்று நெருப்பு ஆகியவற்றின் ஒன்று அல்லது அதற்கு மேற்பட்ட நான்கு கூறுகளின் கலவையால் அனைத்தும் உருவாக்கப்படுகிறது என்று தத்துவஞானியான அரிஸ்டாட்டில் கூறினார்
+data/synth/noisy_lowpass/ta_24_fleurs1833.wav,ta,fleurs1833,noisy_lowpass,synthetic,பூமி நீர் காற்று நெருப்பு ஆகியவற்றின் ஒன்று அல்லது அதற்கு மேற்பட்ட நான்கு கூறுகளின் கலவையால் அனைத்தும் உருவாக்கப்படுகிறது என்று தத்துவஞானியான அரிஸ்டாட்டில் கூறினார்
+data/synth/slow_slurred/ta_24_fleurs1833.wav,ta,fleurs1833,slow_slurred,synthetic,பூமி நீர் காற்று நெருப்பு ஆகியவற்றின் ஒன்று அல்லது அதற்கு மேற்பட்ட நான்கு கூறுகளின் கலவையால் அனைத்தும் உருவாக்கப்படுகிறது என்று தத்துவஞானியான அரிஸ்டாட்டில் கூறினார்
+data/synth/whisper/ta_24_fleurs1833.wav,ta,fleurs1833,whisper,synthetic,பூமி நீர் காற்று நெருப்பு ஆகியவற்றின் ஒன்று அல்லது அதற்கு மேற்பட்ட நான்கு கூறுகளின் கலவையால் அனைத்தும் உருவாக்கப்படுகிறது என்று தத்துவஞானியான அரிஸ்டாட்டில் கூறினார்
+data/synth/severe/ta_24_fleurs1833.wav,ta,fleurs1833,severe,synthetic,பூமி நீர் காற்று நெருப்பு ஆகியவற்றின் ஒன்று அல்லது அதற்கு மேற்பட்ட நான்கு கூறுகளின் கலவையால் அனைத்தும் உருவாக்கப்படுகிறது என்று தத்துவஞானியான அரிஸ்டாட்டில் கூறினார்
