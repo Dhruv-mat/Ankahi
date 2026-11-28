@@ -10,7 +10,6 @@ Things only you can do. Each item says what it unblocks. Updated during the auto
 | 4 | **Sarvam API key** in `.env` as `SARVAM_API_KEY` (dashboard.sarvam.ai, ₹100 free credit) | Real cloud fallback; currently mocked | 5 min |
 | 5 | **Hugging Face token + IndicF5 gate**: accept the terms at huggingface.co/ai4bharat/IndicF5, then add `HF_TOKEN` to `.env` | Tamil voice cloning | 5 min |
 | 6 | **Cloudflare + Vercel accounts / DNS** for ankahi.dhruvtoocool.in: follow `docs/deploy.md` | Live link | 20 min |
-| 7 | **Code licence** for the public repo (e.g. MIT or Apache-2.0); README currently says "to be chosen" | LICENSE file | 1 min |
 
 `.env` does not exist yet. Copy `.env.example` to `.env` and fill it in.
 

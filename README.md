@@ -53,7 +53,7 @@ Tests: `py -3.11 -m uv run pytest`. Evaluation: `py -3.11 -m uv run python -m ev
 
 ## Licences
 
-Ankahi code licence: **to be chosen by the author** (see docs/blocked.md). Third-party models keep their own licences:
+Ankahi code: [MIT](LICENSE). Third-party models keep their own licences:
 - **XTTS v2 weights: Coqui Public Model License, non-commercial only (outputs included).** Fine for this demo; a commercial version would need another TTS.
 - IndicWhisper: MIT. IndicF5: MIT per its model card. Whisper: MIT. Gemma 3: Gemma Terms of Use.
 - TORGO: academic / non-profit research use. FLEURS: CC-BY-4.0. LJSpeech: public domain.
