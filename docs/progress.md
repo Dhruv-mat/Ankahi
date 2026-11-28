@@ -69,3 +69,8 @@
 - Done since last check: nothing new beyond the overnight plan entry (minutes ago).
 - In progress: ASR repetition guard being implemented (ankahi/asr/nbest.py modified, calibration script started); synthetic generation waiting on the HF gate retry window or the fallback (0 clean clips yet). No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
 - Blockers: none new; Indic Parler-TTS access still pending (fallback ready).
+
+**29 Nov, 03:10 IST**
+- Done since last check: pre-push gate (gitleaks + check_public + no recordings/voices/weights) added; repo confirmed PRIVATE and pushed (e20a4b9, d7f6d66); docs/morning.md draft with evaluator-reviewed real-clip + TORGO unseen-prompt tables.
+- In progress: synthetic generation running: English 494 clean clips, Tamil 166 (IndicF5 on public FLEURS voices), Hindi not started; ~570 damaged variants so far. ASR repetition guard being calibrated and tested (nbest.py + new guard scripts/tests, not yet handed back). No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
+- Blockers: none new. Indic Parler-TTS gate still to verify (fallback in use).
