@@ -45,6 +45,7 @@ Stop after each milestone, show results, ask questions.
 **VRAM plan (decided):** per-language lazy loading. Gemma-3-12B stays resident; only the session language's ASR + TTS are on the GPU (~13-14 GB peak). Switching language reloads them (~5-10 s).
 
 ## User decisions log
+- 29 Nov: Keys (SARVAM_API_KEY, HF_TOKEN) to be added by the user; then test IndicF5 in its own venv. **Tamil eval recordings skipped**: record hi + en only; Tamil = stretch (cloning/TTS demo only, if IndicF5 works). MCP (Vercel, Cloudflare) set up on the morning of 29 Nov with the user's logins, not before. No Supabase. Before going public / recording the demo: rotate ANKAHI_API_TOKEN; no token or tunnel URL committed or shown in the UI (scripts/check_public.py).
 - 28 Nov: MIT licence. Recording mode via /record page + Cloudflare quick tunnel (user records remotely from a MacBook). IndicF5 test approved once HF_TOKEN works.
 - 27 Nov: scope M1-M4 + M6, M5 lite. Local LLM Gemma-3-12B (Ollama). Fallback LLM sarvam-m. Test data: user records simulated whispered/slurred clips (labelled simulated). Demo voice = user's own. 7-agent hierarchy (user's original). uv + Python 3.11. Vite + vanilla TS. Domain ankahi.dhruvtoocool.in.
 

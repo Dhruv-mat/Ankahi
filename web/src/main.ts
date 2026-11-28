@@ -57,7 +57,9 @@ async function selectBackend() {
       setModeUi("fallback", h.mock, true);
     } catch {
       setModeUi("fallback", false, true);
-      showError(`No backend reachable (${PRIMARY_BASE}, fallback ${FALLBACK_BASE}).`);
+      // Never render backend URLs: on screen (demo video) they would expose the tunnel address.
+      console.warn("no backend reachable", PRIMARY_BASE, FALLBACK_BASE);
+      showError("No backend reachable (desktop offline and fallback unavailable).");
     }
   }
 }

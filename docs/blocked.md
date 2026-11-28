@@ -4,8 +4,8 @@ Things only you can do. Each item says what it unblocks. Updated during the auto
 
 | # | What I need | Unblocks | Effort for you |
 |---|---|---|---|
-| 1 | **Record the M1 clips**: `py -3.11 -m uv run python scripts/record_clips.py` with the close-talk mic as the Windows default input (the default is currently the built-in Realtek mic) | Real top-1 / oracle / corrected numbers replacing the synthetic ones | ~25 min |
-| 2 | **Tamil prompt wording**: formal written Tamil (current) or the spoken forms you'd actually say? | Correct Tamil reference texts before recording | 2 min |
+| 1 | **Record the M1 clips (Hindi + English only)** at the `/record` page (tunnel URL given in chat, never committed): `py -3.11 -m uv run python scripts/record_clips.py` with the close-talk mic as the Windows default input (the default is currently the built-in Realtek mic) | Real top-1 / oracle / corrected numbers replacing the synthetic ones | ~25 min |
+| 2 | ~~Tamil prompt wording~~: **decided 29 Nov: no Tamil eval recordings** (Tamil = TTS/cloning demo only, stretch) | n/a | n/a |
 | 3 | **Your voice reference**: a clean 10–30 s recording of you plus its transcript, and your consent via the consent screen | Cloning in your own voice (M3 is tested only with public voices) | 5 min |
 | 4 | **Sarvam API key** in `.env` as `SARVAM_API_KEY` (dashboard.sarvam.ai, ₹100 free credit) | Real cloud fallback; currently mocked | 5 min |
 | 5 | **Hugging Face token + IndicF5 gate**: accept the terms at huggingface.co/ai4bharat/IndicF5, then add `HF_TOKEN` to `.env` | Tamil voice cloning | 5 min |
