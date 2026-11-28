@@ -1,35 +1,31 @@
-// Recording mode: lossless PCM capture (AudioWorklet) -> 16-bit WAV -> upload to /api/v1/record/*.
-// Deliberately unstyled. MediaRecorder is used only for the video track of Video mode.
+// Guided, automatic recording session. Plain page, no styling work.
+// Audio: lossless PCM via AudioWorklet -> 16-bit WAV. Video: MediaRecorder, only during a take.
 
 import { PRIMARY_BASE, TOKEN_KEY } from "./api";
+import { Endpointer, estimateFloor, trimRange, FLOOR_WINDOW_S } from "./endpoint";
 
-type Lang = "hi" | "en" | "ta";
-interface PromptRow { id: string; text: string }
-interface Stats { path?: string; duration_s: number; peak_dbfs: number; rms_dbfs: number; clipped_fraction: number; sample_rate_in: number }
-interface Take { wav: Blob; video?: Blob; durationS: number; peakDb: number; rmsDb: number; sampleRate: number }
+interface PlanTake { lang: string; condition: string; prompt_id: string; text: string; roman: string; meaning: string }
+interface Para { lang: string; roman: string; text: string; meaning: string }
+interface Plan { takes: PlanTake[]; paragraphs: Para[] }
+interface Job {
+  key: string; label: string; kind: "take" | "voice";
+  wav: Blob; video?: Blob; fields: Record<string, string>;
+}
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const BASE = PRIMARY_BASE;
 const DEV_KEY = "ankahi.recdev";
-const VOCAB_KEY = "ankahi.vocab";
-const db = (x: number) => (x > 1e-6 ? 20 * Math.log10(x) : -120);
-const fmtDb = (x: number) => (x <= -119 ? "-inf" : x.toFixed(1));
+const delay = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const show = (id: string) => ["check", "welcome", "takes", "voice", "end"].forEach((s) => ($(s).hidden = s !== id));
 
-// ------------------------------------------------------------------ token + api
-const tokenEl = $<HTMLInputElement>("token");
-tokenEl.value = localStorage.getItem(TOKEN_KEY) ?? "";
-tokenEl.addEventListener("change", () => { localStorage.setItem(TOKEN_KEY, tokenEl.value.trim()); void refreshAll(); });
+// ------------------------------------------------------------------ api
 const auth = (): Record<string, string> => {
   const t = (localStorage.getItem(TOKEN_KEY) ?? "").trim();
   return t ? { Authorization: `Bearer ${t}` } : {};
 };
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(BASE + "/api/v1" + path, { ...init, headers: { ...auth(), ...(init?.headers ?? {}) } });
-  if (!res.ok) {
-    let msg = `${res.status}`;
-    try { const j = await res.json(); msg += ": " + (typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail)); } catch { /* ignore */ }
-    throw new Error(msg);
-  }
+  if (!res.ok) throw new Error(`${res.status}`);
   return res.json() as Promise<T>;
 }
 
@@ -51,39 +47,39 @@ class Cap extends AudioWorkletProcessor {
 registerProcessor("cap", Cap);
 `;
 
+const VIDEO_TYPES = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+
 class Mic {
   stream: MediaStream | null = null;
   ctx: AudioContext | null = null;
-  withVideo = false;
-  deviceId = "";
-  collecting = false;
-  chunks: Float32Array[] = [];
-  takePeak = 0;
-  recent: number[] = [];
-  rec: MediaRecorder | null = null;
-  vchunks: Blob[] = [];
-  vmime = "";
-  onLevel: (rms: number, peak: number) => void = () => {};
+  hasVideo = false;
+  recording = false;
+  private ring: Float32Array[] = [];
+  private ringRms: number[] = [];
+  private ringSamples = 0;
+  private chunks: Float32Array[] = [];
+  private rec: MediaRecorder | null = null;
+  private vchunks: Blob[] = [];
+  onFrame: (rms: number, dt: number) => void = () => {};
 
-  async ensure(withVideo: boolean): Promise<void> {
-    const dev = localStorage.getItem(DEV_KEY) ?? "";
-    if (this.stream && this.ctx && this.withVideo === withVideo && this.deviceId === dev) return;
+  get sr(): number { return this.ctx?.sampleRate ?? 48000; }
+  get live(): boolean { return !!this.stream && this.stream.getAudioTracks().some((t) => t.readyState === "live"); }
+
+  async open(video: boolean): Promise<void> {
     this.close();
+    const dev = localStorage.getItem(DEV_KEY) ?? "";
     const audio: MediaTrackConstraints = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
-    const tries: MediaTrackConstraints[] = dev ? [{ ...audio, deviceId: { exact: dev } }, audio] : [audio];
+    const audios: MediaTrackConstraints[] = dev ? [{ ...audio, deviceId: { exact: dev } }, audio] : [audio];
     let err: unknown;
-    for (const a of tries) {
-      try {
-        this.stream = await navigator.mediaDevices.getUserMedia({ audio: a, video: withVideo });
-        break;
-      } catch (e) { err = e; }
+    for (const a of audios) {
+      try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: a, video }); err = null; break; }
+      catch (e) { err = e; }
     }
     if (!this.stream) throw err;
-    this.withVideo = withVideo;
-    this.deviceId = dev;
+    this.hasVideo = video;
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     this.ctx = new AC(); // native rate; the server resamples
-    await this.ctx.resume();
+    await this.ctx.resume().catch(() => {});
     const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
     await this.ctx.audioWorklet.addModule(url);
     URL.revokeObjectURL(url);
@@ -91,60 +87,70 @@ class Mic {
     const node = new AudioWorkletNode(this.ctx, "cap", { numberOfInputs: 1, numberOfOutputs: 0 });
     node.port.onmessage = (ev: MessageEvent<Float32Array>) => this.onChunk(ev.data);
     src.connect(node);
-    await refreshDevices();
   }
 
   private onChunk(d: Float32Array): void {
-    let peak = 0, sum = 0;
-    for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; sum += d[i] * d[i]; }
+    let sum = 0;
+    for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
     const rms = Math.sqrt(sum / d.length);
-    if (this.collecting) {
-      this.chunks.push(d);
-      this.takePeak = Math.max(this.takePeak, peak);
-      this.recent.push(db(rms));
-      if (this.recent.length > 35) this.recent.shift(); // about 1.5 s at 48 kHz
+    if (this.recording) this.chunks.push(d);
+    else {
+      this.ring.push(d); this.ringRms.push(rms); this.ringSamples += d.length;
+      while (this.ring.length > 1 && this.ringSamples - this.ring[0].length >= this.sr * 1.0) {
+        this.ringSamples -= this.ring.shift()!.length; this.ringRms.shift();
+      }
     }
-    this.onLevel(rms, peak);
+    this.onFrame(rms, d.length / this.sr);
+  }
+
+  /** RMS values of the most recent frames (idle buffer) covering about `s` seconds. */
+  recentRms(s: number): number[] {
+    const n = Math.max(1, Math.round((s * this.sr) / 2048));
+    return this.ringRms.slice(-n);
   }
 
   settings(): MediaTrackSettings | null { return this.stream?.getAudioTracks()[0]?.getSettings() ?? null; }
 
-  start(): void {
-    this.chunks = []; this.takePeak = 0; this.recent = []; this.vchunks = [];
-    this.collecting = true;
-    if (this.withVideo && this.stream) {
-      const cands = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
-      this.vmime = cands.find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
-      this.rec = new MediaRecorder(this.stream, this.vmime ? { mimeType: this.vmime } : undefined);
-      this.rec.ondataavailable = (e) => { if (e.data.size) this.vchunks.push(e.data); };
-      this.rec.start(1000);
+  /** Starts a take; returns the pre-roll length (seconds) already in the buffer. */
+  begin(withVideo: boolean): number {
+    this.chunks = this.ring; this.ring = []; this.ringRms = [];
+    const pre = this.ringSamples / this.sr;
+    this.ringSamples = 0;
+    this.vchunks = [];
+    this.recording = true;
+    if (withVideo && this.hasVideo && this.stream) {
+      try {
+        const mime = VIDEO_TYPES.find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
+        this.rec = new MediaRecorder(this.stream, mime ? { mimeType: mime } : undefined);
+        this.rec.ondataavailable = (e) => { if (e.data.size) this.vchunks.push(e.data); };
+        this.rec.start(1000);
+      } catch { this.rec = null; }
     }
+    return pre;
   }
 
-  async stop(): Promise<Take> {
-    this.collecting = false;
+  async finish(): Promise<{ pcm: Float32Array; video?: Blob }> {
+    this.recording = false;
     let video: Blob | undefined;
     if (this.rec) {
       const r = this.rec;
       await new Promise<void>((res) => { r.onstop = () => res(); r.stop(); });
-      video = new Blob(this.vchunks, { type: r.mimeType || this.vmime || "video/webm" });
+      if (this.vchunks.length) video = new Blob(this.vchunks, { type: r.mimeType || "video/webm" });
       this.rec = null;
     }
     const n = this.chunks.reduce((a, c) => a + c.length, 0);
-    const all = new Float32Array(n);
+    const pcm = new Float32Array(n);
     let o = 0;
-    for (const c of this.chunks) { all.set(c, o); o += c.length; }
+    for (const c of this.chunks) { pcm.set(c, o); o += c.length; }
     this.chunks = [];
-    let sum = 0;
-    for (let i = 0; i < n; i++) sum += all[i] * all[i];
-    const sr = this.ctx?.sampleRate ?? 48000;
-    return { wav: encodeWav(all, sr), video, durationS: n / sr, peakDb: db(this.takePeak), rmsDb: db(Math.sqrt(sum / Math.max(n, 1))), sampleRate: sr };
+    return { pcm, video };
   }
 
   close(): void {
     this.stream?.getTracks().forEach((t) => t.stop());
     void this.ctx?.close();
-    this.stream = null; this.ctx = null;
+    this.stream = null; this.ctx = null; this.recording = false;
+    this.ring = []; this.ringRms = []; this.ringSamples = 0;
   }
 }
 
@@ -164,323 +170,334 @@ function encodeWav(f: Float32Array, sr: number): Blob {
 }
 
 const mic = new Mic();
-let holdPeak = -120;
-mic.onLevel = (rms, peak) => {
-  const r = db(rms), p = db(peak);
-  $<HTMLMeterElement>("meter").value = Math.max(-60, r);
-  $("rms").textContent = fmtDb(r);
-  holdPeak = Math.max(p, holdPeak - 0.3);
-  $("peak").textContent = fmtDb(holdPeak);
-  if (mic.collecting) {
-    if (p >= -1) $("clip-warn").textContent = " CLIPPING: peak >= -1 dBFS, lower the mic gain or move back.";
-    const quiet = mic.recent.length > 10 && Math.max(...mic.recent) < -45;
-    $("level-hint").textContent = quiet ? " too quiet (< -45 dBFS): move the mic closer or raise its gain" : "";
-  }
+
+// ------------------------------------------------------------------ level bar + take hooks
+const bars = ["level", "level2", "level3"].map((i) => $(i));
+let testPeak = 0;
+let frameHook: ((rms: number, dt: number) => void) | null = null;
+mic.onFrame = (rms, dt) => {
+  const db = rms > 1e-6 ? 20 * Math.log10(rms) : -120;
+  const w = `${Math.round(Math.max(0, Math.min(1, (db + 60) / 50)) * 100)}%`;
+  bars.forEach((b) => ((b.firstElementChild as HTMLElement).style.width = w));
+  testPeak = Math.max(testPeak, rms);
+  frameHook?.(rms, dt);
 };
 
-function showSettings(): void {
-  const s = mic.settings();
-  if (!s) return;
-  const show = (v: unknown) => (v === undefined ? "n/a" : String(v));
-  $("settings").textContent =
-    `echoCancellation: ${show(s.echoCancellation)}\nnoiseSuppression: ${show(s.noiseSuppression)}\n` +
-    `autoGainControl: ${show(s.autoGainControl)}\nsampleRate: ${show(s.sampleRate)} (audio context ${mic.ctx?.sampleRate} Hz)\n` +
-    `channelCount: ${show(s.channelCount)}\nlabel: ${mic.stream?.getAudioTracks()[0]?.label}`;
-  const on = (["echoCancellation", "noiseSuppression", "autoGainControl"] as const).filter((k) => s[k] === true || s[k] === undefined);
-  const w = $("proc-warn");
-  w.hidden = on.length === 0;
-  w.textContent = on.length
-    ? `WARNING: browser audio processing may still be on (${on.join(", ")}). It damages whispers. Use Chrome (Safari ignores these constraints).`
-    : "";
+// ------------------------------------------------------------------ upload queue (background, with retries)
+const queue: Job[] = [];
+const failed: Job[] = [];
+const savedKeys = new Set<string>();
+let working = false;
+
+async function send(j: Job): Promise<void> {
+  const fd = new FormData();
+  fd.append("audio", j.wav, "take.wav");
+  for (const [k, v] of Object.entries(j.fields)) fd.append(k, v);
+  await apiJson(j.kind === "take" ? "/record/take" : "/record/voice_ref", { method: "POST", body: fd });
+  if (j.kind === "take" && j.video) {
+    const vf = new FormData();
+    const ext = j.video.type.includes("mp4") ? "mp4" : "webm";
+    vf.append("video", j.video, `take.${ext}`);
+    for (const k of ["lang", "condition", "prompt_id", "reference"]) vf.append(k, j.fields[k]);
+    await apiJson("/record/video", { method: "POST", body: vf });
+  }
 }
+async function pump(): Promise<void> {
+  if (working) return;
+  working = true;
+  renderSave();
+  let j: Job | undefined;
+  while ((j = queue.shift())) {
+    let ok = false;
+    for (let a = 0; a < 3 && !ok; a++) {
+      try { await send(j); ok = true; } catch { await delay(1000 * 2 ** a); }
+    }
+    if (ok) savedKeys.add(j.key);
+    else if (!queue.some((q) => q.key === j!.key)) failed.push(j);
+    renderSave();
+  }
+  working = false;
+  renderSave();
+}
+function enqueue(j: Job): void {
+  const dedupe = (a: Job[]) => { const i = a.findIndex((x) => x.key === j.key); if (i >= 0) a.splice(i, 1); };
+  dedupe(queue); dedupe(failed);
+  queue.push(j);
+  void pump();
+}
+function renderSave(): void {
+  const txt = queue.length || working ? "saving…" : failed.length ? "" : "all saved";
+  $("save-state").textContent = txt;
+  $("end-state").textContent = txt === "saving…" ? "Still saving… please keep this page open." : failed.length ? "" : "Everything is saved.";
+  for (const id of ["failed", "v-failed", "end-failed"]) {
+    $(id).replaceChildren(...failed.map((j) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = `Couldn't save ${j.label}: tap to retry`;
+      b.onclick = () => enqueue(j);
+      return b;
+    }));
+  }
+  const n = (p: string) => [...savedKeys].filter((k) => k.startsWith(p)).length;
+  $("end-count").textContent = `${n("t:")} takes and ${n("v:")} voice paragraphs saved.`;
+}
+
+// ------------------------------------------------------------------ check screen
+let tokenOk = false;
+let camOn = false;
+let camTried = false;
+const tokenEl = $<HTMLInputElement>("token");
+tokenEl.value = localStorage.getItem(TOKEN_KEY) ?? "";
+
+function updateStart(): void { $<HTMLButtonElement>("start").disabled = !(tokenOk && mic.live); }
+async function checkToken(): Promise<void> {
+  localStorage.setItem(TOKEN_KEY, tokenEl.value.trim());
+  try { await apiJson("/record/status?lang=en&condition=normal"); tokenOk = true; $("token-state").textContent = "✓"; }
+  catch { tokenOk = false; $("token-state").textContent = tokenEl.value.trim() ? "That code doesn't work" : ""; }
+  updateStart();
+}
+tokenEl.addEventListener("input", () => void checkToken());
 
 async function refreshDevices(): Promise<void> {
   const sel = $<HTMLSelectElement>("device");
   const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
-  const cur = mic.settings()?.deviceId ?? localStorage.getItem(DEV_KEY) ?? "";
+  const cur = mic.settings()?.deviceId ?? "";
   sel.replaceChildren(...devs.map((d, i) => {
     const o = document.createElement("option");
-    o.value = d.deviceId; o.textContent = d.label || `microphone ${i + 1}`;
-    o.selected = d.deviceId === cur;
+    o.value = d.deviceId; o.textContent = d.label || `Microphone ${i + 1}`; o.selected = d.deviceId === cur;
     return o;
   }));
 }
-$<HTMLSelectElement>("device").addEventListener("change", async (e) => {
+function checkProcessing(): void {
+  const s = mic.settings();
+  const on = !!s && (["echoCancellation", "noiseSuppression", "autoGainControl"] as const).some((k) => s[k] === true || s[k] === undefined);
+  const w = $("proc-warn");
+  w.hidden = !on;
+  w.textContent = on ? "Your browser is changing the sound. Please use Google Chrome." : "";
+}
+async function openMic(video: boolean): Promise<void> {
+  $("mic-note").textContent = "";
+  try {
+    try { await mic.open(video); camOn = video; }
+    catch (e) {
+      if (!video) throw e;
+      await mic.open(false); camOn = false;
+      $("cam-note").textContent = "Camera isn't available, so we'll record sound only.";
+    }
+    if (camOn) {
+      $("cam-note").textContent = "";
+      const pv = $<HTMLVideoElement>("preview");
+      pv.srcObject = mic.stream; void pv.play();
+    }
+    await refreshDevices();
+    checkProcessing();
+  } catch {
+    $("mic-note").textContent = "We can't use the microphone. Please click Allow when Chrome asks, then reload this page.";
+  }
+  updateStart();
+}
+$("cam").addEventListener("click", () => { camTried = true; void openMic(true); });
+$<HTMLSelectElement>("device").addEventListener("change", (e) => {
   localStorage.setItem(DEV_KEY, (e.target as HTMLSelectElement).value);
-  if (mic.stream && !mic.collecting) { try { await mic.ensure(mic.withVideo); showSettings(); } catch (err) { alert(String(err)); } }
+  void openMic(camOn);
+});
+$("test").addEventListener("click", async () => {
+  const q = $("quiet");
+  q.textContent = "Listening... whisper something now";
+  q.className = "";
+  testPeak = 0;
+  await delay(3500);
+  if (testPeak < 0.003) { q.textContent = "Too quiet, move the mic closer"; q.className = "warn"; }
+  else { q.textContent = "Sounds good ✓"; q.className = ""; }
 });
 
-async function enableMic(video: boolean): Promise<boolean> {
-  try {
-    await mic.ensure(video);
-    showSettings();
-    if (video) { const pv = $<HTMLVideoElement>("m-preview"); pv.srcObject = mic.stream; void pv.play(); }
-    return true;
-  } catch (e) {
-    $("settings").textContent = `Could not open the microphone/camera: ${e}`;
-    return false;
-  }
+// ------------------------------------------------------------------ session
+let plan: Plan = { takes: [], paragraphs: [] };
+let paused = false;
+let abort = false;
+let redoReq = false;
+let phase: "take" | "gotit" | "idle" = "idle";
+let idx = 0;
+let voiceMode = false;
+
+async function sleep(ms: number): Promise<boolean> {
+  const end = performance.now() + ms;
+  while (performance.now() < end) { if (abort) return false; await delay(50); }
+  return !abort;
 }
-$("mic-enable").addEventListener("click", () => void enableMic(mode === "video"));
-
-// ------------------------------------------------------------------ shared take UI
-let onSaved: (() => void) | null = null;
-
-class TakeView {
-  take: Take | null = null;
-  constructor(private box: HTMLElement, private upload: (t: Take) => Promise<Stats>) {}
-  clear(): void { this.take = null; this.box.replaceChildren(); }
-  async show(t: Take): Promise<Stats | null> {
-    this.take = t;
-    return this.send();
-  }
-  private async send(): Promise<Stats | null> {
-    const t = this.take!;
-    const box = this.box;
-    box.replaceChildren();
-    const info = document.createElement("p");
-    const base = `Take: ${t.durationS.toFixed(1)} s, peak ${fmtDb(t.peakDb)} dBFS, RMS ${fmtDb(t.rmsDb)} dBFS (browser, ${t.sampleRate} Hz). `;
-    info.textContent = base + "Uploading...";
-    box.append(info);
-    const media = t.video ? document.createElement("video") : document.createElement("audio");
-    media.controls = true;
-    media.src = URL.createObjectURL(t.video ?? t.wav);
-    if (media instanceof HTMLVideoElement) media.width = 320;
-    box.append(media);
-    const status = document.createElement("p");
-    box.append(status);
-    try {
-      const s = await this.upload(t);
-      status.textContent = `Saved ${s.path ?? ""}: ${s.duration_s} s, peak ${s.peak_dbfs} dBFS, RMS ${s.rms_dbfs} dBFS, clipped ${(s.clipped_fraction * 100).toFixed(3)}%, input ${s.sample_rate_in} Hz.`;
-      info.textContent = base + "Uploaded.";
-      if (s.clipped_fraction > 0) status.textContent += " Some samples clipped: consider re-recording.";
-      return s;
-    } catch (e) {
-      info.textContent = base + "NOT saved.";
-      status.style.color = "red";
-      status.textContent = `Upload failed: ${e instanceof Error ? e.message : e} `;
-      const b = document.createElement("button");
-      b.type = "button"; b.textContent = "Retry upload";
-      b.onclick = () => void this.send().then((s) => { if (s) onSaved?.(); });
-      status.append(b);
-      return null;
-    }
-  }
-}
-
-// ------------------------------------------------------------------ tabs
-type Mode = "prompts" | "voice" | "video";
-let mode: Mode = "prompts";
-const busy = () => mic.collecting;
-document.querySelectorAll<HTMLButtonElement>(".tab").forEach((b) =>
-  b.addEventListener("click", () => setMode(b.dataset.mode as Mode)));
-function setMode(m: Mode): void {
-  if (busy()) return;
-  mode = m;
-  document.querySelectorAll<HTMLElement>(".sec").forEach((s) => (s.hidden = s.id !== `sec-${m}`));
-  document.querySelectorAll<HTMLButtonElement>(".tab").forEach((b) => (b.disabled = b.dataset.mode === m));
-  $("cam-note").textContent = m === "video" ? " (video mode needs camera permission)" : "";
-  if (m === "video") void loadVideoPrompts();
-}
-
-// ------------------------------------------------------------------ prompts mode
-const instr: Record<string, string> = {};
-const promptCache: Partial<Record<Lang, PromptRow[]>> = {};
-async function getPrompts(lang: Lang): Promise<PromptRow[]> {
-  if (!promptCache[lang]) {
-    const j = await apiJson<{ prompts: PromptRow[]; instructions: Record<string, string> }>(`/record/prompts?lang=${lang}`);
-    promptCache[lang] = j.prompts;
-    Object.assign(instr, j.instructions);
-  }
-  return promptCache[lang]!;
-}
-
-type Vocab = Record<Lang, { PERSON: string; MEDICINE: string }>;
-const vocab: Vocab = JSON.parse(localStorage.getItem(VOCAB_KEY) ?? "null") ?? {
-  hi: { PERSON: "", MEDICINE: "" }, en: { PERSON: "", MEDICINE: "" }, ta: { PERSON: "", MEDICINE: "" },
+const setStatus = (t: string) => ($("t-status").textContent = t);
+const INSTR: Record<string, string> = {
+  normal: "Say this out loud:",
+  whisper: "Now WHISPER it:",
+  slurred: "Now say it SLURRED: lazy tongue, barely move your jaw, a bit quiet:",
 };
-function buildVocabUi(): void {
-  const box = $("vocab");
-  for (const lang of ["hi", "en", "ta"] as Lang[]) {
-    const p = document.createElement("p");
-    p.append(`${lang}: `);
-    for (const key of ["PERSON", "MEDICINE"] as const) {
-      const i = document.createElement("input");
-      i.value = vocab[lang][key];
-      i.placeholder = `${key} in ${lang} script`;
-      i.addEventListener("input", () => {
-        vocab[lang][key] = i.value.trim();
-        localStorage.setItem(VOCAB_KEY, JSON.stringify(vocab));
-        renderPrompt();
-      });
-      p.append(i, " ");
-    }
-    box.append(p);
+const keyOf = (t: PlanTake) => `t:${t.lang}/${t.condition}/${parseInt(t.prompt_id, 10)}`;
+
+function renderTake(): void {
+  const t = plan.takes[idx];
+  $("progress").textContent = `Take ${idx + 1} of ${plan.takes.length}`;
+  $("t-instr").textContent = INSTR[t.condition];
+  $("t-sentence").textContent = t.roman;
+  $("t-meaning").textContent = t.meaning;
+}
+
+type TakeResult = "ok" | "abort" | "silent";
+async function recordOne(t: PlanTake): Promise<TakeResult> {
+  phase = "take";
+  for (const n of [3, 2, 1]) {
+    setStatus(String(n));
+    if (!(await sleep(1000))) return "abort";
   }
-}
-const resolve = (lang: Lang, text: string) =>
-  text.replace("{PERSON}", vocab[lang].PERSON || "{PERSON}").replace("{MEDICINE}", vocab[lang].MEDICINE || "{MEDICINE}");
-
-const pLang = $<HTMLSelectElement>("p-lang"), pCond = $<HTMLSelectElement>("p-cond");
-let pList: PromptRow[] = [];
-let pIdx = 0;
-let saved = new Map<string, number | null>();
-const pid = (r: PromptRow) => String(parseInt(r.id, 10));
-const pView = new TakeView($("p-take"), async (t) => {
-  const row = pList[pIdx];
-  const fd = new FormData();
-  fd.append("audio", t.wav, "take.wav");
-  fd.append("lang", pLang.value); fd.append("condition", pCond.value);
-  fd.append("prompt_id", pid(row));
-  fd.append("reference", resolve(pLang.value as Lang, row.text));
-  return apiJson<Stats>("/record/take", { method: "POST", body: fd });
-});
-onSaved = () => void loadStatus();
-
-async function loadPrompts(): Promise<void> {
-  try {
-    pList = await getPrompts(pLang.value as Lang);
-    pIdx = Math.min(pIdx, pList.length - 1);
-    $("conn").textContent = "";
-    await loadStatus();
-  } catch (e) {
-    $("conn").textContent = ` Server error: ${e instanceof Error ? e.message : e} (check the token)`;
-    $("conn").style.color = "red";
-  }
-  renderPrompt();
-}
-async function loadStatus(): Promise<void> {
-  try {
-    const j = await apiJson<{ saved: { id: string; duration_s: number | null }[] }>(`/record/status?lang=${pLang.value}&condition=${pCond.value}`);
-    saved = new Map(j.saved.map((s) => [String(parseInt(s.id, 10)), s.duration_s]));
-  } catch { saved = new Map(); }
-  renderPrompt();
-}
-function renderPrompt(): void {
-  const lang = pLang.value as Lang;
-  $("p-instr").firstElementChild!.textContent = instr[pCond.value] ?? "";
-  const row = pList[pIdx];
-  $("p-n").textContent = row ? `${pIdx + 1}/${pList.length}` : "";
-  const txt = $("p-text");
-  txt.lang = lang;
-  txt.textContent = row ? resolve(lang, row.text) : "(no prompts loaded)";
-  const unresolved = row && /\{(PERSON|MEDICINE)\}/.test(txt.textContent ?? "");
-  $("p-state").textContent = unresolved ? "Fill in the personal vocabulary above first."
-    : row && saved.has(pid(row)) ? "already saved on server (recording again overwrites)" : "";
-  $("p-list").replaceChildren(...pList.map((r, i) => {
-    const b = document.createElement("button");
-    const d = saved.get(pid(r));
-    b.type = "button";
-    b.textContent = `${i + 1}${saved.has(pid(r)) ? ` ✓${d ? " " + d + "s" : ""}` : ""}`;
-    if (i === pIdx) b.style.fontWeight = "bold";
-    b.onclick = () => { if (!busy()) { pIdx = i; pView.clear(); renderPrompt(); } };
-    return b;
-  }));
-}
-pLang.addEventListener("change", () => { if (busy()) return; pIdx = 0; pView.clear(); void loadPrompts(); });
-pCond.addEventListener("change", () => { if (busy()) return; pView.clear(); void loadStatus(); });
-$("p-prev").addEventListener("click", () => step(-1));
-$("p-next").addEventListener("click", () => step(1));
-function step(d: number): void {
-  if (busy() || !pList.length) return;
-  pIdx = (pIdx + d + pList.length) % pList.length;
-  pView.clear(); renderPrompt();
-}
-
-let autoStop: number | undefined;
-async function toggleRecord(
-  btn: HTMLElement, view: TakeView, maxS: number, withVideo: boolean, timerEl: HTMLElement | null, onDone?: () => void,
-): Promise<void> {
-  const idle = btn.textContent!.replace(" (Space)", "");
-  const finish = async () => {
-    clearTimeout(autoStop);
-    const take = await mic.stop();
-    btn.textContent = idle + (btn.id === "p-rec" ? " (Space)" : "");
-    const s = await view.show(take);
-    if (s) onDone?.();
+  const floor = estimateFloor(mic.recentRms(FLOOR_WINDOW_S));
+  const ep = new Endpointer(floor);
+  let done: () => void = () => {};
+  const finished = new Promise<void>((res) => { done = res; });
+  frameHook = (rms, dt) => {
+    if (!mic.recording) return;
+    const s = ep.push(rms, dt);
+    if (s === "done" || s === "timeout") done();
   };
-  if (mic.collecting) { await finish(); return; }
-  if (!(await enableMic(withVideo))) return;
-  view.clear();
-  $("clip-warn").textContent = ""; $("level-hint").textContent = "";
-  mic.start();
-  btn.textContent = "Stop" + (btn.id === "p-rec" ? " (Space)" : "");
-  const t0 = performance.now();
-  const tick = window.setInterval(() => {
-    if (!mic.collecting) { clearInterval(tick); return; }
-    const s = (performance.now() - t0) / 1000;
-    if (timerEl) timerEl.textContent = timerEl.id === "v-timer" ? s.toFixed(1) : `${s.toFixed(1)} s`;
-    if (timerEl?.id === "v-timer") $("v-warn").textContent = s < 30 ? "keep going: at least 30 s is best" : "good length";
-  }, 100);
-  autoStop = window.setTimeout(() => void finish(), maxS * 1000);
+  const pre = mic.begin(true);
+  setStatus("● Speak now");
+  const guard = window.setInterval(() => { if (abort) done(); }, 50);
+  const stall = window.setTimeout(done, 10000);
+  await finished;
+  clearInterval(guard); clearTimeout(stall);
+  frameHook = null;
+  const { pcm, video } = await mic.finish();
+  if (abort) return "abort";
+  if (ep.state !== "done") return "silent";
+  const [a, b] = trimRange(ep, pre, pcm.length, mic.sr);
+  enqueue({
+    key: keyOf(t), label: `take ${idx + 1}`, kind: "take", wav: encodeWav(pcm.slice(a, b), mic.sr), video,
+    fields: { lang: t.lang, condition: t.condition, prompt_id: String(parseInt(t.prompt_id, 10)), reference: t.text },
+  });
+  return "ok";
 }
-const pRecord = () => {
-  if (!pList[pIdx]) return;
-  void toggleRecord($("p-rec"), pView, 30, false, null, () => void loadStatus());
-};
-$("p-rec").addEventListener("click", pRecord);
-$("p-rerec").addEventListener("click", () => { if (!busy()) pRecord(); });
 
-// ------------------------------------------------------------------ voice reference mode
-const vView = new TakeView($("v-take"), async (t) => {
-  const fd = new FormData();
-  fd.append("audio", t.wav, "voice_ref.wav");
-  fd.append("lang", $<HTMLSelectElement>("v-lang").value);
-  fd.append("transcript", $<HTMLTextAreaElement>("v-transcript").value);
-  return apiJson<Stats>("/record/voice_ref", { method: "POST", body: fd });
-});
-$("v-rec").addEventListener("click", () => void toggleRecord($("v-rec"), vView, 60, false, $("v-timer")));
-
-// ------------------------------------------------------------------ video mode
-const mLang = $<HTMLSelectElement>("m-lang"), mCond = $<HTMLSelectElement>("m-cond"), mPrompt = $<HTMLSelectElement>("m-prompt");
-async function loadVideoPrompts(): Promise<void> {
-  try {
-    const l = mLang.value as Lang;
-    const rows = await getPrompts(l);
-    mPrompt.replaceChildren(new Option("free (no prompt)", ""), ...rows.map((r) => new Option(`${parseInt(r.id, 10)}. ${resolve(l, r.text)}`, r.id)));
-  } catch { /* token missing: shown in the header */ }
-  showVideoText();
+async function runTakes(): Promise<void> {
+  while (idx < plan.takes.length) {
+    if (redoReq) {
+      redoReq = false;
+      if (phase !== "take") idx = Math.max(0, idx - 1);
+    }
+    abort = false;
+    while (paused) { await delay(100); if (redoReq) { redoReq = false; idx = Math.max(0, idx - 1); } }
+    abort = false;
+    renderTake();
+    const r = await recordOne(plan.takes[idx]);
+    if (r === "ok") {
+      phase = "gotit";
+      idx++;
+      setStatus("Got it ✓");
+      await sleep(800);
+    } else if (r === "silent") {
+      setStatus("Didn't catch that, let's try again");
+      phase = "idle";
+      await sleep(1500);
+    } else if (paused) setStatus("Paused");
+  }
+  phase = "idle";
+  void runVoice();
 }
-const videoRow = (): PromptRow | undefined => promptCache[mLang.value as Lang]?.find((r) => r.id === mPrompt.value);
-function showVideoText(): void {
-  const r = videoRow();
-  const el = $("m-text");
-  el.lang = mLang.value;
-  el.textContent = r ? resolve(mLang.value as Lang, r.text) : "";
-}
-mLang.addEventListener("change", () => void loadVideoPrompts());
-mPrompt.addEventListener("change", showVideoText);
-const mView = new TakeView($("m-take"), async (t) => {
-  const r = videoRow();
-  const fd = new FormData();
-  const ext = (t.video?.type ?? "").includes("mp4") ? "mp4" : "webm";
-  fd.append("video", t.video!, `take.${ext}`);
-  fd.append("audio", t.wav, "take.wav");
-  fd.append("lang", mLang.value); fd.append("condition", mCond.value);
-  if (r) { fd.append("prompt_id", pid(r)); fd.append("reference", resolve(mLang.value as Lang, r.text)); }
-  else fd.append("reference", $<HTMLInputElement>("m-ref").value);
-  return apiJson<Stats>("/record/video", { method: "POST", body: fd });
-});
-$("m-rec").addEventListener("click", () => void toggleRecord($("m-rec"), mView, videoRow() ? 30 : 120, true, $("m-timer")));
 
-// ------------------------------------------------------------------ keyboard
-// Buttons are blurred after a click so Space/Enter shortcuts keep working.
+function setPaused(p: boolean): void {
+  paused = p;
+  $("pause").textContent = p ? "Resume" : "Pause";
+  if (p) { abort = true; setStatus("Paused"); }
+}
+$("pause").addEventListener("click", () => { if (!voiceMode) setPaused(!paused); });
+$("redo").addEventListener("click", () => { if (voiceMode) return; redoReq = true; abort = true; if (paused) setPaused(false); });
 document.addEventListener("click", (e) => { const t = e.target as HTMLElement; if (t.tagName === "BUTTON") t.blur(); });
 document.addEventListener("keydown", (e) => {
   if (["INPUT", "TEXTAREA", "SELECT"].includes((e.target as HTMLElement).tagName)) return;
-  if (mode !== "prompts" || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === " ") { e.preventDefault(); pRecord(); }
-  else if (e.key === "Enter") { e.preventDefault(); step(1); }
-  else if (e.key === "r" || e.key === "R") { if (!busy()) pRecord(); }
-  else if (e.key === "ArrowRight") step(1);
-  else if (e.key === "ArrowLeft") step(-1);
+  if ($("takes").hidden || voiceMode) return;
+  if (e.key === " ") { e.preventDefault(); setPaused(!paused); }
+  else if (e.key === "Backspace") { e.preventDefault(); $("redo").click(); }
+});
+
+// ------------------------------------------------------------------ voice sample step
+async function runVoice(): Promise<void> {
+  voiceMode = true;
+  show("voice");
+  for (const p of plan.paragraphs) {
+    $("v-sentence").textContent = p.roman;
+    $("v-meaning").textContent = p.meaning;
+    const start = $<HTMLButtonElement>("v-start"), doneBtn = $<HTMLButtonElement>("v-done");
+    let ok = false;
+    $("v-status").textContent = "";
+    while (!ok) {
+      start.hidden = false; doneBtn.hidden = true;
+      await new Promise<void>((res) => { start.onclick = () => res(); });
+      start.hidden = true;
+      for (const n of [3, 2, 1]) { $("v-status").textContent = String(n); await delay(1000); }
+      mic.begin(false);
+      doneBtn.hidden = false;
+      const t0 = performance.now();
+      const stop = new Promise<void>((res) => { doneBtn.onclick = () => res(); });
+      const tick = window.setInterval(() => { $("v-status").textContent = `● Reading... ${Math.round((performance.now() - t0) / 1000)} s`; }, 250);
+      await Promise.race([stop, delay(45000)]);
+      clearInterval(tick);
+      doneBtn.hidden = true;
+      const { pcm } = await mic.finish();
+      if (pcm.length / mic.sr < 20) {
+        $("v-status").textContent = "That was a bit short, please read the whole paragraph. Tap the button to try again.";
+        start.textContent = "Record again";
+        continue;
+      }
+      enqueue({
+        key: `v:${p.lang}`, label: `the ${p.lang === "hi" ? "Hindi" : "English"} paragraph`, kind: "voice", wav: encodeWav(pcm, mic.sr),
+        fields: { lang: p.lang, transcript: p.text, roman: p.roman },
+      });
+      $("v-status").textContent = "Got it ✓";
+      start.textContent = "Start reading";
+      ok = true;
+      await delay(800);
+    }
+  }
+  voiceMode = false;
+  mic.close();
+  show("end");
+  renderSave();
+}
+
+// ------------------------------------------------------------------ start / resume
+function firstMissing(): number {
+  const i = plan.takes.findIndex((t) => !savedKeys.has(keyOf(t)));
+  return i < 0 ? plan.takes.length : i;
+}
+function begin(): void {
+  show("takes");
+  void runTakes();
+}
+$("start").addEventListener("click", async () => {
+  const btn = $<HTMLButtonElement>("start");
+  btn.disabled = true;
+  try {
+    await mic.ctx?.resume();
+    if (!camOn && !camTried) { camTried = true; await openMic(true); }
+    plan = await apiJson<Plan>("/record/session");
+    for (const lang of ["hi", "en"]) {
+      for (const cond of ["normal", "whisper", "slurred"]) {
+        const j = await apiJson<{ saved: { id: string }[] }>(`/record/status?lang=${lang}&condition=${cond}`);
+        j.saved.forEach((s) => savedKeys.add(`t:${lang}/${cond}/${parseInt(s.id, 10)}`));
+      }
+    }
+  } catch {
+    $("mic-note").textContent = "Couldn't reach the server. Check the access code and try again.";
+    updateStart();
+    return;
+  }
+  const n = firstMissing();
+  if (n === 0) { idx = 0; begin(); return; }
+  $("welcome-text").textContent = n >= plan.takes.length
+    ? `Welcome back: all ${plan.takes.length} takes are saved. One last step to go.`
+    : `Welcome back: continuing from take ${n + 1} of ${plan.takes.length}`;
+  show("welcome");
+  $("continue").onclick = () => { idx = n; begin(); };
+  $("restart").onclick = () => { savedKeys.clear(); idx = 0; begin(); };
 });
 
 // ------------------------------------------------------------------ init
-async function refreshAll(): Promise<void> {
-  (Object.keys(promptCache) as Lang[]).forEach((k) => delete promptCache[k]);
-  await loadPrompts();
-}
-buildVocabUi();
-setMode("prompts");
-void refreshAll();
+void openMic(false);
+void checkToken();

@@ -46,13 +46,16 @@ def test_token_required(client):
     assert client.get("/api/v1/record/status?lang=hi&condition=normal").status_code == 401
     r = client.post("/api/v1/record/take", data={}, files={"audio": ("a.wav", wav(1), "audio/wav")})
     assert r.status_code == 401
+    assert client.get("/api/v1/record/session").status_code == 401
     assert client.get("/api/v1/record/prompts?lang=hi", headers=H).status_code == 200
 
 
 def test_prompts(client):
     j = client.get("/api/v1/record/prompts?lang=hi", headers=H).json()
-    assert len(j["prompts"]) == 12 or len(j["prompts"]) > 0
-    assert "{PERSON}" in j["prompts"][10]["text"]
+    assert len(j["prompts"]) > 0
+    first = j["prompts"][0]
+    assert {"id", "text", "roman", "meaning"} <= set(first)
+    assert first["roman"].isascii() and not first["text"].isascii()  # Roman shown, Devanagari hidden reference
     assert set(j["instructions"]) == {"normal", "whisper", "slurred"}
 
 
@@ -87,7 +90,7 @@ def test_references_and_manifest_overwrite(client, tmp_path):
 
 def test_too_long_rejected(client):
     r = post_take(client, data=wav(31, sr=16000, channels=1, subtype="PCM_16"))
-    assert r.status_code == 413 and "30" in r.json()["detail"]
+    assert r.status_code == 413 and "10" in r.json()["detail"]
 
 
 @pytest.mark.parametrize("form", [{"lang": "fr"}, {"condition": "loud"}, {"prompt_id": "../1"},
@@ -107,6 +110,10 @@ def test_voice_ref(client, tmp_path):
     short = client.post("/api/v1/record/voice_ref", headers=H, data={"lang": "ta"},
                         files={"audio": ("a.wav", wav(5), "audio/wav")})
     assert short.status_code == 400
+    r = client.post("/api/v1/record/voice_ref", headers=H, data={"lang": "hi", "transcript": "T", "roman": "Namaste"},
+                    files={"audio": ("a.wav", wav(21, sr=16000, channels=1, subtype="PCM_16"), "audio/wav")})
+    assert r.status_code == 200, r.text
+    assert (tmp_path / r.json()["path"]).with_suffix(".roman.txt").read_text(encoding="utf-8").strip() == "Namaste"
 
 
 def test_video(client, tmp_path):
@@ -120,3 +127,71 @@ def test_video(client, tmp_path):
     assert j["path"].endswith("video/en/whisper/003.webm")
     assert sf.info(str(tmp_path / j["audio_path"])).samplerate == 16000
     assert (tmp_path / "data/video/en/whisper/references.txt").read_text(encoding="utf-8") == "003\tChest.\n"
+
+
+def test_session_plan(client):
+    j = client.get("/api/v1/record/session", headers=H).json()
+    t = j["takes"]
+    assert len(t) == 60
+    conds = ["normal", "whisper", "slurred"]
+    expect = [(lang, c, str(n)) for lang in ("hi", "en") for n in range(1, 11) for c in conds]
+    assert [(x["lang"], x["condition"], x["prompt_id"]) for x in t] == expect
+    assert not t[0]["text"].isascii() and t[0]["roman"].isascii() and t[0]["meaning"]  # hi: Devanagari hidden, roman shown
+    assert t[30]["text"] == t[30]["roman"] and t[30]["meaning"] == ""  # en
+    assert [p["lang"] for p in j["paragraphs"]] == ["hi", "en"]
+    assert all(p["roman"] and p["text"] for p in j["paragraphs"])
+
+
+def test_guided_take_and_video_same_nnn(client, tmp_path):
+    plan = client.get("/api/v1/record/session", headers=H).json()["takes"][1]  # hi 01 whisper
+    form = {"lang": plan["lang"], "condition": plan["condition"], "prompt_id": plan["prompt_id"], "reference": plan["text"]}
+    assert client.post("/api/v1/record/take", headers=H, data=form,
+                       files={"audio": ("a.wav", wav(2), "audio/wav")}).status_code == 200
+    r = client.post("/api/v1/record/video", headers=H, data=form,  # audio part optional
+                    files={"video": ("v.webm", b"fakewebm", "video/webm")})
+    assert r.status_code == 200, r.text
+    assert r.json()["path"] == "data/video/hi/whisper/001.webm"
+    refs = (tmp_path / "data/clips/hi/whisper/references.txt").read_text(encoding="utf-8")
+    assert refs == "001" + chr(9) + plan["text"] + chr(10) and not plan["text"].isascii()
+    assert (tmp_path / "data/clips/hi/whisper/001.wav").exists()
+
+
+# ---- Python reference of web/src/endpoint.ts (documents the thresholds; keep in sync)
+def _ref_endpoint(rms, dt, floor):
+    speech_thr = max(floor * 3, floor * 10 ** (6 / 20))
+    silence_thr = max(floor * 2, floor * 10 ** (3 / 20))
+    t = run = silent = 0.0
+    run_start = onset = last_loud = None
+    for r in rms:
+        t += dt
+        if onset is None:
+            if r > speech_thr:
+                run_start = t - dt if run_start is None else run_start
+                run += dt
+                if run >= 0.15:
+                    onset, last_loud = run_start, t
+            else:
+                run, run_start = 0.0, None
+        elif r >= silence_thr:
+            silent, last_loud = 0.0, t
+        else:
+            silent += dt
+            if silent >= 1.0:
+                return "done", onset, last_loud
+        if t >= 8.0:
+            return ("timeout" if onset is None else "done"), onset, last_loud
+    return "waiting" if onset is None else "speaking", onset, last_loud
+
+
+def test_endpoint_reference_whisper():
+    dt, floor = 0.0427, 0.001
+    quiet = [floor] * 20
+    whisper = [floor * 4] * 12  # about 12 dB over the floor, 0.5 s
+    state, onset, last = _ref_endpoint(quiet + whisper + quiet, dt, floor)
+    assert state == "speaking"  # 0.85 s of silence after speech is not enough
+    state, onset, last = _ref_endpoint(quiet + whisper + quiet * 2, dt, floor)
+    assert state == "done" and abs(onset - 20 * dt) < 1e-6 and abs(last - 32 * dt) < 1e-6
+    # a blip shorter than 150 ms is not speech; never speaking times out at 8 s
+    assert _ref_endpoint(quiet + [floor * 4] * 2 + [floor] * 300, dt, floor)[0] == "timeout"
+    # just under 3x the floor is not speech
+    assert _ref_endpoint([floor * 2.9] * 300, dt, floor)[0] == "timeout"

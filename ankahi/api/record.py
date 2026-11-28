@@ -37,7 +37,7 @@ INSTRUCTIONS = {  # mirrors scripts/record_clips.py
     "whisper": "WHISPER with no voice, like after throat surgery.",
     "slurred": "Speak SLOWLY with a slack jaw and lazy tongue, blurring consonants (simulated dysarthria).",
 }
-MAX_TAKE_S = 30.0
+MAX_TAKE_S = 10.0  # guided session: auto-stop is 8 s; hard server limit 10 s
 VOICE_REF_S = (20.0, 75.0)
 MAX_VIDEO_AUDIO_S = 120.0
 MAX_AUDIO_BYTES = 60 * 1024 * 1024
@@ -48,6 +48,7 @@ SR = 16000
 ROOT: Path = config.ROOT
 DATA: Path = config.DATA
 PROMPTS_CSV: Path = config.ROOT / "eval" / "prompts.csv"
+PARAGRAPHS_JSON: Path = config.ROOT / "eval" / "voice_paragraphs.json"
 MANIFEST: Path = config.ROOT / "eval" / "manifest.csv"
 LOG: Path = config.ROOT / "logs" / "record.jsonl"
 SPEAKER = "dhruv"
@@ -194,7 +195,11 @@ def _upsert_manifest(row: dict) -> None:
 
 def _prompt_rows(lang: str) -> list[dict]:
     with PROMPTS_CSV.open(encoding="utf-8", newline="") as f:
-        return [{"id": r["id"], "text": r["text"]} for r in csv.DictReader(f) if r["lang"] == lang]
+        return [
+            {"id": r["id"], "text": r["text"], "roman": r.get("roman") or r["text"], "meaning": r.get("meaning") or "",
+             "in_session": (r.get("in_session") or "").strip().lower() == "yes"}
+            for r in csv.DictReader(f) if r["lang"] == lang
+        ]
 
 
 def _prompt_text(lang: str, pid: str) -> str | None:
@@ -211,6 +216,26 @@ def _prompt_text(lang: str, pid: str) -> str | None:
 def prompts(lang: str = Query(...)):
     _lang(lang)
     return {"lang": lang, "prompts": _prompt_rows(lang), "instructions": INSTRUCTIONS}
+
+
+SESSION_LANGS = ("hi", "en")
+
+
+@router.get("/session")
+def session():
+    """Ordered plan for the guided session: hi 01..10 then en 01..10, each normal/whisper/slurred."""
+    takes = []
+    for lang in SESSION_LANGS:
+        for r in _prompt_rows(lang):
+            if not r["in_session"]:
+                continue
+            for cond in CONDITIONS:
+                takes.append({"lang": lang, "condition": cond, "prompt_id": str(int(r["id"])), "text": r["text"],
+                              "roman": r["roman"], "meaning": r["meaning"]})
+    paras = json.loads(PARAGRAPHS_JSON.read_text(encoding="utf-8"))
+    paragraphs = [{"lang": lang, **{k: paras[lang].get(k, "") for k in ("roman", "text", "meaning")}}
+                  for lang in SESSION_LANGS if lang in paras]
+    return {"takes": takes, "paragraphs": paragraphs}
 
 
 @router.get("/status")
@@ -232,12 +257,13 @@ def status(lang: str = Query(...), condition: str = Query(...)):
 
 @router.post("/take")
 def take(
-    audio_file: UploadFile = File(..., alias="audio"),
+    audio_file: UploadFile | None = File(None, alias="audio"),
     lang: str = Form(...),
     condition: str = Form(...),
     prompt_id: str = Form(""),
     reference: str = Form(""),
 ):
+    """Video for a take (same NNN as the clip). The audio part is optional (a 16 kHz wav beside the video)."""
     _lang(lang), _cond(condition)
     pid = _pid(prompt_id)
     ref = reference.strip() or _prompt_text(lang, pid) or ""
@@ -266,6 +292,7 @@ def voice_ref(
     audio_file: UploadFile = File(..., alias="audio"),
     lang: str = Form(...),
     transcript: str = Form(""),
+    roman: str = Form(""),
 ):
     _lang(lang)
     y, sr_in = _decode_native(_read_upload(audio_file, MAX_AUDIO_BYTES, "audio"))
@@ -280,6 +307,8 @@ def voice_ref(
         _write_wav(folder / f"{stem}.wav", y16, SR)
         _write_wav(folder / f"{stem}_24k.wav", y24, 24000)
         _atomic_write(folder / f"{stem}.txt", transcript.strip() + "\n")
+        if roman.strip():
+            _atomic_write(folder / f"{stem}.roman.txt", roman.strip() + "\n")
     res = {"path": _rel(folder / f"{stem}.wav"), "path_24k": _rel(folder / f"{stem}_24k.wav"),
            "has_transcript": bool(transcript.strip()), **_stats(y16, sr_in)}
     _log("voice_ref", lang=lang, **res)
@@ -289,12 +318,13 @@ def voice_ref(
 @router.post("/video")
 def video(
     video_file: UploadFile = File(..., alias="video"),
-    audio_file: UploadFile = File(..., alias="audio"),
+    audio_file: UploadFile | None = File(None, alias="audio"),
     lang: str = Form(...),
     condition: str = Form(...),
     prompt_id: str = Form(""),
     reference: str = Form(""),
 ):
+    """Video for a take (same NNN as the clip). The audio part is optional (a 16 kHz wav beside the video)."""
     _lang(lang), _cond(condition)
     pid = _pid(prompt_id) if prompt_id.strip() else None
     ctype = (video_file.content_type or "").lower()
@@ -302,11 +332,12 @@ def video(
     ext = "mp4" if ("mp4" in ctype or name.endswith(".mp4")) else "webm" if ("webm" in ctype or name.endswith(".webm")) else None
     if ext is None:
         raise HTTPException(400, "video must be webm or mp4")
-    y, sr_in = _decode_native(_read_upload(audio_file, MAX_AUDIO_BYTES, "audio"))
-    dur = y.size / sr_in
-    limit = MAX_TAKE_S if pid else MAX_VIDEO_AUDIO_S
-    if dur > limit:
-        raise HTTPException(413, f"clip is {dur:.1f} s; the limit is {limit:.0f} s")
+    y = None
+    if audio_file is not None and audio_file.filename:
+        y, sr_in = _decode_native(_read_upload(audio_file, MAX_AUDIO_BYTES, "audio"))
+        limit = MAX_TAKE_S if pid else MAX_VIDEO_AUDIO_S
+        if y.size / sr_in > limit:
+            raise HTTPException(413, f"clip is {y.size / sr_in:.1f} s; the limit is {limit:.0f} s")
     ref = reference.strip() or (_prompt_text(lang, pid) if pid else "") or ""
     key = pid or f"free_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
     folder = DATA / "video" / lang / condition
@@ -329,12 +360,14 @@ def video(
                     if other != ext:
                         (folder / f"{key}.{other}").unlink(missing_ok=True)
             os.replace(tmp, vpath)
-            _write_wav(folder / f"{key}.wav", _resample(y, sr_in, SR), SR)
+            if y is not None:
+                _write_wav(folder / f"{key}.wav", _resample(y, sr_in, SR), SR)
             if ref:
                 _sync_references(folder, key, ref)
     finally:
         tmp.unlink(missing_ok=True)
-    res = {"path": _rel(vpath), "audio_path": _rel(folder / f"{key}.wav"), "video_bytes": size,
-           **_stats(_resample(y, sr_in, SR), sr_in)}
+    res = {"path": _rel(vpath), "video_bytes": size}
+    if y is not None:
+        res |= {"audio_path": _rel(folder / f"{key}.wav"), **_stats(_resample(y, sr_in, SR), sr_in)}
     _log("video", lang=lang, condition=condition, **res)
     return res
