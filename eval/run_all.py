@@ -203,7 +203,36 @@ def _torgo_rows(d) -> dict[str, dict]:
     return {}
 
 
+def _audit_row(name: str, r: dict) -> dict:
+    """One TORGO row from logs/torgo_audit.json. base_wer/lora_wer = UNSEEN-prompt bucket only."""
+    bk = r["buckets"]
+    u, seen = bk.get("unseen", {"n": 0}), bk.get("seen", {"n": 0})
+    row = {"speaker": name, "source_speaker": r["speaker"], "severity": r["severity"],
+           "n_test": bk["all"]["n"], "n_test_unseen": u["n"], "n_test_seen": seen["n"],
+           "use_adapter": r["adapter_meta"]["use_adapter"], "train_minutes": r["adapter_meta"]["train_minutes"]}
+    for who in ("base", "lora"):
+        s = u.get(who, {})
+        row[f"{who}_wer"], row[f"{who}_cer"] = s.get("wer"), s.get("cer")
+        for f in ("S", "D", "I", "insertion_share", "halluc_n", "halluc_share", "halluc_length_n",
+                  "mean_utt_wer_cap1", "exact", "cer_excl_char_loops", "char_loop_n", "wer_numerals_spelled"):
+            row[f"{who}_{f}"] = s.get(f)
+        row[f"{who}_guard_wer"] = u.get(f"{who}_guard", {}).get("wer")
+        sn = seen.get(who, {}) if seen.get("n") else {}
+        row[f"seen_{who}_wer"], row[f"seen_{who}_cer"] = sn.get("wer"), sn.get("cer")
+    for sub in ("unseen_single", "unseen_multi"):
+        b = bk.get(sub, {"n": 0})
+        row[f"{sub}_n"] = b["n"]
+        if b["n"]:
+            row[f"{sub}_base_wer"], row[f"{sub}_lora_wer"] = b["base"]["wer"], b["lora"]["wer"]
+            row[f"{sub}_base_cer"], row[f"{sub}_lora_cer"] = b["base"]["cer"], b["lora"]["cer"]
+    return row
+
+
 def load_torgo() -> list[dict]:
+    a = LOGS / "torgo_audit.json"
+    if a.exists():
+        d = json.loads(a.read_text(encoding="utf-8"))
+        return [_audit_row(n, r) for n, r in d["results"].items()]
     b, l = LOGS / "torgo_baseline.json", LOGS / "torgo_lora.json"
     if not (b.exists() and l.exists()):
         return []
@@ -214,11 +243,95 @@ def load_torgo() -> list[dict]:
         bb, ll = base[spk], lora[spk]
         out.append({"speaker": spk, "n_test": ll.get("n_test", ll.get("n", bb.get("n_test", bb.get("n")))),
                     "base_wer": bb.get("wer"), "lora_wer": ll.get("wer"),
-                    "base_cer": bb.get("cer"), "lora_cer": ll.get("cer")})
+                    "base_cer": bb.get("cer"), "lora_cer": ll.get("cer"),
+                    "unaudited": True})
     return out
 
 
+def load_torgo_audit() -> dict | None:
+    a = LOGS / "torgo_audit.json"
+    return json.loads(a.read_text(encoding="utf-8")) if a.exists() else None
+
+
 # ------------------------------------------------------------------ report
+
+
+def torgo_md(results: dict) -> list[str]:
+    rows, au = results["torgo"], results.get("torgo_audit")
+    if not rows:
+        return ["pending (logs/torgo_baseline.json and logs/torgo_lora.json not both present)."]
+    f = lambda x: "n/a" if x is None else f"{100 * x:.1f}"  # noqa: E731
+    if not au:
+        return ["Real dysarthric speech (TORGO), NOT audited (logs/torgo_audit.json missing). Rates in %.", "",
+                "| speaker | N test | base WER | LoRA WER | base CER | LoRA CER |", "|---|---:|---:|---:|---:|---:|"] + [
+            f"| {r['speaker']} | {r['n_test']} | {f(r['base_wer'])} | {f(r['lora_wer'])} | {f(r['base_cer'])} | {f(r['lora_cer'])} |"
+            for r in rows]
+    leak = au["leakage"]
+    L = ["Real dysarthric speech (TORGO, Rudzicz et al. 2012, academic licence), not simulated. Rates in %, corpus-level",
+         "(total edits / total reference words or characters). Independent audit: `eval/torgo_audit.py` -> `logs/torgo_audit.json`.",
+         f"Decoding for base and LoRA is identical: {au['decode']}.", "",
+         "**Headline = prompts never seen in the speaker's training/validation data (`unseen`).** The per-speaker split is by",
+         "unique normalised prompt text, so every test prompt is unseen (the `seen` bucket is empty: N = 0 for all adapters).",
+         "", "### 4a. Headline: unseen-prompt WER/CER, base vs LoRA", "",
+         "| adapter (speaker, severity) | train min | N test (unseen) | base WER | LoRA WER | base CER | LoRA CER | N single-word | base / LoRA WER single | N multi-word | base / LoRA WER multi |",
+         "|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---|"]
+    for r in rows:
+        L.append(f"| {r['speaker']} ({r.get('source_speaker', r['speaker'])}, {r.get('severity', '')}) | {r.get('train_minutes', '')} | "
+                 f"{r['n_test_unseen']} | {f(r['base_wer'])} | {f(r['lora_wer'])} | {f(r['base_cer'])} | {f(r['lora_cer'])} | "
+                 f"{r.get('unseen_single_n', 0)} | {f(r.get('unseen_single_base_wer'))} / {f(r.get('unseen_single_lora_wer'))} | "
+                 f"{r.get('unseen_multi_n', 0)} | {f(r.get('unseen_multi_base_wer'))} / {f(r.get('unseen_multi_lora_wer'))} |")
+    L += ["", "**Read the base column with care.** Base corpus WER is 700-2000 % because of Whisper insertion loops (a one-word prompt",
+          "decoded as 200-444 repeated words, no repetition guard); 96-97 % of base errors are insertions. LoRA removes them. The",
+          "loop-robust numbers below (per-utterance WER capped at 1, exact match, CER without char-level loops) show the",
+          "gain on ordinary clips, which is real but much smaller than the corpus WER suggests.", "",
+          "| adapter | base capped utt-WER | LoRA capped utt-WER | base exact match | LoRA exact match | base CER excl. char loops (N dropped) | LoRA CER excl. char loops (N dropped) | base WER w/ loop guard* | LoRA WER w/ loop guard* |",
+          "|---|---:|---:|---:|---:|---|---|---:|---:|"]
+    for r in rows:
+        L.append(f"| {r['speaker']} | {f(r['base_mean_utt_wer_cap1'])} | {f(r['lora_mean_utt_wer_cap1'])} | {f(r['base_exact'])} | {f(r['lora_exact'])} | "
+                 f"{f(r['base_cer_excl_char_loops'])} ({r['base_char_loop_n']}) | {f(r['lora_cer_excl_char_loops'])} ({r['lora_char_loop_n']}) | "
+                 f"{f(r['base_guard_wer'])} | {f(r['lora_guard_wer'])} |")
+    f5 = next((r for r in rows if r["speaker"] == "F03_5min"), None)
+    L += ["", "\\* loop guard = hypothesis cut to ceil(3 x clip seconds) + 2 words and 20 x seconds + 10 characters (a cheap inference-time cap a",
+          "production system could use with no LoRA). Base is still far worse than LoRA with it, but far better than the raw number.",
+          "Char-loop = hypothesis longer than 10 x reference chars + 20 (catches spaceless loops such as `goatgoat...`, which jiwer counts as one word).",
+          ("F03_5min: the LoRA CER of " + f(f5["lora_cer"]) + " % comes from the " + str(f5["lora_char_loop_n"])
+           + " test clips of prompt `no` (array + head mic) decoded as a ~900-char `goatgoat...` loop; excluding them (of "
+           + str(f5["n_test_unseen"]) + " clips) the CER is " + f(f5["lora_cer_excl_char_loops"])
+           + " %. They are counted as hallucinations (no word overlap) below.") if f5 else "",
+          "Numerals: the fixed metric does not map digits to words. Spelling out digits in the hypotheses changes corpus WER by at most 0.4 percentage points (of a 700-2000 % corpus WER) "
+          "(base; 2 F03 and 1 M01 hypotheses contain digits) and 0 for LoRA (`wer_numerals_spelled` in the audit json): not material.", ""]
+    L += ["### 4b. Error types (unseen prompts, jiwer word alignment) and hallucinations", "",
+          "Hallucination = hypothesis has >= 2x the reference words or >= 3 extra words (`length`), or is non-empty and shares no word with the reference",
+          "(`any` = union). The no-overlap part also counts ordinary one-word misrecognitions (`sitting` -> `setting`), so `length` is the loop indicator.", "",
+          "| adapter | model | N | S | D | I | insertion share of errors | halluc (any) | halluc (length/loop) |", "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for r in rows:
+        for who, lab in (("base", "base"), ("lora", "LoRA")):
+            L.append(f"| {r['speaker']} | {lab} | {r['n_test_unseen']} | {r[who + '_S']} | {r[who + '_D']} | {r[who + '_I']} | {f(r[who + '_insertion_share'])} % | "
+                     f"{r[who + '_halluc_n']} ({f(r[who + '_halluc_share'])} %) | {r[who + '_halluc_length_n']} |")
+    L += ["", "Five worst base hallucinations (F03 test, by hypothesis length; hypothesis truncated):", "",
+          "| reference | base words | base hypothesis | LoRA (F03) hypothesis |", "|---|---:|---|---|"]
+    for w in au["results"]["F03"]["worst_base_halluc"]:
+        L.append(f"| {w['ref']} | {w['base_words']} | {w['base_hyp'][:60].replace('|', '/')}... | {w['lora_hyp']} |")
+    L += ["", "### 4c. Seen-prompt bucket (NOT generalisation)", "",
+          "| adapter | N seen | base WER | LoRA WER |", "|---|---:|---:|---:|"]
+    for r in rows:
+        L.append(f"| {r['speaker']} | {r['n_test_seen']} | {f(r['seen_base_wer'])} | {f(r['seen_lora_wer'])} |")
+    L += ["", "The seen bucket is empty by construction: no test prompt appears in train or validation, so there is no seen-prompt number to report.", "",
+          "### 4d. Leakage audit", "",
+          "| speaker | test utts / prompts | test prompt in train/val (raw / normalised utts) | same file / row / recording id / audio bytes on both sides | array-head pairs split across sides | test prompts with every word in train vocab | test prompts also in other speakers' data |",
+          "|---|---|---|---|---|---|---|"]
+    for spk, k in leak.items():
+        L.append(f"| {spk} | {k['n_test']} / {k['n_test_prompts']} | {k['test_in_train_raw_utts']} / {k['test_in_train_or_val_norm_utts']} | "
+                 f"{k['same_path_both_sides']} / {k['same_parquet_row_both_sides']} / {k['same_recording_key_both_sides_(any_mic)']} / {k['identical_audio_bytes_both_sides']} | "
+                 f"{k['array_head_pairs_split_across_sides']} | {k['test_prompts_all_words_in_train_vocab']} | {k['test_prompts_found_in_other_speakers_data']} |")
+    L += ["", "No text, recording or audio leakage was found. Caveats that remain (not leakage, but limits on what the numbers mean):",
+          "- Train and test come from the **same recording sessions and microphones** of one speaker, so the gain is "
+          "within-session personalisation, not robustness to a new day or room.",
+          "- TORGO prompts are a small closed list, mostly single words (146/194 of F03 and 134/154 of M01 test utterances), shared across speakers "
+          "(63-69 test prompts also occur in other speakers' data). Test prompts are unseen but the LoRA also learns the prompt style (short, no punctuation, stop after one word).",
+          "- N is small: 2 speakers (+ a 5-minute variant of one), 64-85 distinct test prompts, each recorded on two mics (utterances are not independent). No confidence intervals.",
+          "- The adapter fallback rule compares validation WER, which for base is dominated by loops (base val WER 1.86 / 17.75), so it is nearly always satisfied: a weak safeguard.", ""]
+    return L
 
 
 def write_md(results: dict) -> None:
@@ -240,7 +353,7 @@ def write_md(results: dict) -> None:
     # Sign-off is written by a separate reviewer agent; embedded verbatim, never edited here.
     signoff = ROOT / "docs" / "reviews" / "signoff.md"
     if signoff.exists():
-        L += ["## Milestone sign-off (evaluator)", "", signoff.read_text(encoding="utf-8").rstrip("\n"), ""]
+        L += [signoff.read_text(encoding="utf-8").rstrip("\n"), ""]  # signoff.md carries its own heading
     L += [
         "## 1. Synthetic set: ASR top-1 vs oracle n-best vs LLM-corrected",
         "",
@@ -303,18 +416,10 @@ def write_md(results: dict) -> None:
         "",
         "pending: top-1 / oracle / corrected WER+CER per language and condition on the user's own recordings.",
         "",
-        "## 4. TORGO: WER before vs after per-user LoRA",
+        "## 4. TORGO (M5): WER before vs after per-user LoRA",
         "",
     ]
-    if results["torgo"]:
-        L += ["Real dysarthric speech (TORGO). Rates in %.", "",
-              "| speaker | N test | base WER | LoRA WER | base CER | LoRA CER |", "|---|---:|---:|---:|---:|---:|"]
-        f = lambda x: "n/a" if x is None else f"{100 * x:.1f}"  # noqa: E731
-        for r in results["torgo"]:
-            L.append(f"| {r['speaker']} | {r['n_test']} | {f(r['base_wer'])} | {f(r['lora_wer'])} | "
-                     f"{f(r['base_cer'])} | {f(r['lora_cer'])} |")
-    else:
-        L.append("pending (logs/torgo_baseline.json and logs/torgo_lora.json not both present).")
+    L += torgo_md(results)
     L += ["", "## 5. Voice: ECAPA speaker similarity (reference vs synthesised)", ""]
     v = results["voice"]
     if v:
@@ -399,6 +504,7 @@ def main() -> None:
     results["voice"] = load_voice()
     results["latency"], results["meta"]["latency_source"] = load_latency()
     results["torgo"] = load_torgo()
+    results["torgo_audit"] = load_torgo_audit()
     results["pending"] = ["real_clips"] + [k for k, v in (("torgo_lora", results["torgo"]), ("voice_similarity",
                           results["voice"]), ("latency", results["latency"])) if not v]
     OUT_JSON.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")

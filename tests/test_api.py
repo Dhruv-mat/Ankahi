@@ -244,3 +244,16 @@ def test_token_required_when_configured(client, monkeypatch):
 def test_health_is_open(client, monkeypatch):
     monkeypatch.setenv("ANKAHI_API_TOKEN", "s3cret")
     assert client.get("/api/v1/health").status_code == 200
+
+
+def test_fallback_provider_error_is_502(client, monkeypatch):
+    from ankahi.fallback.sarvam import SarvamError
+
+    def boom(*a, **k):
+        raise SarvamError("upstream down")
+
+    monkeypatch.setattr(stages, "fallback_stt", boom)
+    monkeypatch.setattr(stages, "fallback_tts", boom)
+    assert post_utt(client, wav_bytes(2.0), mode="fallback").status_code == 502
+    r = client.post("/api/v1/speak", params={"mode": "fallback"}, json={"text": "hi", "lang": "en"})
+    assert r.status_code == 502

@@ -1,11 +1,11 @@
-## Milestone sign-off (independent evaluator review, 2026-11-27)
+## Milestone sign-off (independent evaluator review, 2026-11-27; M2, M4, M5 updated 2026-11-28)
 
-Tests: `py -3.11 -m uv run pytest tests/test_asr.py tests/test_correct.py tests/test_tts.py tests/test_api.py -q` → **70 passed, 0 skipped** (GPU, live Ollama and real end-to-end tests included). `web: npm run build` → OK.
+Tests: `py -3.11 -m uv run pytest -q` → **77 passed, 0 skipped** (full suite rerun by the evaluator on 2026-11-28, `logs/review_full_tests.log`; GPU, live Ollama and real end-to-end tests included). `web: npm run build` → OK.
 
 | Milestone | Verdict | Key caveats | Review file |
 |---|---|---|---|
 | M1 n-best ASR | Signed off with caveats (code done; real-clip eval pending) | real clips not recorded; synthetic hi table stale (N=1, run unfinished); no Tamil accuracy evidence; hi/ta latency ~3 s | [M1.md](reviews/M1.md) |
-| M2 LLM correction | Signed off with caveats | corrected WER not yet measured; hand-set confidence misses one-letter meaning flips; Sarvam untested (no key) | [M2.md](reviews/M2.md) |
+| M2 LLM correction | Signed off with caveats | corrected WER now measured on 375 simulated clips: 54 clips improved, 16 worse, 305 unchanged; gains small (0.4-2 pts, within noise at N=25/cell), **worse on en clean (6.0 -> 8.5) and en whisper (7.6 -> 10.1)** because edit mode deleted a sentence on 1 clip each (both flagged needs_confirm); en severe 188.8 -> 89.5 is loop truncation, not accuracy; hand-set confidence misses one-letter meaning flips; Sarvam untested (no key) | [M2.md](reviews/M2.md) |
 | M3 Voice + consent | Signed off with caveats | public test voices only (user's own voice pending); Tamil/IndicF5 blocked on HF gate; Hindi output not listen-checked | [M3.md](reviews/M3.md) |
-| M4 App | Signed off with caveats (local demo) | **no API auth: fix before a public tunnel with a real voice**; browser click-through pending; no desktop-off fallback host; Sarvam mocked | [M4.md](reviews/M4.md) |
-| M5 LoRA lite | pending (training in progress) | n/a | n/a |
+| M4 App | Signed off with caveats (local demo + token-protected tunnel) | **API auth blocker closed** (22 bypass attempts incl. header spoofing, missing/wrong/case variants all refused; set `ANKAHI_API_TOKEN` before the tunnel); SarvamError -> 502 verified at both call sites but not covered by the test suite; browser click-through pending; no desktop-off fallback host; Sarvam mocked | [M4.md](reviews/M4.md) |
+| M5 LoRA lite | **Signed off with caveats** | no leakage (0 test prompts/recordings/audio in train or val; all test prompts unseen). Unseen-prompt WER base -> LoRA: F03 697.6 -> 22.2 % (N=194), M01 2019.1 -> 46.0 % (N=154), F03 5-min adapter 25.3 % (CER 88.8 %, 12.3 % without 2 loop clips). Base WER is ~96 % insertion loops, so the gain on ordinary clips is smaller (exact match 42.8 -> 58.8 % F03, 13.6 -> 37.0 % M01); 2 speakers, same sessions in train and test; base path needs a repetition/length guard; fallback rule is weak | [M5.md](reviews/M5.md) |

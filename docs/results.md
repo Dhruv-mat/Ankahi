@@ -6,22 +6,20 @@
 > Numbers here say how the pipeline copes with acoustic degradation, not how it performs for
 > dysarthric, post-stroke or whispering users. Real clips will replace this section.
 
-Generated 2026-11-28 21:39 by `uv run python -m eval.run_all` from `logs/synth_nbest.jsonl`.
+Generated 2026-11-28 22:08 by `uv run python -m eval.run_all` from `logs/synth_nbest.jsonl`.
 Clips: 375 (64 FLEURS utterances x 5 conditions). Corrector: ok (ankahi.correct, backend=ollama, history=[], vocab=[]).
 
-## Milestone sign-off (evaluator)
+## Milestone sign-off (independent evaluator review, 2026-11-27; M2, M4, M5 updated 2026-11-28)
 
-## Milestone sign-off (independent evaluator review, 2026-11-27)
-
-Tests: `py -3.11 -m uv run pytest tests/test_asr.py tests/test_correct.py tests/test_tts.py tests/test_api.py -q` → **70 passed, 0 skipped** (GPU, live Ollama and real end-to-end tests included). `web: npm run build` → OK.
+Tests: `py -3.11 -m uv run pytest -q` → **77 passed, 0 skipped** (full suite rerun by the evaluator on 2026-11-28, `logs/review_full_tests.log`; GPU, live Ollama and real end-to-end tests included). `web: npm run build` → OK.
 
 | Milestone | Verdict | Key caveats | Review file |
 |---|---|---|---|
 | M1 n-best ASR | Signed off with caveats (code done; real-clip eval pending) | real clips not recorded; synthetic hi table stale (N=1, run unfinished); no Tamil accuracy evidence; hi/ta latency ~3 s | [M1.md](reviews/M1.md) |
-| M2 LLM correction | Signed off with caveats | corrected WER not yet measured; hand-set confidence misses one-letter meaning flips; Sarvam untested (no key) | [M2.md](reviews/M2.md) |
+| M2 LLM correction | Signed off with caveats | corrected WER now measured on 375 simulated clips: 54 clips improved, 16 worse, 305 unchanged; gains small (0.4-2 pts, within noise at N=25/cell), **worse on en clean (6.0 -> 8.5) and en whisper (7.6 -> 10.1)** because edit mode deleted a sentence on 1 clip each (both flagged needs_confirm); en severe 188.8 -> 89.5 is loop truncation, not accuracy; hand-set confidence misses one-letter meaning flips; Sarvam untested (no key) | [M2.md](reviews/M2.md) |
 | M3 Voice + consent | Signed off with caveats | public test voices only (user's own voice pending); Tamil/IndicF5 blocked on HF gate; Hindi output not listen-checked | [M3.md](reviews/M3.md) |
-| M4 App | Signed off with caveats (local demo) | **no API auth: fix before a public tunnel with a real voice**; browser click-through pending; no desktop-off fallback host; Sarvam mocked | [M4.md](reviews/M4.md) |
-| M5 LoRA lite | pending (training in progress) | n/a | n/a |
+| M4 App | Signed off with caveats (local demo + token-protected tunnel) | **API auth blocker closed** (22 bypass attempts incl. header spoofing, missing/wrong/case variants all refused; set `ANKAHI_API_TOKEN` before the tunnel); SarvamError -> 502 verified at both call sites but not covered by the test suite; browser click-through pending; no desktop-off fallback host; Sarvam mocked | [M4.md](reviews/M4.md) |
+| M5 LoRA lite | **Signed off with caveats** | no leakage (0 test prompts/recordings/audio in train or val; all test prompts unseen). Unseen-prompt WER base -> LoRA: F03 697.6 -> 22.2 % (N=194), M01 2019.1 -> 46.0 % (N=154), F03 5-min adapter 25.3 % (CER 88.8 %, 12.3 % without 2 loop clips). Base WER is ~96 % insertion loops, so the gain on ordinary clips is smaller (exact match 42.8 -> 58.8 % F03, 13.6 -> 37.0 % M01); 2 speakers, same sessions in train and test; base path needs a repetition/length guard; fallback rule is weak | [M5.md](reviews/M5.md) |
 
 ## 1. Synthetic set: ASR top-1 vs oracle n-best vs LLM-corrected
 
@@ -121,9 +119,87 @@ agents' jobs (TTS, LLM) during this run**, so these are pessimistic and noisy.
 
 pending: top-1 / oracle / corrected WER+CER per language and condition on the user's own recordings.
 
-## 4. TORGO: WER before vs after per-user LoRA
+## 4. TORGO (M5): WER before vs after per-user LoRA
 
-pending (logs/torgo_baseline.json and logs/torgo_lora.json not both present).
+Real dysarthric speech (TORGO, Rudzicz et al. 2012, academic licence), not simulated. Rates in %, corpus-level
+(total edits / total reference words or characters). Independent audit: `eval/torgo_audit.py` -> `logs/torgo_audit.json`.
+Decoding for base and LoRA is identical: ankahi.asr.transcribe(audio,'en',user_id=...), top-1 of n-best; beam search num_beams=10 (default max(8,2*n_best)), n_best=5, max_new_tokens=444, no repetition guard; identical for base and LoRA.
+
+**Headline = prompts never seen in the speaker's training/validation data (`unseen`).** The per-speaker split is by
+unique normalised prompt text, so every test prompt is unseen (the `seen` bucket is empty: N = 0 for all adapters).
+
+### 4a. Headline: unseen-prompt WER/CER, base vs LoRA
+
+| adapter (speaker, severity) | train min | N test (unseen) | base WER | LoRA WER | base CER | LoRA CER | N single-word | base / LoRA WER single | N multi-word | base / LoRA WER multi |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---|
+| F03 (F03, moderate) | 35.09 | 194 | 697.6 | 22.2 | 581.3 | 11.1 | 146 | 1963.7 / 45.2 | 48 | 97.4 / 11.4 |
+| M01 (M01, severe) | 34.49 | 154 | 2019.1 | 46.0 | 1684.2 | 25.8 | 134 | 3882.8 / 61.9 | 20 | 209.4 / 30.4 |
+| F03_5min (F03, moderate) | 4.99 | 194 | 697.6 | 25.3 | 581.3 | 88.8 | 146 | 1963.7 / 56.2 | 48 | 97.4 / 10.7 |
+
+**Read the base column with care.** Base corpus WER is 700-2000 % because of Whisper insertion loops (a one-word prompt
+decoded as 200-444 repeated words, no repetition guard); 96-97 % of base errors are insertions. LoRA removes them. The
+loop-robust numbers below (per-utterance WER capped at 1, exact match, CER without char-level loops) show the
+gain on ordinary clips, which is real but much smaller than the corpus WER suggests.
+
+| adapter | base capped utt-WER | LoRA capped utt-WER | base exact match | LoRA exact match | base CER excl. char loops (N dropped) | LoRA CER excl. char loops (N dropped) | base WER w/ loop guard* | LoRA WER w/ loop guard* |
+|---|---:|---:|---:|---:|---|---|---:|---:|
+| F03 | 51.5 | 37.3 | 42.8 | 58.8 | 16.1 (12) | 11.1 (0) | 61.5 | 22.2 |
+| M01 | 80.9 | 57.8 | 13.6 | 37.0 | 45.5 (24) | 25.8 (0) | 201.5 | 46.0 |
+| F03_5min | 51.5 | 43.9 | 42.8 | 50.5 | 16.1 (12) | 12.3 (2) | 61.5 | 25.3 |
+
+\* loop guard = hypothesis cut to ceil(3 x clip seconds) + 2 words and 20 x seconds + 10 characters (a cheap inference-time cap a
+production system could use with no LoRA). Base is still far worse than LoRA with it, but far better than the raw number.
+Char-loop = hypothesis longer than 10 x reference chars + 20 (catches spaceless loops such as `goatgoat...`, which jiwer counts as one word).
+F03_5min: the LoRA CER of 88.8 % comes from the 2 test clips of prompt `no` (array + head mic) decoded as a ~900-char `goatgoat...` loop; excluding them (of 194 clips) the CER is 12.3 %. They are counted as hallucinations (no word overlap) below.
+Numerals: the fixed metric does not map digits to words. Spelling out digits in the hypotheses changes corpus WER by at most 0.4 percentage points (of a 700-2000 % corpus WER) (base; 2 F03 and 1 M01 hypotheses contain digits) and 0 for LoRA (`wer_numerals_spelled` in the audit json): not material.
+
+### 4b. Error types (unseen prompts, jiwer word alignment) and hallucinations
+
+Hallucination = hypothesis has >= 2x the reference words or >= 3 extra words (`length`), or is non-empty and shares no word with the reference
+(`any` = union). The no-overlap part also counts ordinary one-word misrecognitions (`sitting` -> `setting`), so `length` is the loop indicator.
+
+| adapter | model | N | S | D | I | insertion share of errors | halluc (any) | halluc (length/loop) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| F03 | base | 194 | 116 | 2 | 3049 | 96.3 % | 94 (48.4 %) | 22 |
+| F03 | LoRA | 194 | 86 | 1 | 14 | 13.9 % | 68 (35.0 %) | 3 |
+| M01 | base | 154 | 173 | 6 | 5313 | 96.7 % | 115 (74.7 %) | 35 |
+| M01 | LoRA | 154 | 118 | 5 | 2 | 1.6 % | 83 (53.9 %) | 0 |
+| F03_5min | base | 194 | 116 | 2 | 3049 | 96.3 % | 94 (48.4 %) | 22 |
+| F03_5min | LoRA | 194 | 101 | 0 | 14 | 12.2 % | 82 (42.3 %) | 4 |
+
+Five worst base hallucinations (F03 test, by hypothesis length; hypothesis truncated):
+
+| reference | base words | base hypothesis | LoRA (F03) hypothesis |
+|---|---:|---|---|
+| much | 444 | March March March March March March March March March March ... | march |
+| alpha | 443 | Alpha. Alpha Alpha Alpha Alpha Alpha Alpha Alpha Alpha Alpha... | alpha |
+| You can ride stagecoach | 267 | I'm gonna cry, I'm gonna cry, I'm gonna cry, I'm gonna cry, ... | You can run a stage course |
+| foxtrot | 222 | F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-F-... | foxtrot |
+| pot | 222 | Pot. Pot. Pot. Pot. Pot. Pot. Pot. Pot. Pot. Pot. Pot. Pot. ... | pot |
+
+### 4c. Seen-prompt bucket (NOT generalisation)
+
+| adapter | N seen | base WER | LoRA WER |
+|---|---:|---:|---:|
+| F03 | 0 | n/a | n/a |
+| M01 | 0 | n/a | n/a |
+| F03_5min | 0 | n/a | n/a |
+
+The seen bucket is empty by construction: no test prompt appears in train or validation, so there is no seen-prompt number to report.
+
+### 4d. Leakage audit
+
+| speaker | test utts / prompts | test prompt in train/val (raw / normalised utts) | same file / row / recording id / audio bytes on both sides | array-head pairs split across sides | test prompts with every word in train vocab | test prompts also in other speakers' data |
+|---|---|---|---|---|---|---|
+| F03 | 194 / 85 | 0 / 0 | 0 / 0 / 0 / 0 | 0 | 4 | 69 |
+| M01 | 154 / 64 | 0 / 0 | 0 / 0 / 0 / 0 | 0 | 6 | 63 |
+
+No text, recording or audio leakage was found. Caveats that remain (not leakage, but limits on what the numbers mean):
+- Train and test come from the **same recording sessions and microphones** of one speaker, so the gain is within-session personalisation, not robustness to a new day or room.
+- TORGO prompts are a small closed list, mostly single words (146/194 of F03 and 134/154 of M01 test utterances), shared across speakers (63-69 test prompts also occur in other speakers' data). Test prompts are unseen but the LoRA also learns the prompt style (short, no punctuation, stop after one word).
+- N is small: 2 speakers (+ a 5-minute variant of one), 64-85 distinct test prompts, each recorded on two mics (utterances are not independent). No confidence intervals.
+- The adapter fallback rule compares validation WER, which for base is dominated by loops (base val WER 1.86 / 17.75), so it is nearly always satisfied: a weak safeguard.
+
 
 ## 5. Voice: ECAPA speaker similarity (reference vs synthesised)
 
@@ -147,9 +223,9 @@ Source: logs/timings.jsonl (per-stage records pooled over all runs so far: bench
 
 | stage | N | p50 ms | p95 ms |
 |---|---:|---:|---:|
-| asr | 498 | 2291 | 4936 |
-| correct | 609 | 2086 | 3804 |
-| tts | 47 | 944 | 2072 |
+| asr | 1436 | 179 | 4554 |
+| correct | 675 | 1899 | 3772 |
+| tts | 53 | 933 | 2062 |
 
 No end-to-end `total` measurements yet, so the 3 s budget cannot be checked; stage
 numbers above are pooled across heterogeneous runs.

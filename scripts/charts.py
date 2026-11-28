@@ -93,15 +93,30 @@ def chart_torgo(res):
     rows = res.get("torgo") or []
     if not rows:
         return None
-    fig, ax = plt.subplots(figsize=(5.5, 3.6))
-    spk = [f"{r['speaker']}\n(n={r.get('n_test', '?')})" for r in rows]
-    _bars(ax, spk, [("base", SERIES["top-1"], [_pct(r.get("base_wer")) for r in rows]),
+    # Raw base Whisper loops on short dysarthric words (WER in the thousands of %), so the
+    # fair baseline is base + a simple length/loop guard (base_guard_wer) when available.
+    guarded = all(r.get("base_guard_wer") is not None for r in rows)
+    base_key = "base_guard_wer" if guarded else "base_wer"
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
+    spk = [f"{r['speaker']}\n{r.get('severity', '')}, {r.get('train_minutes', 0):.0f} min\n"
+           f"n={r.get('n_test_unseen', r.get('n_test', '?'))}" for r in rows]
+    _bars(ax, spk, [("base", SERIES["top-1"], [_pct(r.get(base_key)) for r in rows]),
                     ("LoRA", SERIES["best of 5 (oracle)"], [_pct(r.get("lora_wer")) for r in rows])], width=0.34)
     handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in (SERIES["top-1"], SERIES["best of 5 (oracle)"])]
-    fig.legend(handles, ["base Whisper", "+ personal LoRA adapter"], loc="upper right", ncol=2, frameon=False, fontsize=9)
-    ax.set_ylabel("WER (%), held-out prompts")
+    base_label = "base Whisper + loop guard" if guarded else "base Whisper"
+    fig.legend(handles, [base_label, "+ personal LoRA adapter"], loc="upper left", bbox_to_anchor=(0.005, 0.93),
+               ncol=2, frameon=False, fontsize=9)
+    ax.set_ylabel("WER (%), never-seen prompts")
+    ax.tick_params(axis="x", labelsize=8)
     fig.suptitle("TORGO dysarthric speakers: personalisation", x=0.01, ha="left", fontsize=12)
-    fig.tight_layout(rect=(0, 0, 1, 0.88))
+    if guarded:
+        seen = {}
+        for r in rows:
+            seen.setdefault(r.get("source_speaker", r["speaker"]), r.get("base_wer"))
+        raw = ", ".join(f"{k} {100 * v:.0f}%" for k, v in seen.items() if v is not None)
+        fig.text(0.01, 0.01, f"Test prompts never seen in training. Unguarded base WER: {raw} (repetition loops).",
+                 fontsize=7, color=MUTED)
+    fig.tight_layout(rect=(0, 0.04, 1, 0.84))
     return fig
 
 

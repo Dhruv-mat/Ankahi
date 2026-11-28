@@ -7,16 +7,16 @@ Built for the Scaler x Wispr "India Runs on Voice" hackathon, Round 2, theme: He
 Deliverables: public GitHub repo (no secrets), YouTube demo under 3 min, PDF deck, optional live link.
 
 ## Current phase
-**M1: n-best test on the user's simulated clips.** Phase 0 approved 27 Nov 2026.
+**Autonomous run finished (28 Nov).** M2–M5 built and signed off with caveats; M1 real-clip eval waits on the user's recordings. See docs/status.md and docs/blocked.md.
 
 | Milestone | Scope | Status |
 |---|---|---|
 | M0 | Research, agents, CLAUDE.md/AGENTS.md | done |
-| M1 | n-best on the user's simulated clips: top-1 vs oracle WER/CER | in progress |
-| M2 | LLM correction (Gemma-3-12B local) | todo |
-| M3 | Voice cloning + consent (XTTS v2 hi/en, IndicF5 ta) | todo |
-| M4 | Basic web UI + Cloudflare Tunnel + Sarvam fallback | todo |
-| M5 | LoRA "lite": a few TORGO speakers, only if time on day 3 | stretch |
+| M1 | n-best on the user's simulated clips: top-1 vs oracle WER/CER | code done; real clips pending |
+| M2 | LLM correction (Gemma-3-12B local) | done (synthetic eval) |
+| M3 | Voice cloning + consent (XTTS v2 hi/en, IndicF5 ta) | hi/en done; ta blocked (HF gate) |
+| M4 | Basic web UI + Cloudflare Tunnel + Sarvam fallback | local done; deploy + real fallback pending |
+| M5 | LoRA "lite": a few TORGO speakers, only if time on day 3 | done (F03, M01, F03_5min; audited) |
 | M6 | Demo script, deck content, repo cleanup | todo |
 
 Stop after each milestone, show results, ask questions.
@@ -65,5 +65,7 @@ uv sync                                   # install
 uv run uvicorn ankahi.api.main:app --port 8000
 uv run pytest
 uv run python -m eval.run_all             # regenerates docs/results.md + charts
-ollama run gemma3:12b                     # local LLM
+ollama run gemma3:12b                     # local LLM (this machine: OLLAMA_HOST=0.0.0.0:11435)
+uv run python scripts/charts.py           # deck PNGs from docs/results.json
 ```
+On this machine uv isn't on PATH: use `py -3.11 -m uv ...`.
