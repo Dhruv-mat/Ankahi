@@ -99,3 +99,8 @@
 - Done since last check: guarded re-run of steps 1–2 reviewed and pushed (cb9ce5f). TORGO unseen-prompt base(guarded) → LoRA: F03 29.3 → 22.2 %, M01 98.5 → 46.0 %. docs/morning.md updated with the reviewed numbers (996729c). Safety fix so collapsed loop stubs always ask to confirm (5f72e49).
 - In progress: evaluator verifying the safety fix (real clips re-corrected 60/60, TORGO next); step 3 stress test on the synthetic test split (326 n-best done, en + ta); Hindi synthetic generation queued behind the voice agent's current job. No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
 - Blockers: none new (Indic Parler gate still 403; fallback voices in use).
+
+**29 Nov, 04:41 IST**
+- Done since last check: safety fix evaluator-verified and pushed (19a0a82): real-clip numbers unchanged, loop stubs now flagged; M01 base 98.5 → 98.9 % (LoRA unchanged); morning.md updated.
+- In progress: step 3 stress test on the synthetic test split (357 n-best done, en + ta; corrections next); Hindi synthetic generation still queued (0 clips). No LoRA training running (last entry: DONE F03_5min, 28 Nov 21:50).
+- Blockers: none new.
