@@ -23,6 +23,9 @@ OUT = ROOT / "docs" / "charts"
 
 # Validated categorical slots (light surface), fixed order: blue, orange, aqua.
 SERIES = {"top-1": "#2a78d6", "best of 5 (oracle)": "#eb6834", "LLM-corrected": "#1baf7a"}
+# Baseline chart: "ours" keeps slot-1 blue; new entities take the next unused slots (yellow, magenta).
+BASELINES = {"ours (top-1)": ("#2a78d6", "top1"), "Whisper large-v3": ("#eda100", "whisper_large"),
+             "Sarvam saaras:v4": ("#e87ba4", "sarvam")}
 SURFACE, INK, INK2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
 LANG_NAME = {"en": "English", "hi": "Hindi", "ta": "Tamil"}
 COND_ORDER = ["clean", "noisy_lowpass", "slow_slurred", "whisper", "severe"]
@@ -120,6 +123,38 @@ def chart_torgo(res):
     return fig
 
 
+def chart_baselines(res, metric="wer"):
+    rows = [r for r in (res.get("asr") or []) if r["lang"] in ("hi", "en")]
+    if not any(r.get(f"sarvam_{metric}") is not None for r in rows):
+        return None
+    langs = [lg for lg in ("hi", "en") if any(r["lang"] == lg for r in rows)]
+    fig, axes = plt.subplots(1, len(langs), figsize=(4.8 * len(langs), 3.9), sharey=True, squeeze=False)
+    used = []
+    for ax, lg in zip(axes[0], langs):
+        by = {r["condition"]: r for r in rows if r["lang"] == lg}
+        conds = [c for c in COND_ORDER if c in by]
+        series = []
+        for name, (color, key) in BASELINES.items():
+            vals = [_pct(by[c].get(f"{key}_{metric}")) for c in conds]
+            if all(v is None for v in vals):
+                continue  # e.g. Whisper large-v3 baseline only exists for Hindi
+            series.append((name, color, vals))
+            if name not in used:
+                used.append(name)
+        _bars(ax, [COND_LABEL[c] for c in conds], series, width=0.26)
+        model = by[conds[0]].get("model_ids", [""])[0] if conds else ""
+        ax.set_title(f"{LANG_NAME[lg]}  (n={sum(by[c]['n'] for c in conds)}; ours = {model.split('/')[-1]})",
+                     fontsize=9.5, color=INK, loc="left")
+        ax.tick_params(axis="x", labelsize=8)
+    axes[0][0].set_ylabel(f"{metric.upper()} (%), lower is better")
+    handles = [plt.Rectangle((0, 0), 1, 1, color=BASELINES[n][0]) for n in used]
+    fig.legend(handles, used, loc="upper left", bbox_to_anchor=(0.005, 0.93), ncol=len(used), frameon=False, fontsize=9)
+    fig.suptitle(f"ASR {metric.upper()} vs baselines (top-1)", x=0.01, ha="left", fontsize=12)
+    fig.text(0.01, 0.01, (res.get("meta") or {}).get("label", ""), fontsize=7.5, color=MUTED)
+    fig.tight_layout(rect=(0, 0.04, 1, 0.84))
+    return fig
+
+
 def chart_voice(res):
     v = res.get("voice") or {}
     pairs = [("synthetic vs\nown reference", v.get("own_mean")), ("synthetic vs\nother speaker", v.get("impostor_mean")),
@@ -161,6 +196,8 @@ def main():
     res = json.loads(RESULTS.read_text(encoding="utf-8"))
     OUT.mkdir(parents=True, exist_ok=True)
     charts = {"asr_wer": lambda: chart_asr(res, "wer"), "asr_cer": lambda: chart_asr(res, "cer"),
+              "asr_baselines_wer": lambda: chart_baselines(res, "wer"),
+              "asr_baselines_cer": lambda: chart_baselines(res, "cer"),
               "torgo_lora": lambda: chart_torgo(res), "voice_similarity": lambda: chart_voice(res),
               "latency": lambda: chart_latency(res)}
     for name, make in charts.items():

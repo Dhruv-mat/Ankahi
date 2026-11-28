@@ -6,7 +6,7 @@
 > Numbers here say how the pipeline copes with acoustic degradation, not how it performs for
 > dysarthric, post-stroke or whispering users. Real clips will replace this section.
 
-Generated 2026-11-28 22:08 by `uv run python -m eval.run_all` from `logs/synth_nbest.jsonl`.
+Generated 2026-11-29 01:22 by `uv run python -m eval.run_all` from `logs/synth_nbest.jsonl`.
 Clips: 375 (64 FLEURS utterances x 5 conditions). Corrector: ok (ankahi.correct, backend=ollama, history=[], vocab=[]).
 
 ## Milestone sign-off (independent evaluator review, 2026-11-27; M2, M4, M5 updated 2026-11-28)
@@ -34,7 +34,46 @@ noise, 5 dB SNR); `slow_slurred` (time-stretch 0.75x + LP 1.8 kHz, a crude dysar
 pitch flattening); `whisper` (spectral envelope x random-phase noise excitation, HP 300 Hz);
 `severe` (whisper + white noise 10 dB SNR + 0.85x speed). SNR is relative to whole-clip power.
 
-### hi (model: ai4bharat/indicwhisper-medium-hi)
+### 1a. Headline: ours vs baselines (hi, en)
+
+Rates in %, shown as WER / CER. `ours` = default pipeline (IndicWhisper for hi, whisper-large-v3-turbo for en),
+N-best of 5 (oracle uses the reference), LLM-corrected = Gemma-3-12B via Ollama. The two baselines are top-1 only,
+scored with the same normalisation and corpus-level weighting: **Whisper large-v3** (general multilingual, hi only,
+`ankahi.asr.transcribe(model="large-v3")`, beam 5) and **Sarvam saaras:v4** (commercial cloud STT, called with the
+exact 16 kHz WAV bytes, `language_code` hi-IN / en-IN). Sarvam cells are scored over the clips that returned a
+transcript; failed clips are counted in the cell, not dropped silently. Neither baseline sees the
+reference; the language code is supplied to both (as for ours).
+
+#### hi
+
+| condition | N | ours top-1 (WER / CER) | ours oracle-of-5 (WER / CER) | ours + LLM-corrected (WER / CER) | Whisper large-v3 top-1 (WER / CER) | Sarvam saaras:v4 top-1 (WER / CER) |
+|---|---:|---:|---:|---:|---:|---:|
+| clean | 25 | 7.2 / 2.6 | 5.3 / 1.8 | 6.9 / 2.9 | 25.1 / 8.1 | 5.5 / 1.8 |
+| noisy_lowpass | 25 | 22.3 / 11.7 | 18.9 / 9.2 | 21.9 / 11.4 | 39.8 / 20.5 | 12.0 / 6.0 |
+| slow_slurred | 25 | 39.6 / 26.3 | 36.6 / 24.7 | 38.7 / 26.2 | 49.9 / 26.5 | 11.8 / 7.0 |
+| whisper | 25 | 14.7 / 8.1 | 12.0 / 6.4 | 15.2 / 8.2 | 41.1 / 23.7 | 7.6 / 3.6 |
+| severe | 25 | 76.4 / 53.0 | 67.4 / 47.4 | 70.9 / 50.1 | 224.4 / 174.9 | 49.5 / 36.5 |
+
+hi: on synthetic degradation (FLEURS + simulated, N = 25 clips per cell, not real impaired speech) top-1 WER clean to severe is 7.2 to 76.4 for ours, 25.1 to 224.4 for Whisper large-v3, and 5.5 to 49.5 for Sarvam saaras:v4 (a commercial API, 0 failed calls in these two cells); all are measured on the same synthetic clips, so none of this says how they do on real dysarthric or whispered speech.
+
+#### en
+
+| condition | N | ours top-1 (WER / CER) | ours oracle-of-5 (WER / CER) | ours + LLM-corrected (WER / CER) | Sarvam saaras:v4 top-1 (WER / CER) |
+|---|---:|---:|---:|---:|---:|
+| clean | 25 | 6.0 / 2.8 | 3.9 / 1.7 | 8.5 / 5.7 | 4.8 / 2.5 |
+| noisy_lowpass | 25 | 17.4 / 9.4 | 14.3 / 8.2 | 16.7 / 9.2 | 14.3 / 9.2 |
+| slow_slurred | 25 | 22.3 / 12.2 | 19.0 / 10.5 | 21.3 / 11.8 | 14.7 / 9.4 |
+| whisper | 25 | 7.6 / 3.4 | 4.5 / 2.2 | 10.1 / 5.6 | 7.2 / 3.9 |
+| severe | 25 | 188.8 / 123.0 | 180.6 / 117.3 | 89.5 / 50.6 | 47.7 / 31.6 |
+
+en: on synthetic degradation (FLEURS + simulated, N = 25 clips per cell, not real impaired speech) top-1 WER clean to severe is 6.0 to 188.8 for ours, and 4.8 to 47.7 for Sarvam saaras:v4 (a commercial API, 0 failed calls in these two cells); all are measured on the same synthetic clips, so none of this says how they do on real dysarthric or whispered speech.
+
+Sarvam STT round-trip latency (wall time of one successful HTTP call from this machine, includes upload and
+network, excludes retries; sequential calls): hi: N=125, p50 409 ms, p95 512 ms; en: N=125, p50 420 ms, p95 660 ms.
+
+### 1b. Detail: ours per language (top-1 / oracle / corrected, WER and CER separately)
+
+#### hi (model: ai4bharat/indicwhisper-medium-hi)
 
 | condition | N | ref words | top-1 WER | oracle WER | corrected WER | top-1 CER | oracle CER | corrected CER | empty top-1 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -44,7 +83,7 @@ pitch flattening); `whisper` (spectral envelope x random-phase noise excitation,
 | whisper | 25 | 475 | 14.7 | 12.0 | 15.2 | 8.1 | 6.4 | 8.2 | 0 |
 | severe | 25 | 475 | 76.4 | 67.4 | 70.9 | 53.0 | 47.4 | 50.1 | 0 |
 
-### en (model: openai/whisper-large-v3-turbo)
+#### en (model: openai/whisper-large-v3-turbo)
 
 | condition | N | ref words | top-1 WER | oracle WER | corrected WER | top-1 CER | oracle CER | corrected CER | empty top-1 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -54,7 +93,7 @@ pitch flattening); `whisper` (spectral envelope x random-phase noise excitation,
 | whisper | 25 | 516 | 7.6 | 4.5 | 10.1 | 3.4 | 2.2 | 5.6 | 0 |
 | severe | 25 | 516 | 188.8 | 180.6 | 89.5 | 123.0 | 117.3 | 50.6 | 0 |
 
-### ta (model: ai4bharat/indicwhisper-medium-ta)
+#### ta (model: ai4bharat/indicwhisper-medium-ta)
 
 | condition | N | ref words | top-1 WER | oracle WER | corrected WER | top-1 CER | oracle CER | corrected CER | empty top-1 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -117,7 +156,8 @@ agents' jobs (TTS, LLM) during this run**, so these are pessimistic and noisy.
 
 ## 3. Real user clips (eval/manifest.csv)
 
-pending: top-1 / oracle / corrected WER+CER per language and condition on the user's own recordings.
+pending: eval/manifest.csv (or its clips under data/clips/) not present. Once it is, `eval.run_all` runs the
+Sarvam and Whisper large-v3 baselines on it automatically (caches logs/real_*.jsonl).
 
 ## 4. TORGO (M5): WER before vs after per-user LoRA
 
@@ -223,9 +263,9 @@ Source: logs/timings.jsonl (per-stage records pooled over all runs so far: bench
 
 | stage | N | p50 ms | p95 ms |
 |---|---:|---:|---:|
-| asr | 1436 | 179 | 4554 |
-| correct | 675 | 1899 | 3772 |
-| tts | 53 | 933 | 2062 |
+| asr | 1706 | 205 | 4765 |
+| correct | 1074 | 1168 | 3690 |
+| tts | 188 | 54 | 4830 |
 
 No end-to-end `total` measurements yet, so the 3 s budget cannot be checked; stage
 numbers above are pooled across heterogeneous runs.

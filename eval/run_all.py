@@ -23,6 +23,8 @@ from pathlib import Path
 import numpy as np
 
 from ankahi.asr.metrics import cer, normalize, oracle, wer
+from eval import baseline_report as br
+from eval import baselines
 from eval.cache_nbest import CACHE, MANIFEST, load_cache, load_manifest
 from eval.degrade import CONDITIONS
 
@@ -369,11 +371,33 @@ def write_md(results: dict) -> None:
         "`severe` (whisper + white noise 10 dB SNR + 0.85x speed). SNR is relative to whole-clip power.",
         "",
     ]
+    L += ["### 1a. Headline: ours vs baselines (hi, en)", "",
+          "Rates in %, shown as WER / CER. `ours` = default pipeline (IndicWhisper for hi, whisper-large-v3-turbo for en),",
+          "N-best of 5 (oracle uses the reference), LLM-corrected = Gemma-3-12B via Ollama. The two baselines are top-1 only,",
+          "scored with the same normalisation and corpus-level weighting: **Whisper large-v3** (general multilingual, hi only,",
+          "`ankahi.asr.transcribe(model=\"large-v3\")`, beam 5) and **Sarvam saaras:v4** (commercial cloud STT, called with the",
+          "exact 16 kHz WAV bytes, `language_code` hi-IN / en-IN). Sarvam cells are scored over the clips that returned a",
+          "transcript; failed clips are counted in the cell, not dropped silently. Neither baseline sees the",
+          "reference; the language code is supplied to both (as for ours).", ""]
+    notes = results.get("baseline_notes", {})
+    for lang in ("hi", "en"):
+        rows = [r for r in results["asr"] if r["lang"] == lang]
+        if not rows:
+            continue
+        L += [f"#### {lang}", ""] + br.headline_table(rows) + [""]
+        if notes.get(lang):
+            L += [notes[lang], ""]
+    sl = results.get("sarvam_latency_synth") or {}
+    if sl:
+        L += ["Sarvam STT round-trip latency (wall time of one successful HTTP call from this machine, includes upload and",
+              "network, excludes retries; sequential calls): " + "; ".join(
+                  f"{lg}: N={v['n']}, p50 {v['p50']:.0f} ms, p95 {v['p95']:.0f} ms" for lg, v in sl.items()) + ".", ""]
+    L += ["### 1b. Detail: ours per language (top-1 / oracle / corrected, WER and CER separately)", ""]
     for lang in LANGS:
         rows = [r for r in results["asr"] if r["lang"] == lang]
         if not rows:
             continue
-        L += [f"### {lang} (model: {', '.join(rows[0]['model_ids'])})", "",
+        L += [f"#### {lang} (model: {', '.join(rows[0]['model_ids'])})", "",
               "| condition | N | ref words | top-1 WER | oracle WER | corrected WER | top-1 CER | oracle CER | corrected CER | empty top-1 |",
               "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for r in rows:
@@ -414,8 +438,21 @@ def write_md(results: dict) -> None:
         "",
         "## 3. Real user clips (eval/manifest.csv)",
         "",
-        "pending: top-1 / oracle / corrected WER+CER per language and condition on the user's own recordings.",
-        "",
+    ]
+    if results.get("real"):
+        L += ["Real recordings by the user (conditions normal / whisper / slurred are performed, not synthetic degradation;",
+              "labelled simulated impairment, not clinical speech). Baselines only so far; rates in %, WER / CER.", ""]
+        for lang in ("hi", "en"):
+            if any(r["lang"] == lang for r in results["real"]):
+                L += [f"#### {lang}", ""] + br.real_table(results["real"], lang) + [""]
+        rl = results.get("sarvam_latency_real") or {}
+        if rl:
+            L += ["Sarvam STT latency (real clips): " + "; ".join(
+                f"{lg}: N={v['n']}, p50 {v['p50']:.0f} ms, p95 {v['p95']:.0f} ms" for lg, v in rl.items()) + ".", ""]
+    else:
+        L += ["pending: eval/manifest.csv (or its clips under data/clips/) not present. Once it is, `eval.run_all` runs the",
+              "Sarvam and Whisper large-v3 baselines on it automatically (caches logs/real_*.jsonl).", ""]
+    L += [
         "## 4. TORGO (M5): WER before vs after per-user LoRA",
         "",
     ]
@@ -468,6 +505,27 @@ def write_md(results: dict) -> None:
     OUT_MD.write_text("\n".join(L), encoding="utf-8")
 
 
+def baseline_notes(asr: list[dict]) -> dict[str, str]:
+    """One plain sentence per language, generated from the numbers (no hand-typed values)."""
+    out = {}
+    f = lambda x: br.pct(x)  # noqa: E731
+    for lang in ("hi", "en"):
+        rows = {r["condition"]: r for r in asr if r["lang"] == lang}
+        if "clean" not in rows or "severe" not in rows or rows["clean"].get("sarvam_wer") is None:
+            continue
+        c, v = rows["clean"], rows["severe"]
+        parts = [f"{lang}: on synthetic degradation (FLEURS + simulated, N = {c['n']} clips per cell, not real impaired speech) "
+                 f"top-1 WER clean to severe is {f(c['top1_wer'])} to {f(v['top1_wer'])} for ours, "]
+        if lang == "hi" and c.get("whisper_large_wer") is not None:
+            parts.append(f"{f(c['whisper_large_wer'])} to {f(v['whisper_large_wer'])} for Whisper large-v3, ")
+        if v.get("sarvam_wer") is not None:
+            parts.append(f"and {f(c['sarvam_wer'])} to {f(v['sarvam_wer'])} for Sarvam saaras:v4 (a commercial API, "
+                         f"{c['sarvam_failed'] + v['sarvam_failed']} failed calls in these two cells); ")
+        parts.append("all are measured on the same synthetic clips, so none of this says how they do on real dysarthric or whispered speech.")
+        out[lang] = "".join(parts)
+    return out
+
+
 def main() -> None:
     manifest = load_manifest()
     cache = load_cache()
@@ -489,6 +547,19 @@ def main() -> None:
         ms = [r["asr_ms"] for r in recs if r["lang"] == lang]
         if ms:
             lat[lang] = {"n": len(ms), "p50": float(np.percentile(ms, 50)), "p95": float(np.percentile(ms, 95))}
+    base_status = {}
+    for which in ("synth", "real"):
+        base_status[which] = br.run_baselines(which)
+    sar = baselines.load_jsonl(baselines.SETS["synth"]["sarvam"])
+    wl = baselines.load_jsonl(baselines.SETS["synth"]["whisper"])
+    for r in asr:
+        if r["lang"] in br.BASE_LANGS:
+            rows_ = [x for x in recs if x["lang"] == r["lang"] and x["condition"] == r["condition"]]
+            r.update(br.baseline_fields(rows_, sar, wl))
+    sar_lat = br.sarvam_latency([r for r in asr if r["lang"] in br.BASE_LANGS])
+    sar_r = baselines.load_jsonl(baselines.SETS["real"]["sarvam"])
+    wl_r = baselines.load_jsonl(baselines.SETS["real"]["whisper"])
+    real = br.real_rows(sar_r, wl_r)
     results = {
         "meta": {
             "label": HEADER, "synthetic": True, "preliminary": True,
@@ -500,7 +571,12 @@ def main() -> None:
         },
         "asr": asr,
         "latency_by_lang": lat,
+        "sarvam_latency_synth": sar_lat,
+        "real": real,
+        "sarvam_latency_real": br.sarvam_latency(real),
+        "baseline_status": base_status,
     }
+    results["baseline_notes"] = baseline_notes(asr)
     results["voice"] = load_voice()
     results["latency"], results["meta"]["latency_source"] = load_latency()
     results["torgo"] = load_torgo()
