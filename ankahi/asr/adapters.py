@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import threading
 from pathlib import Path
@@ -69,7 +70,13 @@ def resolve(user_id: str | None, base_model_id: str, root: Path | None = None) -
         log.warning("ignoring invalid user_id %r", user_id)
         return None
     meta = read_meta(user_id, root)
-    if not meta or not meta.get("use_adapter"):
+    if not meta:
+        return None
+    # Evaluation-only override (default OFF, so real users always get the fallback rule):
+    # ANKAHI_ASR_FORCE_ADAPTERS=1 applies an adapter even when meta.use_adapter is false,
+    # e.g. to score the M6 ablation adapters (SYN, SYN_F03, ...) regardless of their own
+    # validation decision.
+    if not meta.get("use_adapter") and os.environ.get("ANKAHI_ASR_FORCE_ADAPTERS") != "1":
         return None
     if meta.get("base_model") != base_model_id:
         return None

@@ -16,6 +16,12 @@
   (beam n-best top-1). meta.json["use_adapter"] = lora_val_wer <= base_val_wer.
 - Logs: logs/lora/<name>/train_log.jsonl (every --log-every steps) and one-line
   status in logs/lora_progress.log ("DONE <name>" / "CRASH <name>: <err>").
+- M6 ablation additions (defaults unchanged for the M5 runs): --synthetic trains on
+  data/synthetic/manifest.csv (en, split train, all conditions; dev for early stopping);
+  --init-adapter continues from an existing adapter (stage 2); every run writes a
+  resumable checkpoint (data/adapters/<name>/ckpt.pt, atomically, every <= 4.5 min and
+  at each val eval) and --resume continues from it; the wall cap is hard-clamped to
+  90 min of cumulative training time.
 - VRAM gate: waits (polls 60 s, up to 45 min) for --min-free-gb free; after the wait
   it falls back to batch 4 (grad checkpointing is always on).
 """
@@ -26,6 +32,8 @@ import argparse
 import gc
 import json
 import math
+import os
+import shutil
 import sys
 import time
 import traceback
@@ -80,7 +88,12 @@ def wait_for_vram(name: str, need_gb: float, max_wait_min: float = 45, poll_s: i
 class Data:
     def __init__(self, df, processor):
         self.texts = df["transcription"].tolist()
-        audio = load_audio(df)
+        if "wav" in df.columns:  # synthetic manifest rows
+            import soundfile as sf
+
+            audio = [np.ascontiguousarray(sf.read(w, dtype="float32")[0], dtype=np.float32) for w in df["wav"]]
+        else:
+            audio = load_audio(df)
         self.frames = [min(3000, int(len(a) / 160) + 1) for a in audio]
         fe = processor.feature_extractor
         self.feats = np.stack(
@@ -152,11 +165,68 @@ def val_loss(model, data: Data, processor, device, bs: int) -> float:
     return tot / max(1, n)
 
 
+
+SYN_DIR = ROOT / "data" / "synthetic"
+HARD_CAP_MIN = 90.0
+CKPT_EVERY_S = 270.0
+
+
+def synthetic_split(split: str):
+    import pandas as pd
+
+    m = pd.read_csv(SYN_DIR / "manifest.csv", keep_default_na=False)
+    d = m[(m["lang"] == "en") & (m["split"] == split)].reset_index(drop=True)
+    d["wav"] = [str(SYN_DIR / p) for p in d["path"]]
+    d["transcription"] = d["reference"]
+    return d
+
+
+def overlap_check(train_df, log_dir: Path) -> dict:
+    """Normalised synthetic train texts vs every TORGO prompt (test, plus train/val)."""
+    import pandas as pd
+
+    from ankahi.asr.metrics import normalize
+
+    syn = {normalize(t, "en") for t in train_df["transcription"]}
+    res = {"n_synthetic_train_texts": len(syn), "torgo": {}}
+    tot = 0
+    for f in sorted((ROOT / "data" / "torgo" / "splits").glob("*_test.csv")):
+        t = pd.read_csv(f, keep_default_na=False)
+        keys = set(t["text_key"])
+        n = len(syn & keys)
+        res["torgo"][f.stem] = {"n_test_prompts": len(keys), "overlap": n}
+        tot += n
+    allp = set()
+    for f in (ROOT / "data" / "torgo" / "splits").glob("*_train.csv"):
+        allp |= set(pd.read_csv(f, keep_default_na=False)["text_key"])
+    res["overlap_with_torgo_train_val_prompts"] = len(syn & allp)
+    res["overlap_with_torgo_test_prompts"] = tot
+    (log_dir / "overlap_check.json").write_text(json.dumps(res, indent=2))
+    return res
+
+
+def atomic_save_adapter(model, out_dir: Path) -> None:
+    tmp = out_dir.with_name(out_dir.name + ".tmp")
+    shutil.rmtree(tmp, ignore_errors=True)
+    model.save_pretrained(tmp)
+    for f in tmp.iterdir():
+        os.replace(f, out_dir / f.name)
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def save_ckpt(path: Path, model, opt, sched, st: dict) -> None:
+    from peft import get_peft_model_state_dict
+
+    tmp = path.with_suffix(".tmp")
+    torch.save({"adapter": get_peft_model_state_dict(model), "opt": opt.state_dict(), "sched": sched.state_dict(), "st": st}, tmp)
+    os.replace(tmp, path)
+
+
 # ------------------------------------------------------------------ train
 
 
 def train(a) -> None:
-    from peft import LoraConfig, get_peft_model
+    from peft import LoraConfig, PeftModel, get_peft_model, set_peft_model_state_dict
     from transformers import WhisperForConditionalGeneration, WhisperProcessor
 
     from ankahi.asr.models import HF_CACHE
@@ -166,18 +236,32 @@ def train(a) -> None:
     log_dir = LOGS / "lora" / name
     log_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
-    log_f = (log_dir / "train_log.jsonl").open("w", encoding="utf-8")
+    ckpt_path = out_dir / "ckpt.pt"
+    ck = torch.load(ckpt_path, map_location="cpu", weights_only=False) if (a.resume and ckpt_path.exists()) else None
+    log_f = (log_dir / "train_log.jsonl").open("a" if ck else "w", encoding="utf-8")
     torch.manual_seed(a.seed)
     rng = np.random.default_rng(a.seed)
-    bs = a.batch_size
-    if not wait_for_vram(name, a.min_free_gb):
+    bs = ck["st"]["bs"] if ck else a.batch_size
+    if not ck and not wait_for_vram(name, a.min_free_gb):
         bs = max(1, bs // 2)
         wait_for_vram(name, a.min_free_gb / 2, max_wait_min=30)
+    max_minutes = min(a.max_minutes, HARD_CAP_MIN)
 
-    progress(f"START {name}: loading data ({a.train_split})")
+    progress(f"START {name}: loading data ({'synthetic en train' if a.synthetic else a.train_split})" + (" RESUME" if ck else ""))
     processor = WhisperProcessor.from_pretrained(BASE_ID, cache_dir=HF_CACHE)
-    tr = Data(read_split(a.speaker, a.train_split), processor)
-    va = Data(read_split(a.speaker, "val"), processor)
+    if a.synthetic:
+        tr_df, va_df = synthetic_split("train"), synthetic_split("dev")
+        ov = overlap_check(tr_df, log_dir)
+        progress(
+            f"{name}: overlap check synthetic train texts vs TORGO test prompts = {ov['overlap_with_torgo_test_prompts']}, "
+            f"vs TORGO train/val prompts = {ov['overlap_with_torgo_train_val_prompts']}"
+        )
+        if ov["overlap_with_torgo_test_prompts"] != 0:
+            raise RuntimeError("synthetic/TORGO test prompt overlap")
+    else:
+        tr_df, va_df = read_split(a.speaker, a.train_split), read_split(a.speaker, "val")
+    tr = Data(tr_df, processor)
+    va = Data(va_df, processor)
     progress(f"{name}: train {len(tr)} utts ({tr.minutes:.1f} min), val {len(va)} utts ({va.minutes:.1f} min), bs {bs}")
 
     device = "cuda"
@@ -185,15 +269,23 @@ def train(a) -> None:
     model.config.use_cache = False
     model.config.forced_decoder_ids = None
     model.generation_config.forced_decoder_ids = None
-    cfg = LoraConfig(r=a.rank, lora_alpha=2 * a.rank, lora_dropout=0.05, target_modules=TARGETS, bias="none")
-    model = get_peft_model(model, cfg)
+    if a.init_adapter:
+        init = Path(a.init_adapter)
+        if not init.is_absolute():
+            init = ROOT / "data" / "adapters" / a.init_adapter
+        model = PeftModel.from_pretrained(model, str(init), is_trainable=True)
+    else:
+        cfg = LoraConfig(r=a.rank, lora_alpha=2 * a.rank, lora_dropout=0.05, target_modules=TARGETS, bias="none")
+        model = get_peft_model(model, cfg)
+    if ck:
+        set_peft_model_state_dict(model, ck["adapter"])
     for p in model.parameters():
         if p.requires_grad:
             p.data = p.data.float()
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.to(device).train()
     n_train_p = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    progress(f"{name}: LoRA r={a.rank} trainable params {n_train_p / 1e6:.2f}M; VRAM free {free_gb():.1f} GB")
+    progress(f"{name}: LoRA r={a.rank} trainable params {n_train_p / 1e6:.2f}M; VRAM free {free_gb():.1f} GB; init={a.init_adapter or 'fresh'}")
 
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.01)
@@ -205,17 +297,33 @@ def train(a) -> None:
     )
 
     t0 = time.time()
-    v0 = val_loss(model, va, processor, device, bs)
-    best, bad, step, epoch_done, stop = v0, 0, 0, 0, None
-    log_f.write(json.dumps({"step": 0, "epoch": 0.0, "train_loss": None, "val_loss": round(v0, 4), "lr": 0.0, "elapsed_s": round(time.time() - t0, 1)}) + "\n")
-    log_f.flush()
-    progress(f"{name}: step 0 val_loss {v0:.4f} (base, adapter is identity at init)")
-    model.save_pretrained(out_dir)
+    if ck:
+        st = ck["st"]
+        opt.load_state_dict(ck["opt"])
+        sched.load_state_dict(ck["sched"])
+        rng.bit_generator.state = st["rng"]
+        v0, best, bad, step = st["v0"], st["best"], st["bad"], st["step"]
+        elapsed0, start_ep, start_b, order0 = st["elapsed"], st["ep"], st["b"], np.array(st["order"])
+        progress(f"{name}: RESUMED at step {step} (ep {start_ep}, batch {start_b}), best {best:.4f}, {elapsed0 / 60:.1f} min already trained")
+    else:
+        v0 = val_loss(model, va, processor, device, bs)
+        best, bad, step = v0, 0, 0
+        elapsed0, start_ep, start_b, order0 = 0.0, 0, 0, None
+        log_f.write(json.dumps({"step": 0, "epoch": 0.0, "train_loss": None, "val_loss": round(v0, 4), "lr": 0.0, "elapsed_s": round(time.time() - t0, 1)}) + "\n")
+        log_f.flush()
+        progress(f"{name}: step 0 val_loss {v0:.4f} ({'init adapter' if a.init_adapter else 'base, adapter is identity at init'})")
+        atomic_save_adapter(model, out_dir)
+    epoch_done, stop = 0, None
+    epoch_f = float(start_ep)
     running, peak = [], 0.0
+    last_ck = time.time()
     torch.cuda.reset_peak_memory_stats()
-    for ep in range(a.epochs):
-        order = rng.permutation(len(tr))
-        for b in range(steps_per_epoch):
+    for ep in range(start_ep, a.epochs):
+        if ck and ep == start_ep and order0 is not None and start_b > 0:
+            order = order0
+        else:
+            order = rng.permutation(len(tr))
+        for b in range(start_b if ep == start_ep else 0, steps_per_epoch):
             idx = order[b * bs : (b + 1) * bs].tolist()
             x, d, y = make_batch(tr, idx, processor, device, rng)
             with torch.autocast("cuda", dtype=torch.bfloat16):
@@ -232,12 +340,13 @@ def train(a) -> None:
                 raise RuntimeError(f"non-finite loss at step {step}")
             epoch_f = ep + (b + 1) / steps_per_epoch
             end_of_epoch = b == steps_per_epoch - 1
+            elapsed = elapsed0 + time.time() - t0
             vl = None
             if step % a.eval_every == 0 or end_of_epoch:
                 vl = val_loss(model, va, processor, device, bs)
                 if vl < best - 1e-4:
                     best, bad = vl, 0
-                    model.save_pretrained(out_dir)
+                    atomic_save_adapter(model, out_dir)
                 else:
                     bad += 1
             if step % a.log_every == 0 or vl is not None:
@@ -248,7 +357,7 @@ def train(a) -> None:
                     "train_loss": round(float(np.mean(running)), 4),
                     "val_loss": None if vl is None else round(vl, 4),
                     "lr": round(sched.get_last_lr()[0], 7),
-                    "elapsed_s": round(time.time() - t0, 1),
+                    "elapsed_s": round(elapsed, 1),
                     "peak_vram_gb": round(peak, 2),
                 }
                 running = []
@@ -257,14 +366,24 @@ def train(a) -> None:
                 progress(f"{name}: step {step}/{total} ep {epoch_f:.2f} loss {rec['train_loss']} val {rec['val_loss']} best {best:.4f} {rec['elapsed_s']:.0f}s")
             if bad >= a.patience:
                 stop = f"early stop (no val improvement in {a.patience} evals)"
-            elif time.time() - t0 > a.max_minutes * 60:
-                stop = f"wall cap {a.max_minutes} min"
+            elif elapsed > max_minutes * 60:
+                stop = f"wall cap {max_minutes:g} min"
+            if not stop and (vl is not None or time.time() - last_ck >= CKPT_EVERY_S):
+                nb, nep = (b + 1, ep) if not end_of_epoch else (0, ep + 1)
+                save_ckpt(
+                    ckpt_path, model, opt, sched,
+                    {
+                        "bs": bs, "v0": v0, "best": best, "bad": bad, "step": step, "elapsed": elapsed,
+                        "ep": nep, "b": nb, "order": order.tolist(), "rng": rng.bit_generator.state,
+                    },
+                )
+                last_ck = time.time()
             if stop:
                 break
         epoch_done = ep + 1 if not stop else round(epoch_f, 2)
         if stop:
             break
-    wall = time.time() - t0
+    wall = elapsed0 + time.time() - t0
     progress(f"{name}: training finished after {step} steps ({stop or 'all epochs'}), best val_loss {best:.4f}, {wall / 60:.1f} min, peak {peak:.1f} GB")
     log_f.close()
     del model, opt, params
@@ -274,7 +393,7 @@ def train(a) -> None:
     # ---------------- fallback decision with the production decoder
     from asr_torgo_eval import decode_split, score
 
-    vdf = read_split(a.speaker, "val")
+    vdf = va_df
     refs = vdf["transcription"].tolist()
     base_v = score(refs, decode_split(vdf, None, None, va.audio))
     lora_v = score(refs, decode_split(vdf, out_dir, name + "_val", va.audio))
@@ -286,18 +405,33 @@ def train(a) -> None:
         "speaker": a.speaker,
         "base_model": BASE_ID,
         "use_adapter": use,
-        "rule": "use_adapter = lora_val_wer <= base_val_wer (held-out 10% of train prompts, beam n-best top-1)",
+        "rule": (
+            "use_adapter = lora_val_wer <= base_val_wer on SYNTHETIC dev clips (en, all conditions); synthetic val is not a headline metric"
+            if a.synthetic
+            else "use_adapter = lora_val_wer <= base_val_wer (held-out 10% of train prompts, beam n-best top-1)"
+        ),
         "base_val_wer": base_v["wer"], "lora_val_wer": lora_v["wer"],
         "base_val_cer": base_v["cer"], "lora_val_cer": lora_v["cer"],
         "best_val_loss": round(best, 4), "init_val_loss": round(v0, 4),
-        "train_split": a.train_split, "n_train": len(tr), "train_minutes": round(tr.minutes, 2),
-        "n_val": len(va), "epochs_run": epoch_done, "steps": step, "stop": stop or "all epochs",
+        "train_data": (
+            "SYNTHETIC en train (manifest split=train; clean+whisper+slurred+noisy)"
+            if a.synthetic else f"TORGO {a.speaker} real {a.train_split}"
+        ),
+        "val_data": "SYNTHETIC en dev" if a.synthetic else f"TORGO {a.speaker} real val",
+        "init_adapter": a.init_adapter,
+        "train_split": "synthetic_train" if a.synthetic else a.train_split,
+        "n_train": len(tr), "train_minutes": round(tr.minutes, 2),
+        "n_val": len(va), "val_minutes": round(va.minutes, 2),
+        "epochs_run": epoch_done, "steps": step, "stop": stop or "all epochs",
         "batch_size": bs, "lr": a.lr, "rank": a.rank, "alpha": 2 * a.rank, "dropout": 0.05,
+        "epochs_max": a.epochs, "eval_every": a.eval_every, "patience": a.patience, "max_minutes": max_minutes,
         "target_modules": TARGETS, "spec_augment": "2x freq<=15, 2x time<=40 (speech region), p=0.8",
         "wall_s": round(wall, 1), "peak_vram_gb": round(peak, 2),
+        "resumed": bool(ck),
         "created": datetime.now().isoformat(timespec="seconds"),
     }
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2))
+    ckpt_path.unlink(missing_ok=True)
     models.unload()
     progress(f"{name}: val WER base {base_v['wer']:.3f} vs LoRA {lora_v['wer']:.3f} -> use_adapter={use}")
     progress(f"DONE {name}")
@@ -305,7 +439,10 @@ def train(a) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--speaker", required=True)
+    ap.add_argument("--speaker", default=None, help="TORGO speaker (not needed with --synthetic)")
+    ap.add_argument("--synthetic", action="store_true", help="train on data/synthetic en train, early-stop on en dev")
+    ap.add_argument("--init-adapter", default=None, help="adapter name under data/adapters/ (or path) to continue from")
+    ap.add_argument("--resume", action="store_true", help="resume from data/adapters/<name>/ckpt.pt if present")
     ap.add_argument("--name", default=None, help="adapter/user id (default = speaker)")
     ap.add_argument("--train-split", default="train", choices=["train", "train5min"])
     ap.add_argument("--rank", type=int, default=32)
@@ -319,6 +456,10 @@ def main() -> None:
     ap.add_argument("--min-free-gb", type=float, default=9.0)
     ap.add_argument("--seed", type=int, default=1234)
     a = ap.parse_args()
+    if not a.synthetic and not a.speaker:
+        ap.error("--speaker is required unless --synthetic")
+    if a.synthetic and not a.name:
+        ap.error("--name is required with --synthetic")
     try:
         train(a)
     except Exception as e:  # noqa: BLE001

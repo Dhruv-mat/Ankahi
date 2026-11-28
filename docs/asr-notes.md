@@ -152,3 +152,54 @@ Material: FLEURS validation clips x20 per language under clean/slow_slurred/whis
 - Latency: the cap also removes the 444-token runaway decodes (en dev decode 47 s -> 28 s for 156 clips on a shared GPU).
 
 Tests: `tests/test_asr_guard.py` (collapser, cap formula, GPU: noise and three TORGO train/val loop clips give <= 20 / <= 12 words).
+
+## M6 ablation: synthetic → real LoRA (2026-11-29)
+
+Question: does LoRA pre-training on SYNTHETIC damaged speech help the per-speaker real-data LoRA, especially with little real data?
+Scoring is on the REAL TORGO test splits only, by the evaluator; synthetic data is never a headline metric. I ran no test-split decoding
+(only a 5-clip val smoke check). Code: `scripts/asr_lora_ablation.py` (driver, two attempts per run, failures logged to `docs/blocked.md`; none failed),
+`scripts/asr_lora_train.py` (new flags `--synthetic`, `--init-adapter`, `--resume`).
+
+**Stage 1, adapter `SYN`.** Base `openai/whisper-large-v3-turbo` frozen, same LoRA config as M5 (r 32, alpha 64, dropout 0.05, q/k/v/out_proj, lr 5e-4,
+bs 8, SpecAugment, grad checkpointing). Train data = `data/synthetic/manifest.csv`, `lang=en`, `split=train`, every condition:
+**1616 clips = 78.2 min** (404 sentences x clean + whisper + slurred + noisy; Parler-TTS voices, SYNTHETIC). Early-stopping set = `split=dev`:
+200 clips, 9.2 min. 3 epochs (606 steps), val every 100 steps and at epoch ends, patience 3, 90 min cap. It did not early-stop: val loss kept
+falling (1.471 -> 0.285 best at step 500). Wall **16.3 min** cumulative, peak VRAM 3.4 GB. The run was killed on purpose at step 150
+and resumed from its step-100 checkpoint to test resumability (`meta.resumed=true`; `train_log.jsonl` has a few duplicated steps 110-150).
+Synthetic dev WER/CER, base -> SYN: 0.132/0.090 -> 0.098/0.058 (200 clips, SYNTHETIC, diagnostic only).
+
+**Overlap check** (`logs/lora/SYN/overlap_check.json`, run at the start of every SYN training, aborts if non-zero): normalised
+synthetic train texts (404 unique) vs the unique normalised prompts of every dysarthric TORGO speaker's **test** split (8 speakers): **0 overlap**;
+also 0 vs all TORGO train/val prompts.
+
+**Stage 2, adapters `SYN_F03`, `SYN_M01`, `SYN_F03_5min`.** Initialised from SYN (`PeftModel.from_pretrained(..., is_trainable=True)`), then trained on
+the speaker's real train split with the **identical settings** as the real-only runs (lr 5e-4, r 32, bs 8, up to 6 epochs, warmup 8%, patience 3,
+25 min cap, eval every 50 steps / 20 for 5min), same train/val carving (`data/torgo/splits`). So the existing real-only adapters `F03`, `M01`,
+`F03_5min` are reused as the reference rows (not retrained).
+
+| run | real train min | wall | init real-val loss | best real-val loss | real-only best val loss (reference) | steps | val WER base / adapter* | use_adapter (own rule) |
+|---|---|---|---|---|---|---|---|---|
+| SYN_F03 | 35.1 | 4.0 min | 3.332 | 0.797 (step 50) | F03 0.695 | 150 (early stop) | 0.202 / 0.191 | true |
+| SYN_M01 | 34.5 | 5.3 min | 4.867 | 1.164 (step 134) | M01 0.999 | 201 (early stop) | 0.969 / 0.430 | true |
+| SYN_F03_5min | 5.0 | 2.0 min | 3.332 | 0.912 (step 30) | F03_5min 0.755 | 60 (early stop) | 0.202 / 0.214 | **false** |
+
+\* Val WER here was measured with the length/loop guard (added 2026-11-29) while the M5 meta values (F03 1.861 -> 0.146, M01 17.75 -> 0.359, F03_5min
+1.861 -> 0.210) predate it. Base val WER therefore differs (looping removed), so these val WERs are not comparable to the M5 ones; use the
+evaluator's test numbers for the comparison. The best val LOSS is the like-for-like signal: SYN pre-training did not lower it
+in any of the three runs (it is higher by 0.10, 0.17 and 0.16), and the starting point (SYN on real val) was worse than the base (2.73 / 4.01),
+i.e. the synthetic adapter shifts the model towards punctuated sentence text and away from TORGO's single lowercase words. Val is a small
+held-out slice (3.6 min for F03), so treat this as a hint, not a result. n = 2 speakers.
+SYN_F03_5min is below the fallback rule on its own val WER (0.214 > 0.202), so `transcribe(user_id="SYN_F03_5min")` returns the base model by default;
+see below to force it.
+
+Curves: `logs/lora/<name>/train_log.jsonl` (step, epoch, train/val loss, lr, elapsed_s, peak VRAM), status in `logs/lora_progress.log`,
+raw stdout in `logs/lora/<name>.out`. Checkpoints (`data/adapters/<name>/ckpt.pt`: adapter + optimizer + scheduler + RNG + batch order, atomic write
+every <= 4.5 min and at each val eval) are deleted on success; the best-val adapter is written atomically on each improvement, so a power cut loses
+< 5 min. Hard training cap 90 min (cumulative across resumes; `--max-minutes` is clamped).
+
+**Loading for evaluation.** Adapters live in `data/adapters/{SYN,SYN_F03,SYN_M01,SYN_F03_5min}/` (gitignored, 52 MB each, each with `meta.json`).
+`transcribe(audio, "en", user_id="SYN_F03")` works through the normal mechanism. Because the fallback rule can disable an adapter (SYN_F03_5min), set
+`ANKAHI_ASR_FORCE_ADAPTERS=1` to apply an adapter regardless of `meta.use_adapter` (opt-in, default OFF, so real users are unaffected; the base-model
+check still applies; `ASRResult.adapter_id` reports what was used). Alternative that ignores meta entirely:
+`scripts/asr_torgo_eval.decode_split(df, adapters.adapter_path(name), name)`. SYN itself is a general en adapter (no speaker): evaluate it zero-shot on the
+TORGO test splits as the "synthetic only" row. Tests: `tests/test_asr_lora.py::test_force_override_is_opt_in`.

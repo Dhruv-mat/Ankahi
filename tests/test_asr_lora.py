@@ -45,6 +45,17 @@ def test_resolve_meta(tmp_path):
         adapters.adapter_path("a/b")
 
 
+def test_force_override_is_opt_in(tmp_path, monkeypatch):
+    worse = _write(tmp_path, "worse", use_adapter=False)
+    other = _write(tmp_path, "otherbase", use_adapter=False, base_model="openai/whisper-large-v3")
+    monkeypatch.delenv("ANKAHI_ASR_FORCE_ADAPTERS", raising=False)
+    assert adapters.resolve("worse", BASE, tmp_path) is None
+    monkeypatch.setenv("ANKAHI_ASR_FORCE_ADAPTERS", "1")
+    assert adapters.resolve("worse", BASE, tmp_path) == worse
+    assert adapters.resolve("otherbase", BASE, tmp_path) is None  # base-model check still applies
+    assert other.exists()
+
+
 # ------------------------------------------------------------------ GPU
 
 torch = pytest.importorskip("torch")
