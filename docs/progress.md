@@ -24,3 +24,8 @@
 - Done since last check: M5 leakage audit (no leaks; all test prompts unseen); deck headline = never-seen prompts vs loop-guarded base (F03 61.5% → 22.2%, M01 201.5% → 46.0% WER); evaluator re-checked M2/M4 (auth bypass probes all blocked); fallback 502 test added; 78/78 tests pass; docs/status.md written; all committed (1f8ed8f).
 - In progress: nothing. Autonomous run complete. No LoRA training running (last entry: DONE F03_5min at 21:50).
 - Blockers: user items in docs/blocked.md; awaiting your go/no-go on adding a repetition guard to base decoding (changes signed-off numbers, ~1–1.5 h reruns).
+
+**28 Nov, 22:41 IST**
+- Done since last check: recording mode built and committed (a444e92). /record page with lossless capture, browser audio processing off, level meter, prompts/voice-ref/video tabs; uploads saved as 16 kHz mono WAV + references.txt + manifest. Live at <quick-tunnel URL, not recorded> (token-protected, verified end to end). MIT LICENSE added; .env created with API token; MCP servers researched; 91/91 tests pass.
+- In progress: waiting for the user's recordings (0 clips so far; the backend and tunnel are up and return 200). No LoRA training running (last entry: DONE F03_5min at 21:50).
+- Blockers: user to record via /record, fill SARVAM_API_KEY + HF_TOKEN in .env (then IndicF5 Tamil test), and decide on MCP auth (Vercel OAuth via --no-browser link; Cloudflare API token).
