@@ -190,11 +190,12 @@ const bars = ["level", "level2", "level3"].map((i) => $(i));
 let testPeak = 0;
 let frameHook: ((rms: number, dt: number) => void) | null = null;
 mic.onFrame = (rms, dt) => {
-  const db = rms > 1e-6 ? 20 * Math.log10(rms) : -120;
-  const w = `${Math.round(Math.max(0, Math.min(1, (db + 70) / 60)) * 100)}%`;
-  bars.forEach((b) => ((b.firstElementChild as HTMLElement).style.width = w));
+  // Audio logic first; drawing can never be allowed to break it.
   testPeak = Math.max(testPeak, rms);
   frameHook?.(rms, dt);
+  const db = rms > 1e-6 ? 20 * Math.log10(rms) : -120;
+  const w = `${Math.round(Math.max(0, Math.min(1, (db + 70) / 60)) * 100)}%`;
+  for (const b of bars) if (b) b.style.width = w; // the ids are on the fill elements themselves
 };
 
 // ------------------------------------------------------------------ upload queue (background, with retries)

@@ -119,8 +119,10 @@ def fallback_mocked() -> dict[str, bool]:
 def models_loaded() -> dict:
     """What is resident right now, without importing anything heavy."""
     out: dict = {"asr": None, "tts": None}
-    if "ankahi.asr.models" in sys.modules:
-        cur = sys.modules["ankahi.asr.models"].current()
+    # The warmup thread may be mid-import: the module can be in sys.modules but not yet initialised.
+    current = getattr(sys.modules.get("ankahi.asr.models"), "current", None)
+    if current is not None:
+        cur = current()
         out["asr"] = cur.spec.model_id if cur is not None else None
     tts = sys.modules.get("ankahi.tts")
     if tts is not None:

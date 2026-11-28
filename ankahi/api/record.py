@@ -44,13 +44,15 @@ MAX_AUDIO_BYTES = 60 * 1024 * 1024
 MAX_VIDEO_BYTES = 150 * 1024 * 1024
 SR = 16000
 
-# Patchable in tests.
-ROOT: Path = config.ROOT
-DATA: Path = config.DATA
+# Patchable in tests. ANKAHI_RECORD_ROOT redirects all writes (clips, video, voice refs,
+# manifest, log) to another tree, e.g. for browser end-to-end tests that must not touch real data.
+_root_override = os.getenv("ANKAHI_RECORD_ROOT")
+ROOT: Path = Path(_root_override) if _root_override else config.ROOT
+DATA: Path = ROOT / "data" if _root_override else config.DATA
 PROMPTS_CSV: Path = config.ROOT / "eval" / "prompts.csv"
 PARAGRAPHS_JSON: Path = config.ROOT / "eval" / "voice_paragraphs.json"
-MANIFEST: Path = config.ROOT / "eval" / "manifest.csv"
-LOG: Path = config.ROOT / "logs" / "record.jsonl"
+MANIFEST: Path = ROOT / "eval" / "manifest.csv"
+LOG: Path = ROOT / "logs" / "record.jsonl"
 SPEAKER = "dhruv"
 _lock = threading.Lock()
 
