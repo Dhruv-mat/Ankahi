@@ -62,6 +62,7 @@ def consent_json(user_id="u1", **kw) -> str:
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.setenv("ANKAHI_MODE", "local")
+    monkeypatch.delenv("ANKAHI_API_TOKEN", raising=False)  # .env may set one; auth tests set it explicitly
     monkeypatch.setattr(main, "TIMINGS_LOG", tmp_path / "api_timings.jsonl")
     monkeypatch.setattr(stages, "transcribe", fake_asr)
     monkeypatch.setattr(stages, "correct", make_correct(False))
@@ -214,6 +215,7 @@ def _gpu_and_ollama() -> bool:
 def test_real_end_to_end(tmp_path, monkeypatch):
     """Generated clip -> real Whisper -> real Gemma. Speech may be null (no registered voice)."""
     monkeypatch.setattr(main, "TIMINGS_LOG", tmp_path / "api_timings.jsonl")
+    monkeypatch.delenv("ANKAHI_API_TOKEN", raising=False)
     c = TestClient(main.app)
     r = post_utt(c, wav_bytes(2.0))
     assert r.status_code == 200, r.text

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ankahi: recording mode</title>
+  </head>
+  <body>
+    <!-- Deliberately unstyled (browser defaults) until the design phase. -->
+    <h1>Ankahi recording mode</h1>
+    <p>
+      Token: <input id="token" type="password" size="30" autocomplete="off" />
+      <span id="conn"></span>
+    </p>
+
+    <fieldset>
+      <legend>Microphone</legend>
+      <p>
+        Device: <select id="device"></select>
+        <button id="mic-enable" type="button">Enable mic</button>
+        <span id="cam-note"></span>
+      </p>
+      <pre id="settings">mic not enabled yet</pre>
+      <p id="proc-warn" style="color:red;font-weight:bold" hidden></p>
+      <p>
+        Level: <meter id="meter" min="-60" max="0" low="-45" value="-60" style="width:300px"></meter>
+        RMS <span id="rms">-inf</span> dBFS, peak <span id="peak">-inf</span> dBFS
+        <span id="level-hint" style="color:#b60"></span>
+        <span id="clip-warn" style="color:red;font-weight:bold"></span>
+      </p>
+    </fieldset>
+
+    <p>
+      <button class="tab" data-mode="prompts" type="button">Prompts</button>
+      <button class="tab" data-mode="voice" type="button">Voice reference</button>
+      <button class="tab" data-mode="video" type="button">Video</button>
+    </p>
+
+    <section id="sec-prompts" class="sec">
+      <p>
+        Language <select id="p-lang"><option>hi</option><option>en</option><option>ta</option></select>
+        Condition <select id="p-cond"><option>normal</option><option selected>whisper</option><option>slurred</option></select>
+      </p>
+      <p id="p-instr"><strong></strong></p>
+      <details>
+        <summary>Personal vocabulary for prompts 11-12 (saved in this browser)</summary>
+        <div id="vocab"></div>
+      </details>
+      <p>Prompt <span id="p-n"></span></p>
+      <p id="p-text" style="font-size:2.2em;min-height:2.5em"></p>
+      <p>
+        <button id="p-rec" type="button">Record (Space)</button>
+        <button id="p-rerec" type="button">Re-record (R)</button>
+        <button id="p-prev" type="button">Prev</button>
+        <button id="p-next" type="button">Next (Enter)</button>
+        <span id="p-state"></span>
+      </p>
+      <div id="p-take"></div>
+      <p>Saved on server for this language and condition:</p>
+      <div id="p-list"></div>
+    </section>
+
+    <section id="sec-voice" class="sec" hidden>
+      <p>Your own voice only; cloning happens later only after the consent screen.</p>
+      <p>Speak freely for 30-60 s (auto-stops at 60 s). Language <select id="v-lang"><option>hi</option><option>en</option><option>ta</option></select></p>
+      <p>Transcript (optional; IndicF5 needs it for Tamil):<br /><textarea id="v-transcript" rows="4" cols="60"></textarea></p>
+      <p>
+        <button id="v-rec" type="button">Record</button>
+        Timer <strong id="v-timer">0.0</strong> s <span id="v-warn"></span>
+      </p>
+      <div id="v-take"></div>
+    </section>
+
+    <section id="sec-video" class="sec" hidden>
+      <p>Hint: add a TV or another speaker in the background for some takes (for the visual VAD).</p>
+      <p>
+        Language <select id="m-lang"><option>hi</option><option>en</option><option>ta</option></select>
+        Condition <select id="m-cond"><option>normal</option><option selected>whisper</option><option>slurred</option></select>
+        Prompt <select id="m-prompt"></select>
+      </p>
+      <p id="m-text" style="font-size:1.8em"></p>
+      <p>Reference for free takes (optional): <input id="m-ref" size="50" /></p>
+      <video id="m-preview" muted playsinline width="480"></video>
+      <p><button id="m-rec" type="button">Record</button> <span id="m-timer"></span></p>
+      <div id="m-take"></div>
+    </section>
+
+    <script type="module" src="/src/record.ts"></script>
+  </body>
+</html>

@@ -28,7 +28,7 @@ export interface ConsentRecord {
 }
 
 const env = import.meta.env;
-export const PRIMARY_BASE: string = (env.VITE_API_BASE || "http://localhost:8000").replace(/\/$/, "");
+export const PRIMARY_BASE: string = (env.VITE_API_BASE || (env.DEV ? "http://localhost:8000" : window.location.origin)).replace(/\/$/, "");
 export const FALLBACK_BASE: string = (env.VITE_FALLBACK_API_BASE || PRIMARY_BASE).replace(/\/$/, "");
 
 // Shared API token (ANKAHI_API_TOKEN on the server). Typed into the page once and

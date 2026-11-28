@@ -25,10 +25,12 @@ import hmac
 
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
 from ankahi import config
-from ankahi.api import audio, stages, voices
+from ankahi.api import audio, record, stages, voices
 from ankahi.api.stages import StageUnavailable
 from ankahi.fallback.sarvam import SarvamError
 from ankahi.types import ConsentRecord, Timing
@@ -374,10 +376,30 @@ def revoke(voice_id: str):
     return {"revoked": True}
 
 
+protected.include_router(record.router)
 app.include_router(router)
 app.include_router(protected)
 
+# Built frontend (web/dist) served from the same origin, AFTER the API routers.
+WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
 
-@app.get("/")
-def root(request: Request):
-    return {"name": "Ankahi API", "docs": str(request.url_for("swagger_ui_html")), "health": "/api/v1/health"}
+
+class _Web(StaticFiles):
+    async def get_response(self, path, scope):
+        if scope["method"] not in ("GET", "HEAD"):
+            raise HTTPException(404, "Not Found")  # unknown API paths stay 404, not 405
+        return await super().get_response(path, scope)
+
+
+if WEB_DIST.is_dir():
+
+    @app.get("/record", include_in_schema=False)
+    def record_page():
+        return FileResponse(WEB_DIST / "record.html")
+
+    app.mount("/", _Web(directory=WEB_DIST, html=True), name="web")
+else:
+
+    @app.get("/")
+    def root(request: Request):
+        return {"name": "Ankahi API", "docs": str(request.url_for("swagger_ui_html")), "health": "/api/v1/health"}
