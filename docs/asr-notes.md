@@ -23,7 +23,7 @@ from `logs/m1_nbest.jsonl`, not here.
   (`models.STATS.load_ms`). Latency below excludes the first (warm-up) call per model.
 - Metrics: `ankahi.asr.metrics` (`normalize`, `wer`, `cer`, `oracle`). Normalisation is NFC, lowercase,
   strip punctuation incl. । ॥, collapse spaces, and for hi strip nukta. Report CER as well as WER for hi/ta.
-- No LoRA adapters yet: `adapter_id` is always None.
+- Per-user LoRA adapters: see "M5 LoRA" below. `adapter_id` is None unless `user_id` has a registered adapter.
 
 ## Last run (2026-11-27 17:48)
 
@@ -44,3 +44,62 @@ A cached load takes a few seconds. IndicWhisper latency (~2.8-3.5 s for 11-13 s 
 decoder) is the main ASR latency cost. Options are fewer beams or a turbo-based LoRA for hi/ta.
 The Hindi Vistaar zip also contains `whisper-large-hi-noldcil` (3 GB). It was not extracted; only the
 medium "alldata" checkpoint is kept.
+
+## M5 LoRA (TORGO per-speaker personalisation, 2026-11-28)
+
+Data: abnerh/TORGO-database HF mirror (academic/non-profit licence; cite Rudzicz et al. 2012), dysarthric
+speakers only, 5572 clips kept (2 dropped as > 30 s, 0 bad transcripts). `scripts/asr_torgo_prep.py` writes
+`data/torgo/splits/<spk>_{train,test,train5min}.csv` + `summary.json`. The splits are made **per speaker by unique
+normalised prompt text** (seed 1234): 80/20 train/test texts, and 10% of the train texts form the validation set
+(`split=val` in `<spk>_train.csv`). No text appears in more than one split, and the array-mic and head-mic copies
+of an utterance always land in the same split. The manifests point at (parquet, row), so no wavs are written.
+
+Speakers: **F03** (female, moderate; 809 train utts = 35.1 min, 83 val, 194 test) and **M01** (male, severe;
+530 train = 34.5 min, 58 val, 154 test). I picked them to cover different genders and severities, and both have about
+35 min of train audio. F01 (the other severe female) has only 9.6 min in total. The **F03_5min** variant uses a random 5.0 min
+(119 utts) of F03's train split and the same val/test sets, to mirror the Euphonia "5 minutes" claim.
+
+Training (`scripts/asr_lora_train.py`): base `openai/whisper-large-v3-turbo` frozen in bf16. PEFT LoRA r=32,
+alpha=64, dropout 0.05, `target_modules=[q_proj,k_proj,v_proj,out_proj]` (encoder self-attn, decoder self-attn and cross-attn),
+13.1M trainable params (52 MB adapter). LoRA params are fp32 with bf16 autocast. Gradient checkpointing (non-reentrant), AdamW lr 5e-4,
+wd 0.01, linear warmup (8%) then linear decay, grad clip 1.0, batch 8. SpecAugment on log-mel: 2 freq masks <= 15 bins and
+2 time masks <= 40 frames inside the speech region, p=0.8. Loss is computed on text tokens + EOS only (the lang/task prefix is masked).
+Val loss is checked every 50 steps (20 for 5min) and at each epoch end. The best-val-loss adapter is kept. Training stops early after 3 evals
+with no improvement, or at a 25 min wall cap. VRAM gate: training waits for 9 GB free (it did not need to wait this run).
+**Peak VRAM 3.4 GB** (`max_memory_allocated`), ~1.9-2.9 s/step depending on GPU sharing.
+
+Curves: `logs/lora/<name>/train_log.jsonl` (step, epoch, train_loss, val_loss, lr, elapsed_s, peak_vram_gb) and
+the status stream in `logs/lora_progress.log`. Val loss: F03 2.73 -> 0.69 (best at step 50, epoch 0.5, early stop at step 150),
+M01 4.01 -> 1.00 (epoch 2, stop at step 201), F03_5min -> 0.755 (epoch 3, stop at step 80). Val loss rises quickly after
+the best step (overfitting to train prompts), so early stopping matters. A lower lr is an option if there is more time.
+
+Decoding for every number below: the production n-best decoder (beam 8, n_best 5, top-1 = best mean log-prob),
+`normalize(...,"en")`. Corpus WER/CER = total edits / total reference words (chars).
+
+| adapter | train min | wall | base test WER / CER | LoRA test WER / CER | mean utt WER capped at 1 (base -> LoRA) | exact match (base -> LoRA) | hallucinated loops* (base -> LoRA) | val WER base -> LoRA | use_adapter |
+|---|---|---|---|---|---|---|---|---|---|
+| F03 (n_test 194) | 35.1 | 7.7 min | 6.976 / 5.813 | **0.223 / 0.111** | 0.515 -> 0.373 | 42.8% -> 58.8% | 6.2% -> 0% | 1.861 -> 0.146 | true |
+| M01 (n_test 154) | 34.5 | 6.3 min | 20.191 / 16.842 | **0.460 / 0.258** | 0.809 -> 0.578 | 13.6% -> 37.0% | 15.6% -> 0% | 17.75 -> 0.359 | true |
+| F03_5min (n_test 194) | 5.0 | 3.1 min | 6.976 / 5.813 | **0.253** / 0.888 | 0.515 -> 0.439 | 42.8% -> 50.5% | 6.2% -> 0% | 1.861 -> 0.210 | true |
+
+\* share of hypotheses with > 3x the reference word count.
+
+Read the table with care:
+- Base corpus WER > 1 comes from Whisper **insertion loops** on short dysarthric words (e.g. "know" ->
+  "N-n-n-n-..." up to the 448-token limit, or "back" -> "Bec! Bec! ..."). A few looping clips dominate corpus WER. The capped
+  per-utterance WER and exact-match columns show the typical-clip gain, which is smaller but still real.
+- LoRA removes the loops (it learns to emit EOS for short prompts). That accounts for most of the corpus-WER drop.
+- F03_5min CER 0.888 is caused by a single test prompt ("no", both mics) that decodes as "goatgoatgoat..." (~900 chars, no spaces, so it counts
+  as only one word). The 5-minute adapter can still loop. Treat its WER/capped numbers as the comparable ones and note this failure mode.
+- The 5 min adapter recovers most of the 35 min adapter's gain on corpus WER (0.253 vs 0.223) but less on exact match
+  (50.5% vs 58.8%). This is in line with Shor et al.'s "5 min gives ~71% of the gain", but n = 1 speaker.
+- The metric does not normalise numbers (Whisper's "7" vs the reference "seven" counts as an error). This hurts base more than LoRA.
+- Baseline for all 8 dysarthric speakers: `logs/torgo_baseline.json` (corpus WER 11.16 over 1062 test clips,
+  37% exact). Per-speaker LoRA results with every utterance: `logs/torgo_lora.json`. I do not grade these; the evaluator does.
+
+Runtime wiring: `ankahi/asr/adapters.py`. `transcribe(..., user_id=X)` uses `data/adapters/X/` only if
+`meta.json` has `use_adapter: true` (rule: val WER of LoRA <= val WER of base, on the user's own held-out
+enrolment prompts) and `base_model` equals the selected model (an en/turbo adapter is never applied to IndicWhisper).
+Adapters are injected into the single resident base model via transformers' PEFT integration
+(`load_adapter`/`set_adapter`/`disable_adapters`) under a lock. One model stays on the GPU, each adapter adds ~52 MB,
+and `ASRResult.adapter_id` reports the adapter actually used (None = base). Tests: `tests/test_asr_lora.py`.
