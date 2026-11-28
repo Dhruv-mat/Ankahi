@@ -33,7 +33,7 @@ Correction to the earlier draft: the "base + loop cap 61.5 % / 201.5 %" baseline
 
 ## Key findings in plain English
 1. **Personalisation helps most where it's needed most.** For the severely dysarthric speaker (M01), a small LoRA adapter trained on ~34 minutes of his speech more than halves word errors on sentences it never heard (98.5 → 46.0 %) and nearly triples exact matches. For the moderate speaker (F03) the gain is smaller (29.3 → 22.2 %), and 5 minutes of audio already gets most of it.
-2. **Off-the-shelf Whisper breaks on impaired speech by looping.** It repeats words endlessly ("hey hey hey…"). The new guard removes almost all loops (real clips 4 → 1, TORGO word loops → 0) without cutting normal speech. One catch: the collapsed stub (e.g. "Hey") is currently passed through confidently. It needs a "please confirm" flag before it's spoken in someone's voice. This is the top fix for Sunday.
+2. **Off-the-shelf Whisper breaks on impaired speech by looping.** It repeats words endlessly ("hey hey hey…"). The new guard removes almost all loops (real clips 4 → 1, TORGO word loops → 0) without cutting normal speech. The review caught that a collapsed stub (e.g. "Hey") was passed through confidently. **Fixed overnight (5f72e49):** collapsed stubs are now always flagged "please confirm", never spoken unprompted. Checked on your 3 looping clips; evaluator re-check in progress.
 3. **On your acted clips, normal speech is near-perfect and impairment is hard.** Hindi slurred stays ~77 % WER. The right answer is often among our 5 alternatives ("best of 5" beats top-1 almost everywhere), but **the LLM corrector rarely picks it**. Treat 1–2 clip differences as noise: the corrector isn't fully reproducible.
 4. **Sarvam's commercial ASR beats our open models on impaired Hindi** (and English whisper). Ankahi's case is personalisation, your own voice and privacy (fully local), not generic accuracy. IndicWhisper clearly beats plain Whisper large-v3 on Hindi.
 5. **Latency:** English fits the 3 s budget; Hindi is ~3.1–3.6 s. Skipping the LLM when the 5 alternatives agree would bring it under.
@@ -46,10 +46,11 @@ Correction to the earlier draft: the "base + loop cap 61.5 % / 201.5 %" baseline
 - Older open decisions: docs/blocked.md.
 
 ## Top 3 for Sunday
-1. **Safety fix + demo path**: flag guard-collapsed stubs as "please confirm" (so a stub is never spoken unprompted), then record the 3-minute demo with your own cloned voice (consent screen → clone → listen check).
+1. **Demo with your own voice**: consent screen → clone from your voice sample → listen check → record the 3-minute demo (the "please confirm" step for unclear speech is now in place).
 2. **Deck**: charts are ready in docs/charts/ (real_asr_*, real_baselines_*, torgo_lora); lead with the M01 personalisation result and the honest real-clip table.
 3. **Live link**: Vercel + Cloudflare named tunnel (your logins), rotate the PIN, run the pre-public checklist (docs/deploy.md) before making the repo public.
 
 ## Change log
 - 29 Nov ~03:00: first draft (pre-guard numbers). Repo pushed to private GitHub after a secret/recordings gate.
 - 29 Nov ~04:20: updated to guarded, re-reviewed numbers (cb9ce5f). TORGO baseline corrected from the post-hoc estimate to the real guarded decoder.
+- 29 Nov ~04:40: safety fix for collapsed stubs (5f72e49). Evaluator re-checking real clips + TORGO; any number change will be noted here.
