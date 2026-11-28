@@ -6,8 +6,10 @@ Public API (AGENTS.md section 4):
     revoke_voice(voice_id)
 
 Engines: hi/en -> Coqui XTTS v2 (weights CPML: NON-COMMERCIAL only; accepted for a
-non-commercial hackathon demo); ta -> AI4Bharat IndicF5 (gated on HF, needs HF_TOKEN and the
-`f5_tts` package; raises NotImplementedError otherwise). Only one engine is resident at a time.
+non-commercial hackathon demo); ta -> AI4Bharat IndicF5 (gated on HF, MIT on the model card). IndicF5 cannot
+share the main venv (f5_tts pins transformers<4.50, numpy<=1.26.4), so it runs as a persistent worker subprocess
+under `.venv-indicf5` (see indicf5.py / indicf5_worker.py); if that venv or HF_TOKEN is missing, speak(..., "ta")
+raises NotImplementedError. Only one engine is resident at a time.
 
 Storage (gitignored): data/voices/<voice_id>/{ref.wav (24 kHz), ref.txt, meta.json,
 xtts_latents.pt}. Consent is re-checked on every speak() call.
@@ -37,16 +39,17 @@ os.environ.setdefault("COQUI_TOS_AGREED", "1")
 VOICES_DIR = consent_store.VOICES_DIR
 XTTS_DIR = config.MODELS / "tts" / "xtts_v2"
 XTTS_REPO = "tts-hub/XTTS-v2"  # mirror used by coqui-tts 0.28 for xtts_v2
-INDICF5_REPO = "ai4bharat/IndicF5"
 OUT_SR = 24000
 STORE_SR = 24000
 MIN_REF_S, MAX_REF_S = 6.0, 30.0
+INDICF5_MAX_REF_S = 15.0  # f5_tts clips longer references to 15 s but not their transcript -> garbled output
 SYNTHETIC_LABEL = "SYNTHETIC SPEECH: AI-generated voice clone (Ankahi)"
 
 ENGINE_FOR: dict[str, str] = {"hi": "xtts_v2", "en": "xtts_v2", "ta": "indicf5"}
 
 _lock = threading.RLock()
 _engine: dict = {"name": None, "obj": None}
+last_worker_info: dict = {}  # IndicF5 worker stats of the most recent ta synthesis (synth_ms, peak_vram_mb, ...)
 _latents: dict[str, tuple] = {}  # voice_id -> (gpt_cond_latent, speaker_embedding) on device
 
 __all__ = ["register_voice", "speak", "revoke_voice", "decode_wav", "unload", "ENGINE_FOR", "SYNTHETIC_LABEL"]
@@ -131,6 +134,8 @@ def unload() -> None:
     """Free the resident TTS engine and cached latents (VRAM)."""
     with _lock:
         if _engine["obj"] is not None:
+            if _engine["name"] == "indicf5":
+                _engine["obj"].shutdown()  # IndicF5 worker subprocess: exit and free its VRAM
             _engine["obj"] = None
             _engine["name"] = None
             _latents.clear()
@@ -208,23 +213,12 @@ def _get_engine(name: str):
 
 
 def _load_indicf5():
-    msg_tail = (
-        "IndicF5 (ai4bharat/IndicF5) is gated on Hugging Face: accept its conditions at "
-        "https://huggingface.co/ai4bharat/IndicF5, add HF_TOKEN to .env, and install the f5_tts "
-        "package (pip install git+https://github.com/ai4bharat/IndicF5.git; see docs/voice-notes.md)."
-    )
-    if not config.HF_TOKEN:
-        raise NotImplementedError("Tamil voice cloning unavailable: HF_TOKEN is not set. " + msg_tail)
-    try:
-        import f5_tts  # noqa: F401
-    except ImportError as e:
-        raise NotImplementedError("Tamil voice cloning unavailable: f5_tts is not installed. " + msg_tail) from e
-    from transformers import AutoModel
+    """The IndicF5 'engine' is a client for the worker subprocess in .venv-indicf5 (started lazily, reused)."""
+    from ankahi.tts.indicf5 import IndicF5Client
 
-    model = AutoModel.from_pretrained(
-        INDICF5_REPO, trust_remote_code=True, token=config.HF_TOKEN, cache_dir=str(config.MODELS / "hf")
-    )
-    return model.to(_device())
+    client = IndicF5Client()
+    client.check_available()  # NotImplementedError with install instructions if the venv / token is missing
+    return client
 
 
 def _xtts_latents(voice_id: str):
@@ -259,12 +253,15 @@ def register_voice(
     *,
     sr: int | None = None,
     precompute: bool = True,
+    for_langs: tuple[str, ...] | None = None,
 ) -> str:
     """Store a consented reference voice and return its voice_id.
 
     `ref_wav`: path, 16 kHz mono float array (or pass `sr`), or (array, sr).
     Raises PermissionError unless a stored, unrevoked consent record for `user_id` exists and
     `consent` matches it; ValueError if the speech is not 6-30 s long.
+    `for_langs` (optional) says which languages the voice will speak: "ta" requires `ref_text` (IndicF5 needs the
+    exact transcript) and a reference of at most 15 s; a voice for "ta" only skips the XTTS latent precompute.
     """
     import librosa
     import soundfile as sf
@@ -273,6 +270,13 @@ def register_voice(
     if consent is None:
         raise PermissionError("register_voice requires a consent record")
     _require_consent(user_id, consent)
+    for_langs = tuple(for_langs) if for_langs is not None else None
+    if for_langs is not None:
+        bad = [lg for lg in for_langs if lg not in ENGINE_FOR]
+        if bad:
+            raise ValueError(f"unsupported lang(s) {bad!r}")
+        if "ta" in for_langs and not (ref_text and ref_text.strip()):
+            raise ValueError("a Tamil (IndicF5) voice needs the exact transcript of the reference clip (ref_text)")
 
     y, in_sr = _load_ref(ref_wav, sr)
     if not np.isfinite(y).all():
@@ -281,6 +285,8 @@ def register_voice(
     dur = len(y) / in_sr
     if not (MIN_REF_S <= dur <= MAX_REF_S):
         raise ValueError(f"reference speech must be {MIN_REF_S:.0f}-{MAX_REF_S:.0f} s, got {dur:.1f} s")
+    if for_langs and "ta" in for_langs and dur > INDICF5_MAX_REF_S:
+        raise ValueError(f"a Tamil (IndicF5) reference must be at most {INDICF5_MAX_REF_S:.0f} s, got {dur:.1f} s")
     if in_sr != STORE_SR:
         y = librosa.resample(y, orig_sr=in_sr, target_sr=STORE_SR)
     peak = float(np.max(np.abs(y))) or 1.0
@@ -300,6 +306,7 @@ def register_voice(
                 "speaker_is_user": consent.speaker_is_user,
                 "consent_granted_at": consent.granted_at.isoformat(),
                 "ref_duration_s": round(dur, 2),
+                "for_langs": list(for_langs) if for_langs is not None else None,
                 "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             },
             ensure_ascii=False,
@@ -307,7 +314,7 @@ def register_voice(
         ),
         encoding="utf-8",
     )
-    if precompute:
+    if precompute and (for_langs is None or any(lg in ("hi", "en") for lg in for_langs)):
         try:
             _xtts_latents(voice_id)
         except Exception:
@@ -347,17 +354,21 @@ def speak(text: str, lang: Lang, voice_id: str, *, seed: int | None = None) -> S
             wav = wav.cpu().numpy() if hasattr(wav, "cpu") else np.asarray(wav)
         sr = OUT_SR
     else:
-        model = _get_engine("indicf5")
         d = _voice_dir(voice_id)
-        ref_text = (d / "ref.txt").read_text(encoding="utf-8").strip()
+        ref_text = (d / "ref.txt").read_text(encoding="utf-8").strip() if (d / "ref.txt").exists() else ""
         if not ref_text:
             raise ValueError("IndicF5 needs the reference transcript (ref_text) given at registration")
+        if float(meta.get("ref_duration_s", 0)) > INDICF5_MAX_REF_S:
+            raise ValueError(f"IndicF5 needs a reference of at most {INDICF5_MAX_REF_S:.0f} s (matching its transcript)")
+        client = _get_engine("indicf5")  # starts the worker and loads the model (not timed)
+        client.ensure_loaded()
+        _require_consent(meta["user_id"])  # re-check right before the reference path is handed to the worker
+        if not (d / "ref.wav").exists():
+            raise PermissionError(f"unknown or revoked voice_id: {voice_id}")
         with timed("tts") as t:
-            wav = model(text.strip(), ref_audio_path=str(d / "ref.wav"), ref_text=ref_text)
-            wav = np.asarray(wav)
-            if wav.dtype == np.int16:
-                wav = wav.astype(np.float32) / 32768.0
-        sr = 24000
+            wav, sr, info = client.synth(text.strip(), str(d / "ref.wav"), ref_text)
+        last_worker_info.clear()
+        last_worker_info.update(info)
 
     wav = np.asarray(wav, dtype=np.float32).reshape(-1)
     data = _wav_bytes(wav, sr, engine, voice_id)

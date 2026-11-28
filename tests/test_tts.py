@@ -1,12 +1,15 @@
-"""M3 tests: consent enforcement, synthetic labelling, similarity sanity, XTTS smoke (GPU).
+"""M3 tests: consent enforcement, synthetic labelling, similarity sanity, XTTS smoke (GPU),
+Tamil path through a fake IndicF5 worker (protocol, consent, crash/timeout handling; no GPU) and a real IndicF5 smoke (GPU).
 
 Consent / voice storage is redirected to a tmp dir so real data/consent and data/voices are untouched.
 Uses only PUBLIC test voices (data/public_voices, from scripts/tts_fetch_voices.py) or synthetic signals.
 """
 
+import ast
 import base64
 import io
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -22,8 +25,15 @@ ROOT = Path(__file__).resolve().parents[1]
 PV = ROOT / "data" / "public_voices"
 EN_REF = PV / "en_ljspeech.wav"
 HI_REF = PV / "hi_fleurs.wav"
+TA_REF = PV / "ta_fleurs_ref.wav"
+TA_IMP = PV / "ta_fleurs_imp_f.wav"
+INDICF5_PY = ROOT / ".venv-indicf5" / "Scripts" / "python.exe"
 
 gpu = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
+needs_indicf5 = pytest.mark.skipif(
+    not (INDICF5_PY.exists() and TA_REF.exists() and TA_IMP.exists() and config.HF_TOKEN),
+    reason="needs .venv-indicf5, HF_TOKEN and scripts/tts_fetch_ta_voices.py",
+)
 needs_refs = pytest.mark.skipif(not (EN_REF.exists() and HI_REF.exists()), reason="run scripts/tts_fetch_voices.py")
 
 
@@ -204,3 +214,230 @@ def test_xtts_smoke_en_hi():
     with pytest.raises(PermissionError):
         tts.speak("hello", "en", vid)
     tts.unload()
+
+
+# ------------------------------------------------------------------ Tamil via a FAKE IndicF5 worker (CPU, no model)
+
+FAKE_WORKER = r'''
+import base64, json, math, os, struct, sys, time
+LOG, MARK = sys.argv[1], sys.argv[2]
+
+
+def log(**kw):
+    with open(LOG, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"pid": os.getpid(), **kw}, ensure_ascii=False) + "\n")
+
+
+def send(o):
+    sys.stdout.write(json.dumps(o) + "\n")
+    sys.stdout.flush()
+
+
+for line in sys.stdin:
+    req = json.loads(line)
+    op = req["op"]
+    if op == "shutdown":
+        send({"id": req["id"], "ok": True})
+        break
+    if op in ("load", "ping"):
+        log(op=op)
+        print("noise on stdout that is not protocol")
+        send({"id": req["id"], "ok": True, "load_ms": 1.0, "device": "fake"})
+        continue
+    text = req["text"]
+    log(op=op, text=text, ref=req["ref_audio_path"], ref_text=req["ref_text"], ref_exists=os.path.exists(req["ref_audio_path"]))
+    if text == "CRASH" and not os.path.exists(MARK):
+        open(MARK, "w").close()
+        os._exit(3)
+    if text == "HANG":
+        time.sleep(60)
+    if text == "ERR":
+        send({"id": req["id"], "ok": False, "error": "ValueError: boom"})
+        continue
+    n = 24000 // 2
+    pcm = struct.pack("<%dh" % n, *[int(8000 * math.sin(2 * math.pi * 220 * i / 24000)) for i in range(n)])
+    send({"id": req["id"], "ok": True, "sr": 24000, "pcm16_b64": base64.b64encode(pcm).decode(),
+          "synth_ms": 1.0, "audio_s": 0.5, "peak_vram_mb": 1.0})
+'''
+
+
+@pytest.fixture
+def fake_ta(tmp_path, monkeypatch):
+    from ankahi.tts import indicf5
+
+    script, log, mark = tmp_path / "fake_worker.py", tmp_path / "worker.log", tmp_path / "crashed"
+    script.write_text(FAKE_WORKER, encoding="utf-8")
+    client = indicf5.IndicF5Client(cmd=[sys.executable, str(script), str(log), str(mark)])
+    monkeypatch.setattr(tts, "_load_indicf5", lambda: (client.check_available(), client)[1])
+    tts.unload()
+    yield client, log
+    tts.unload()  # shuts the fake worker down
+
+
+def _log(path):
+    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+
+
+def _ta_voice(user="alice"):
+    rec = _grant(user)
+    return tts.register_voice(user, _speechlike(10.0), "வணக்கம் உலகம்", rec, for_langs=("ta",))
+
+
+def test_ta_fake_worker_speak_protocol_and_label(fake_ta):
+    client, log = fake_ta
+    vid = _ta_voice()
+    # a Tamil-only voice must not precompute XTTS latents (no XTTS load)
+    assert not (consent.VOICES_DIR / vid / "xtts_latents.pt").exists()
+    r1 = tts.speak("எனக்கு தண்ணீர் வேண்டும்.", "ta", vid)
+    r2 = tts.speak("நன்றி", "ta", vid)
+    for r in (r1, r2):
+        assert r.synthetic is True and r.engine == "indicf5" and r.sample_rate == 24000 and r.voice_id == vid
+        assert r.timing.stage == "tts" and r.timing.ms > 0
+        y, sr = tts.decode_wav(r)
+        assert sr == 24000 and len(y) == 12000
+        with sf.SoundFile(io.BytesIO(base64.b64decode(r.wav_b64))) as f:
+            assert f.title == "SYNTHETIC" and "indicf5" in f.comment
+    entries = _log(log)
+    synth = [e for e in entries if e["op"] == "synth"]
+    assert len(synth) == 2 and len({e["pid"] for e in entries}) == 1  # one persistent process
+    assert [e["op"] for e in entries].count("load") == 1  # model loaded once
+    assert synth[0]["ref_text"] == "வணக்கம் உலகம்" and synth[0]["ref_exists"]  # stored transcript + stored reference
+    assert synth[0]["ref"].endswith("ref.wav") and vid in synth[0]["ref"]
+    assert tts.last_worker_info["peak_vram_mb"] == 1.0
+
+
+def test_ta_fake_worker_rechecks_consent_every_call(fake_ta):
+    client, log = fake_ta
+    vid = _ta_voice()
+    tts.speak("ஒன்று", "ta", vid)
+    n = len([e for e in _log(log) if e["op"] == "synth"])
+    # revoke the record without touching files: the very next call must be refused before the worker is asked
+    p = consent.CONSENT_DIR / "alice.json"
+    data = json.loads(p.read_text(encoding="utf-8"))
+    data["revoked_at"] = "2026-01-01T00:00:00Z"
+    p.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(PermissionError):
+        tts.speak("இரண்டு", "ta", vid)
+    assert len([e for e in _log(log) if e["op"] == "synth"]) == n
+
+
+def test_ta_fake_worker_revoke_deletes_reference_and_blocks(fake_ta):
+    client, log = fake_ta
+    vid = _ta_voice()
+    tts.speak("ஒன்று", "ta", vid)
+    tts.revoke_voice(vid)
+    assert not (consent.VOICES_DIR / vid).exists()
+    with pytest.raises(PermissionError):
+        tts.speak("இரண்டு", "ta", vid)
+    assert len([e for e in _log(log) if e["op"] == "synth"]) == 1
+
+
+def test_ta_registration_requires_transcript_and_short_ref():
+    rec = _grant("alice")
+    for blank in ("", "   "):
+        with pytest.raises(ValueError):
+            tts.register_voice("alice", _speechlike(8.0), blank, rec, for_langs=("ta",), precompute=False)
+    with pytest.raises(ValueError):  # f5_tts would clip the audio but not the transcript
+        tts.register_voice("alice", _speechlike(20.0), "வணக்கம்", rec, for_langs=("ta",), precompute=False)
+    with pytest.raises(ValueError):
+        tts.register_voice("alice", _speechlike(8.0), "x", rec, for_langs=("xx",), precompute=False)
+    assert not consent.VOICES_DIR.exists() or not any(consent.VOICES_DIR.iterdir())
+    # a voice registered without a transcript cannot speak Tamil
+    vid = tts.register_voice("alice", _speechlike(8.0), "", rec, precompute=False)
+    with pytest.raises(ValueError, match="transcript"):
+        tts.speak("வணக்கம்", "ta", vid)
+
+
+def test_ta_worker_crash_restarts_and_retries(fake_ta):
+    client, log = fake_ta
+    vid = _ta_voice()
+    tts.speak("ஒன்று", "ta", vid)
+    pid1 = _log(log)[-1]["pid"]
+    r = tts.speak("CRASH", "ta", vid)  # worker dies mid-request once; client restarts, reloads and retries
+    assert r.engine == "indicf5" and client.restarts == 1
+    assert _log(log)[-1]["pid"] != pid1
+    assert tts.speak("மூன்று", "ta", vid).synthetic is True
+
+
+def test_ta_worker_timeout_kills_worker_then_recovers(fake_ta, monkeypatch):
+    from ankahi.tts import indicf5
+
+    client, log = fake_ta
+    vid = _ta_voice()
+    tts.speak("ஒன்று", "ta", vid)
+    monkeypatch.setattr(indicf5, "SYNTH_TIMEOUT_S", 1.5)
+    with pytest.raises(TimeoutError):
+        tts.speak("HANG", "ta", vid)
+    assert client._proc is None  # killed
+    monkeypatch.setattr(indicf5, "SYNTH_TIMEOUT_S", 30.0)
+    assert tts.speak("நான்கு", "ta", vid).synthetic is True  # lazily restarted
+
+
+def test_ta_worker_reported_error_keeps_worker(fake_ta):
+    from ankahi.tts.indicf5 import WorkerError
+
+    client, log = fake_ta
+    vid = _ta_voice()
+    tts.speak("ஒன்று", "ta", vid)
+    pid = _log(log)[-1]["pid"]
+    with pytest.raises(WorkerError, match="boom"):
+        tts.speak("ERR", "ta", vid)
+    assert tts.speak("இரண்டு", "ta", vid).synthetic is True
+    assert _log(log)[-1]["pid"] == pid and client.restarts == 0
+
+
+def test_unload_stops_the_ta_worker(fake_ta):
+    client, log = fake_ta
+    vid = _ta_voice()
+    tts.speak("ஒன்று", "ta", vid)
+    assert client._proc is not None and client._proc.poll() is None
+    tts.unload()
+    assert client._proc is None
+
+
+def test_ta_unavailable_without_venv_is_clear(monkeypatch, tmp_path):
+    from ankahi.tts import indicf5
+
+    monkeypatch.setattr(indicf5, "WORKER_PY", tmp_path / "no_such_python.exe")
+    monkeypatch.setattr(config, "HF_TOKEN", "dummy")
+    tts.unload()
+    rec = _grant("alice")
+    vid = tts.register_voice("alice", _speechlike(), "வணக்கம்", rec, precompute=False)
+    with pytest.raises(NotImplementedError, match=r"IndicF5.*\.venv-indicf5"):
+        tts.speak("வணக்கம்", "ta", vid)
+    tts.unload()
+
+
+def test_indicf5_worker_stays_free_of_main_package_imports():
+    tree = ast.parse((ROOT / "ankahi" / "tts" / "indicf5_worker.py").read_text(encoding="utf-8"))
+    top = {n.names[0].name.split(".")[0] for n in tree.body if isinstance(n, ast.Import)}
+    top |= {n.module.split(".")[0] for n in tree.body if isinstance(n, ast.ImportFrom) and n.module}
+    assert top <= {"__future__", "atexit", "base64", "json", "os", "shutil", "sys", "tempfile", "time", "traceback", "pathlib"}
+
+
+# ------------------------------------------------------------------ real IndicF5 smoke (GPU, separate venv)
+
+
+@gpu
+@needs_indicf5
+def test_indicf5_real_tamil_clone_smoke():
+    from ankahi.tts.similarity import similarity
+
+    meta = json.loads((PV / "ta_fleurs_ref.json").read_text(encoding="utf-8"))
+    rec = consent.grant("smoke_ta", f"FLEURS ta_in speaker ({meta['fleurs_audio_file']})", False, "test voice, public licence")
+    vid = tts.register_voice("smoke_ta", TA_REF, meta["ref_text"], rec, for_langs=("ta",))
+    try:
+        r = tts.speak("எனக்கு தண்ணீர் வேண்டும்.", "ta", vid)
+        assert r.synthetic is True and r.engine == "indicf5" and r.sample_rate == 24000
+        y, sr = tts.decode_wav(r)
+        assert sr == 24000 and 1.0 < len(y) / sr < 15
+        with sf.SoundFile(io.BytesIO(base64.b64decode(r.wav_b64))) as f:
+            assert f.title == "SYNTHETIC"
+        own, imp = similarity(TA_REF, (y, sr)), similarity(TA_IMP, (y, sr))
+        assert own > 0.5 and own > imp + 0.2
+    finally:
+        tts.revoke_voice(vid)
+        tts.unload()
+    assert not (consent.VOICES_DIR / vid).exists()
+    with pytest.raises(PermissionError):
+        tts.speak("வணக்கம்", "ta", vid)
