@@ -33,7 +33,7 @@
     </style>
   </head>
   <body>
-    <h1>Ankahi recording</h1>
+    <h1>Ankahi recording <small id="build" style="font-size:14px;color:#888">v2026-11-29b</small></h1>
 
     <div id="camwrap" hidden>
       <div class="vid"><video id="preview" muted playsinline></video><canvas id="framing"></canvas></div>
@@ -43,9 +43,10 @@
     <section id="check">
       <div class="row">Session:
         <select id="session">
-          <option value="eval">Evaluation clips</option>
-          <option value="personal">Personalise</option>
-          <option value="phrase">Phrase bank</option>
+          <option value="all">Personalise (150) + Phrase bank (90) = 240 takes</option>
+          <option value="personal">Personalise only (150)</option>
+          <option value="phrase">Phrase bank only (90)</option>
+          <option value="eval">Evaluation clips (older, secondary)</option>
         </select>
         <div id="session-desc" class="small-note"></div>
       </div>

@@ -2,7 +2,7 @@
 
     data/personal/{lang}/NNN.wav (16 kHz mono) + NNN_native.wav + NNN.{webm|mp4} + references.txt
         + eval/personal_manifest.csv   (path, video_path, lang, sentence_id, reference, has_name, ...)
-    data/phrasebank/{phrase_id}/{style}.wav + {style}_native.wav + {style}.{webm|mp4} + references.txt
+    data/phrasebank/{phrase_id}/take{1,2,3}.wav + take{k}_native.wav + take{k}.{webm|mp4} + references.txt
         + eval/phrasebank_manifest.csv
 Both manifests and data/ are gitignored (they hold names and family names).
 The reference is the Devanagari (hi) or English text; the Roman form is display-only (manifest column `roman`).
@@ -24,8 +24,9 @@ from ankahi.api import record as rec
 router = APIRouter()
 
 PERSONAL_STYLE = "mumbled"
-PHRASE_STYLES = ("normal", "whisper", "mumbled")
-PERSONAL_TARGET_MIN = (15, 20)
+PHRASE_STYLE = "mumbled"
+PHRASE_TAKES = (1, 2, 3)  # stored as take1/take2/take3
+PERSONAL_TARGET_MIN = (10, 15)
 DEFAULT_FAMILY = ("Mummy", "Papa")
 DEVA_NAMES = {  # Roman name -> Devanagari, so Hindi references stay in one script. Unknown names stay Roman.
     "dhruv": "ध्रुव", "mathur": "माथुर", "mummy": "मम्मी", "papa": "पापा", "mom": "मॉम", "dad": "डैड", "maa": "माँ",
@@ -48,11 +49,11 @@ def _clean_name(v: str) -> str:
 
 
 def setup_names(name: str = "", family: str = "") -> dict:
-    """{N} = first word of the name; {F1}/{F2} = family names (defaults Mummy/Papa)."""
+    """{NF} = full name, {N} = first word of the name; {F1}/{F2} = family names (defaults Mummy/Papa)."""
     n = _clean_name(name)
     fam = [f for f in (_clean_name(x) for x in (family or "").split(",")) if f][:6] or list(DEFAULT_FAMILY)
     f2 = fam[1] if len(fam) > 1 else (DEFAULT_FAMILY[1] if fam[0] == DEFAULT_FAMILY[0] else fam[0])
-    return {"N": n.split(" ")[0] if n else "Dhruv", "F1": fam[0], "F2": f2}
+    return {"NF": n or "Dhruv Mathur", "N": n.split(" ")[0] if n else "Dhruv", "F1": fam[0], "F2": f2}
 
 
 def _deva(name: str) -> str:
@@ -71,7 +72,7 @@ def _csv_rows(path: Path) -> list[dict]:
 
 
 def personal_plan(setup: dict) -> list[dict]:
-    """200 takes in a fixed (seeded) mixed order; n = position, so n is a stable id across sessions."""
+    """150 takes in a fixed (seeded) mixed order; n = position, so n is a stable id across sessions."""
     rows = _csv_rows(rec.PERSONAL_CSV)
     order = sorted(range(len(rows)), key=lambda i: rows[i]["id"])
     random.Random(20261128).shuffle(order)
@@ -80,7 +81,7 @@ def personal_plan(setup: dict) -> list[dict]:
         r = rows[i]
         named = r["has_name"].strip().lower() == "yes"
         plan.append({
-            "n": n, "sentence_id": r["id"], "lang": r["lang"], "category": r["category"], "has_name": named,
+            "n": n, "sentence_id": r["id"], "lang": r["lang"], "category": r["category"], "has_name": named, "split": r.get("split", ""),
             "text": fill(r["text"], setup, deva=r["lang"] == "hi") if named else r["text"],
             "roman": fill(r["roman"], setup) if named else r["roman"],
             "meaning": fill(r["meaning"], setup) if named else r["meaning"],
@@ -107,9 +108,9 @@ def personal_session(name: str = Query(""), family: str = Query(""), mix: str = 
 
 @router.get("/phrasebank/session")
 def phrasebank_session(name: str = Query(""), family: str = Query(""), mix: str = Query("")):
-    """30 phrases x 3 styles, the three styles of one phrase back to back."""
-    takes = [{**p, "style": st} for p in phrase_rows(setup_names(name, family)) for st in PHRASE_STYLES]
-    return {"takes": takes, "styles": list(PHRASE_STYLES), "phrases": len({t["phrase_id"] for t in takes})}
+    """30 phrases x 3 mumbled takes (with real lip movement), the three takes of one phrase back to back."""
+    takes = [{**p, "style": PHRASE_STYLE, "take": k} for p in phrase_rows(setup_names(name, family)) for k in PHRASE_TAKES]
+    return {"takes": takes, "styles": [PHRASE_STYLE], "phrases": len({t["phrase_id"] for t in takes})}
 
 
 def _duration(p: Path) -> float | None:
@@ -134,8 +135,9 @@ def personal_status():
 def phrasebank_status():
     saved = []
     for p in sorted((rec.DATA / "phrasebank").glob("*/*.wav")):
-        if p.stem in PHRASE_STYLES and _PHRASE_ID.match(p.parent.name):
-            saved.append({"key": f"b:{p.parent.name}/{p.stem}", "phrase_id": p.parent.name, "style": p.stem, "duration_s": _duration(p)})
+        if re.fullmatch(r"take[123]", p.stem) and _PHRASE_ID.match(p.parent.name):
+            saved.append({"key": f"b:{p.parent.name}/{p.stem}", "phrase_id": p.parent.name, "take": int(p.stem[4:]),
+                          "style": PHRASE_STYLE, "duration_s": _duration(p)})
     return {"saved": saved}
 
 
@@ -190,7 +192,7 @@ def _store_take(folder: Path, stem: str, audio_file: UploadFile, video_file: Upl
 
 PERSONAL_FIELDS = ["path", "video_path", "lang", "sentence_id", "reference", "has_name", "roman", "style", "simulated",
                    "speaker", "face_in_frame", "language_mix", "duration_s"]
-PHRASE_FIELDS = ["path", "video_path", "lang", "phrase_id", "style", "reference", "has_name", "roman", "simulated",
+PHRASE_FIELDS = ["path", "video_path", "lang", "phrase_id", "style", "take", "reference", "has_name", "roman", "simulated",
                  "speaker", "face_in_frame", "duration_s"]
 
 
@@ -240,17 +242,20 @@ def phrasebank_take(
     video_file: UploadFile | None = File(None, alias="video"),
     lang: str = Form(...),
     phrase_id: str = Form(...),
-    style: str = Form(...),
+    take: int = Form(...),
+    style: str = Form(PHRASE_STYLE),
     reference: str = Form(""),
     roman: str = Form(""),
     face_ratio: str = Form(""),
     name: str = Form(""),
     family: str = Form(""),
 ):
-    """One style (normal / whisper / mumbled) of one phrase-bank phrase."""
+    """One mumbled take (1-3) of one phrase-bank phrase."""
     rec._lang(lang)
-    if style not in PHRASE_STYLES:
-        raise HTTPException(400, f"style must be one of {PHRASE_STYLES}")
+    if style != PHRASE_STYLE:
+        raise HTTPException(400, f"style must be {PHRASE_STYLE!r}")
+    if take not in PHRASE_TAKES:
+        raise HTTPException(400, "take must be 1, 2 or 3")
     pid = (phrase_id or "").strip()
     if not _PHRASE_ID.match(pid):
         raise HTTPException(400, "phrase_id must look like pb01")
@@ -259,16 +264,17 @@ def phrasebank_take(
         raise HTTPException(400, f"{pid} is not a {lang} phrase")
     ref = reference.strip() or phrase["text"]
     folder = rec.DATA / "phrasebank" / pid
-    st = _store_take(folder, style, audio_file, video_file)
+    stem = f"take{take}"
+    st = _store_take(folder, stem, audio_file, video_file)
     with rec._lock:
-        rec._sync_references(folder, style, ref)
+        rec._sync_references(folder, stem, ref)
         rec._upsert_csv(rec.PHRASE_MANIFEST, PHRASE_FIELDS, {
             "path": rec._rel(st["wav"]), "video_path": rec._rel(st["video"]) if st["video"] else "", "lang": lang,
-            "phrase_id": pid, "style": style, "reference": " ".join(ref.split()),
+            "phrase_id": pid, "style": style, "take": take, "reference": " ".join(ref.split()),
             "has_name": "yes" if phrase["has_name"] else "no", "roman": roman.strip() or phrase["roman"],
-            "simulated": "no" if style == "normal" else "yes", "speaker": rec.SPEAKER,
+            "simulated": "yes", "speaker": rec.SPEAKER,
             "face_in_frame": _face_ratio(face_ratio), "duration_s": round(st["y16"].size / rec.SR, 2),
         })
     res = _result(st)
-    rec._log("phrasebank_take", lang=lang, phrase_id=pid, style=style, **res)
+    rec._log("phrasebank_take", lang=lang, phrase_id=pid, style=style, take=take, **res)
     return res

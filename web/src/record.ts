@@ -13,11 +13,11 @@ interface Job {
   wav: Blob; video?: Blob; fields: Record<string, string>;
   url?: string; // personalise / phrase bank: one request with audio + video; absent = the original two-step eval upload
 }
-type Mode = "eval" | "personal" | "phrase";
+type Mode = "all" | "personal" | "phrase" | "eval";
 /** One take of any session type. `fields` go to the server verbatim (reference = Devanagari/English, never the Roman display form). */
 interface Item { key: string; lang: string; instr: string; sentence: string; meaning: string; fields: Record<string, string>; url?: string }
 interface PersonalTake { n: number; lang: string; text: string; roman: string; meaning: string; sentence_id: string }
-interface PhraseTake { phrase_id: string; style: string; lang: string; text: string; roman: string; meaning: string }
+interface PhraseTake { phrase_id: string; style: string; take: number; lang: string; text: string; roman: string; meaning: string }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const BASE = PRIMARY_BASE;
@@ -372,10 +372,9 @@ $("test").addEventListener("click", async () => {
 
 // ------------------------------------------------------------------ session
 let plan: Plan = { takes: [], paragraphs: [] };
-let mode: Mode = "eval";
+let mode: Mode = "all";
 let items: Item[] = [];
 const durs = new Map<string, number>(); // key -> seconds of speech recorded (personalise progress)
-const MIN_TARGET = [15, 20];
 let paused = false;
 let abort = false;
 let redoReq = false;
@@ -395,11 +394,12 @@ const INSTR: Record<string, string> = {
   slurred: "Now say it SLURRED: lazy tongue, barely move your jaw, a bit quiet:",
 };
 const MUMBLE = "Say it the way it comes out when you're tired: lazy tongue, barely move your jaw, quieter:";
-const STYLE_INSTR: Record<string, string> = { normal: "Say this normally:", whisper: "Now WHISPER it, no voice:", mumbled: MUMBLE };
+const MUMBLE_SAY = "Say this MUMBLED";
+const MUMBLE_LIPS = "Say this MUMBLED, but move your lips";
 const keyOf = (t: PlanTake) => `t:${t.lang}/${t.condition}/${parseInt(t.prompt_id, 10)}`;
 
 // ---- setup fields (stored here, sent with each take)
-const SETUP_KEY = "ankahi.setup", SESSION_KEY = "ankahi.session";
+const SETUP_KEY = "ankahi.setup", SESSION_KEY = "ankahi.session2";
 interface Setup { name: string; family: string; mix: string }
 function loadSetup(): Setup {
   try { return { name: "Dhruv Mathur", family: "", mix: "Hindi + English", ...JSON.parse(localStorage.getItem(SETUP_KEY) ?? "{}") }; }
@@ -417,19 +417,20 @@ function readSetup(): Setup {
   $<HTMLInputElement>("s-mix").value = s.mix;
 }
 const DESC: Record<Mode, string> = {
+  all: "Default: 150 everyday sentences, then 30 short phrases x 3 takes = 240 takes, all MUMBLED. Resumes where you left off.",
   eval: "10 Hindi + 10 English sentences, each normal, whispered and slurred, then a voice paragraph.",
-  personal: "About 200 everyday sentences (Hindi shown in Roman letters), all mumbled. Aim for 15-20 minutes of speech in total.",
-  phrase: "30 short phrases, each 3 times: normal, whisper, mumbled.",
+  personal: "Only the 150 everyday sentences (Hindi shown in Roman letters), all mumbled.",
+  phrase: "Only the 30 short phrases, each 3 times, mumbled with real lip movement.",
 };
 const sessionEl = $<HTMLSelectElement>("session");
-sessionEl.value = localStorage.getItem(SESSION_KEY) ?? "eval";
-if (!sessionEl.value) sessionEl.value = "eval";
+sessionEl.value = localStorage.getItem(SESSION_KEY) ?? "all";
+if (!sessionEl.value) sessionEl.value = "all";
 function syncSession(): void {
   mode = sessionEl.value as Mode;
   localStorage.setItem(SESSION_KEY, mode);
   $("session-desc").textContent = DESC[mode];
   $("setup").hidden = mode === "eval";
-  $<HTMLButtonElement>("start").textContent = mode === "eval" ? "Start session" : mode === "personal" ? "Start Personalise" : "Start Phrase bank";
+  $<HTMLButtonElement>("start").textContent = mode === "eval" ? "Start session" : mode === "all" ? "Start recording (240 takes)" : mode === "personal" ? "Start Personalise" : "Start Phrase bank";
 }
 sessionEl.addEventListener("change", syncSession);
 syncSession();
@@ -438,12 +439,8 @@ const minutesDone = () => [...durs.values()].reduce((a, b) => a + b, 0) / 60;
 function renderTake(): void {
   const t = items[idx];
   const n = items.length;
-  $("progress").textContent = mode === "phrase"
-    ? `Take ${idx + 1} of ${n} (phrase ${Math.floor(idx / 3) + 1} of ${n / 3})`
-    : mode === "personal" ? `Take ${idx + 1} of ~${n}` : `Take ${idx + 1} of ${n}`;
-  $("minutes").textContent = mode === "personal"
-    ? `About ${minutesDone().toFixed(1)} min of speech recorded so far (target ${MIN_TARGET[0]}-${MIN_TARGET[1]} min)`
-    : "";
+  $("progress").textContent = `Take ${idx + 1} of ${n}`;
+  $("minutes").textContent = mode === "eval" ? "" : `${minutesDone().toFixed(1)} min of speech recorded so far`;
   $("t-instr").textContent = t.instr;
   $("t-sentence").textContent = t.sentence;
   $("t-meaning").textContent = t.meaning;
@@ -649,24 +646,26 @@ async function loadSession(): Promise<void> {
   const s = readSetup();
   const q = new URLSearchParams({ name: s.name, family: s.family, mix: s.mix }).toString();
   const who = { name: s.name, family: s.family, mix: s.mix };
-  if (mode === "personal") {
+  items = [];
+  if (mode === "all" || mode === "personal") {
     const j = await apiJson<{ takes: PersonalTake[] }>(`/record/personal/session?${q}`);
-    items = j.takes.map((t) => ({
-      key: `p:${t.n}`, lang: t.lang, instr: MUMBLE, sentence: t.roman, meaning: t.lang === "hi" ? t.meaning : "",
+    items.push(...j.takes.map((t) => ({
+      key: `p:${t.n}`, lang: t.lang, instr: MUMBLE_SAY, sentence: t.roman, meaning: t.lang === "hi" ? t.meaning : "",
       url: "/record/personal/take",
       fields: { lang: t.lang, n: String(t.n), reference: t.text, roman: t.roman, ...who },
-    }));
+    })));
     const st = await apiJson<{ saved: { key: string; duration_s: number | null }[] }>("/record/personal/status");
     st.saved.forEach((x) => { savedKeys.add(x.key); durs.set(x.key, x.duration_s ?? 0); });
-  } else {
+  }
+  if (mode === "all" || mode === "phrase") {
     const j = await apiJson<{ takes: PhraseTake[] }>(`/record/phrasebank/session?${q}`);
-    items = j.takes.map((t) => ({
-      key: `b:${t.phrase_id}/${t.style}`, lang: t.lang, instr: STYLE_INSTR[t.style], sentence: t.roman, meaning: t.lang === "hi" ? t.meaning : "",
+    items.push(...j.takes.map((t) => ({
+      key: `b:${t.phrase_id}/take${t.take}`, lang: t.lang, instr: MUMBLE_LIPS, sentence: t.roman, meaning: t.lang === "hi" ? t.meaning : "",
       url: "/record/phrasebank/take",
-      fields: { lang: t.lang, phrase_id: t.phrase_id, style: t.style, reference: t.text, roman: t.roman, ...who },
-    }));
-    const st = await apiJson<{ saved: { key: string }[] }>("/record/phrasebank/status");
-    st.saved.forEach((x) => savedKeys.add(x.key));
+      fields: { lang: t.lang, phrase_id: t.phrase_id, take: String(t.take), style: "mumbled", reference: t.text, roman: t.roman, ...who },
+    })));
+    const st = await apiJson<{ saved: { key: string; duration_s: number | null }[] }>("/record/phrasebank/status");
+    st.saved.forEach((x) => { savedKeys.add(x.key); durs.set(x.key, x.duration_s ?? 0); });
   }
 }
 

@@ -224,16 +224,20 @@ def test_new_endpoints_need_token(client):
 def test_personal_session_shape(client):
     j = _plan(client, name="Dhruv Mathur", family="Mummy, Priya", mix="Hindi + English")
     takes = j["takes"]
-    assert len(takes) == 200 and [t["n"] for t in takes] == list(range(1, 201))
+    assert len(takes) == 150 and [t["n"] for t in takes] == list(range(1, 151))
     langs = [t["lang"] for t in takes]
-    assert langs.count("hi") == 100 and langs.count("en") == 100
-    assert sum(t["has_name"] for t in takes) == 20
-    assert j["target_minutes"] == [15, 20] and j["style"] == "mumbled"
+    assert langs.count("hi") == 75 and langs.count("en") == 75
+    assert j["style"] == "mumbled"
     hi = [t for t in takes if t["lang"] == "hi" and not t["has_name"]]
     assert all(t["roman"].isascii() and not t["text"].isascii() and t["meaning"] for t in hi)  # Roman shown, Devanagari reference
     assert all(t["text"].isascii() for t in takes if t["lang"] == "en")
     cats = {t["category"] for t in takes}
-    assert {"needs", "symptoms", "medicine", "clinical", "family", "daily", "emotion", "numbers", "social", "names"} <= cats
+    assert cats == {"introductions", "needs", "feelings", "questions", "numbers & times", "names"}
+    assert all(4 <= len(t["roman"].split()) <= 12 for t in takes)
+    test = [t for t in takes if t["split"] == "test"]
+    assert len(test) == 30 and {t["split"] for t in takes} == {"train", "test"}
+    assert sum(t["lang"] == "hi" for t in test) == 15
+    assert {t["category"] for t in test} == cats  # stratified: every category is held out
 
 
 def test_name_templates_filled(client):
@@ -241,7 +245,7 @@ def test_name_templates_filled(client):
     named = [t for t in j["takes"] if t["has_name"]]
     assert not any("{" in t["text"] + t["roman"] + t["meaning"] for t in named)
     en = " ".join(t["text"] for t in named if t["lang"] == "en")
-    assert "Dhruv" in en and "Priya" in en and "Karan" in en and "Mathur" not in en  # first name only
+    assert "Dhruv" in en and "Priya" in en and "Karan" in en
     hi = [t for t in named if t["lang"] == "hi"]
     assert any("ध्रुव" in t["text"] for t in hi)  # Hindi reference is Devanagari for known names
     assert all(t["roman"].isascii() for t in hi)
@@ -254,10 +258,11 @@ def test_name_templates_filled(client):
 def test_phrasebank_session_shape(client):
     j = client.get(f"{R}/phrasebank/session", headers=H, params={"name": "Dhruv", "family": "Mummy,Papa"}).json()
     assert len(j["takes"]) == 90 and j["phrases"] == 30
-    assert [t["style"] for t in j["takes"][:3]] == ["normal", "whisper", "mumbled"]
+    assert [(t["phrase_id"], t["take"]) for t in j["takes"][:4]] == [("pb01", 1), ("pb01", 2), ("pb01", 3), ("pb02", 1)]
+    assert {t["style"] for t in j["takes"]} == {"mumbled"}
     assert {t["lang"] for t in j["takes"]} == {"hi", "en"}
-    texts = [t["text"] for t in j["takes"]]
-    assert "Call Mummy." in texts and "Dhruv is tired." in texts and not any("{" in t for t in texts)
+    texts = {t["text"] for t in j["takes"]}
+    assert "Hello, my name is Dhruv Mathur" in texts and "मुझे पानी चाहिए" in texts and not any("{" in t for t in texts)
 
 
 def test_personal_take_storage_and_manifest(client, tmp_path):
@@ -315,38 +320,39 @@ def test_personal_take_validation(client):
     assert client.post(url, headers=H, data={"lang": "en", "n": str(en["n"])}, files=bad).status_code == 400
 
 
-def test_phrasebank_take_three_styles(client, tmp_path):
-    base = {"lang": "en", "phrase_id": "pb02", "name": "Dhruv", "family": "Mummy,Papa"}
-    for style in ("normal", "whisper", "mumbled"):
-        r = client.post(f"{R}/phrasebank/take", headers=H, data=base | {"style": style, "face_ratio": "0.5"},
+def test_phrasebank_take_three_takes(client, tmp_path):
+    base = {"lang": "en", "phrase_id": "pb21", "style": "mumbled", "name": "Dhruv", "family": "Mummy,Papa"}
+    for take in (1, 2, 3):
+        r = client.post(f"{R}/phrasebank/take", headers=H, data=base | {"take": str(take), "face_ratio": "0.5"},
                         files={"audio": ("a.wav", wav(2), "audio/wav"), "video": ("t.webm", WEBM, "video/webm")})
         assert r.status_code == 200, r.text
-        assert r.json()["path"] == f"data/phrasebank/pb02/{style}.wav"
-        assert (tmp_path / "data" / "phrasebank" / "pb02" / f"{style}.webm").exists()
+        assert r.json()["path"] == f"data/phrasebank/pb21/take{take}.wav"
+        assert (tmp_path / "data" / "phrasebank" / "pb21" / f"take{take}.webm").exists()
     rows = _rows(tmp_path / "eval" / "phrasebank_manifest.csv")
-    assert sorted(r["style"] for r in rows) == ["mumbled", "normal", "whisper"]
-    assert all(r["reference"] == "Turn on the fan." and r["phrase_id"] == "pb02" and r["face_in_frame"] == "0.500" for r in rows)
-    assert {r["simulated"] for r in rows if r["style"] != "normal"} == {"yes"}
+    assert sorted(r["take"] for r in rows) == ["1", "2", "3"] and {r["style"] for r in rows} == {"mumbled"}
+    assert all(r["reference"] == "Turn on the fan" and r["phrase_id"] == "pb21" and r["face_in_frame"] == "0.500" for r in rows)
+    assert {r["simulated"] for r in rows} == {"yes"}
     saved = client.get(f"{R}/phrasebank/status", headers=H).json()["saved"]
-    assert {s["key"] for s in saved} == {"b:pb02/normal", "b:pb02/whisper", "b:pb02/mumbled"}
+    assert {s["key"] for s in saved} == {"b:pb21/take1", "b:pb21/take2", "b:pb21/take3"}
 
 
 def test_phrasebank_take_validation(client):
     f = {"audio": ("a.wav", wav(1), "audio/wav")}
-    ok = {"lang": "en", "phrase_id": "pb02", "style": "normal"}
+    ok = {"lang": "en", "phrase_id": "pb21", "style": "mumbled", "take": "1"}
     url = f"{R}/phrasebank/take"
     assert client.post(url, headers=H, data=ok | {"style": "slurred"}, files=f).status_code == 400
+    assert client.post(url, headers=H, data=ok | {"take": "4"}, files=f).status_code == 400
     assert client.post(url, headers=H, data=ok | {"phrase_id": "../x"}, files=f).status_code == 400
     assert client.post(url, headers=H, data=ok | {"phrase_id": "pb99"}, files=f).status_code == 400
-    assert client.post(url, headers=H, data=ok | {"lang": "hi"}, files=f).status_code == 400  # pb02 is English
+    assert client.post(url, headers=H, data=ok | {"lang": "hi"}, files=f).status_code == 400  # pb21 is English
     assert client.post(url, headers=H, data=ok, files=f).status_code == 200
 
 
 def test_phrasebank_hindi_reference_is_devanagari(client, tmp_path):
     takes = client.get(f"{R}/phrasebank/session", headers=H).json()["takes"]
-    ph = next(t for t in takes if t["lang"] == "hi" and t["style"] == "normal")
+    ph = next(t for t in takes if t["lang"] == "hi" and t["take"] == 1)
     assert ph["roman"].isascii() and not ph["text"].isascii()
-    r = client.post(f"{R}/phrasebank/take", headers=H, data={"lang": "hi", "phrase_id": ph["phrase_id"], "style": "whisper", "roman": ph["roman"]},
+    r = client.post(f"{R}/phrasebank/take", headers=H, data={"lang": "hi", "phrase_id": ph["phrase_id"], "take": "2", "roman": ph["roman"]},
                     files={"audio": ("a.wav", wav(1), "audio/wav")})
     assert r.status_code == 200, r.text
     row = _rows(tmp_path / "eval" / "phrasebank_manifest.csv")[0]
@@ -355,10 +361,20 @@ def test_phrasebank_hindi_reference_is_devanagari(client, tmp_path):
 
 def test_personal_csvs_consistent():
     rows = _rows(record.PERSONAL_CSV)
-    assert len(rows) == 200 and len({r["id"] for r in rows}) == 200
+    assert list(rows[0]) == ["id", "lang", "text", "roman", "meaning", "category", "has_name", "split"]
+    assert len(rows) == 150 and len({r["id"] for r in rows}) == 150
+    assert sum(r["split"] == "test" for r in rows) == 30
     for r in rows:
         assert r["roman"].isascii(), r["id"]
         if r["lang"] == "hi":
             assert not r["text"].isascii() and r["meaning"], r["id"]
     pb = _rows(record.PHRASE_CSV)
-    assert len(pb) == 30 and sum(r["lang"] == "hi" for r in pb) == 15
+    assert len(pb) == 30 and sum(r["lang"] == "hi" for r in pb) == 22
+    assert all(r["lang"] == "en" or not r["text"].isascii() for r in pb)
+
+
+def test_combined_flow_is_240_unique_takes(client):
+    p = _plan(client)["takes"]
+    b = client.get(f"{R}/phrasebank/session", headers=H).json()["takes"]
+    keys = [f"p:{t['n']}" for t in p] + [f"b:{t['phrase_id']}/take{t['take']}" for t in b]
+    assert len(keys) == 240 and len(set(keys)) == 240 and keys[0] == "p:1" and keys[150] == "b:pb01/take1" and keys[-1] == "b:pb30/take3"

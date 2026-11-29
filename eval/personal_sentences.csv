@@ -1,201 +1,151 @@
-id,lang,text,roman,meaning,category,has_name
-p_hi_0001,hi,तकिया ठीक कर दो।,Takiya theek kar do.,Fix the pillow.,needs,no
-p_hi_0003,hi,ज़रा सहारा देना।,Zara sahaara dena.,Give me a little support.,needs,no
-p_hi_0006,hi,बेडपैन जल्दी लाओ।,Bedpan jaldi lao.,Bring the bedpan quickly.,needs,no
-p_hi_0009,hi,गिलास पकड़ा दो।,Glass pakda do.,Hand me the glass.,needs,no
-p_hi_0013,hi,मेरा मोबाइल देना।,Mera mobile dena.,Give me my mobile.,needs,no
-p_hi_0019,hi,"खिड़की थोड़ी खोल दो, घुटन हो रही है।","Khidki thodi khol do, ghutan ho rahi hai.","Open the window a little, it feels stuffy.",needs,no
-p_hi_0023,hi,कोई मुझे पकड़ कर शौचालय तक ले चलो।,Koi mujhe pakad kar shauchalay tak le chalo.,Someone hold me and take me to the toilet.,needs,no
-p_hi_0026,hi,पैरों पर ये शॉल डाल दो।,Pairon par ye shawl daal do.,Put this shawl over my feet.,needs,no
-p_hi_0030,hi,मशीन वाली कान की बैटरी बदल दो।,Machine wali kaan ki battery badal do.,Change the battery of my hearing machine.,needs,no
-p_hi_0036,hi,"मेरे पैर लटका दो, थोड़ी देर ऐसे बैठूँगा।","Mere pair latka do, thodi der aise baithunga.","Let my legs hang down, I'll sit like this a while.",needs,no
-p_hi_0040,hi,चादर बदलने के बाद मुझे सीधा लिटा देना।,Chaadar badalne ke baad mujhe seedha lita dena.,"After changing the sheet, lay me flat.",needs,no
-p_hi_0045,hi,मेरी डायरी और पेन दराज़ से निकाल दो।,Meri diary aur pen draaz se nikaal do.,Take my diary and pen out of the drawer.,needs,no
-p_hi_0049,hi,कमरे में अगरबत्ती की ख़ुशबू कर दो।,Kamre mein agarbatti ki khushboo kar do.,Fill the room with incense scent.,needs,no
-p_hi_0071,hi,सिर भारी है।,Sir bhaari hai.,My head feels heavy.,symptoms,no
-p_hi_0074,hi,घुटना फिर सूज गया।,Ghutna phir sooj gaya.,My knee has swollen again.,symptoms,no
-p_hi_0077,hi,पेट में मरोड़ है।,Pet mein marod hai.,I have cramps in my stomach.,symptoms,no
-p_hi_0080,hi,अभी दर्द नहीं है।,Abhi dard nahin hai.,There's no pain right now.,symptoms,no
-p_hi_0083,hi,गैस बन रही है।,Gas ban rahi hai.,I'm getting gas.,symptoms,no
-p_hi_0088,hi,परसों शाम से ही थोड़ा-थोड़ा बुखार है।,Parson shaam se hi thoda-thoda bukhaar hai.,I've had a slight fever since the evening before yesterday.,symptoms,no
-p_hi_0092,hi,"कभी गर्मी लगती है, कभी कँपकँपी।","Kabhi garmi lagti hai, kabhi kanpkanpi.","Sometimes I feel hot, sometimes shivery.",symptoms,no
-p_hi_0095,hi,कब्ज़ की वजह से पेट भारी रहता है।,Kabz ki wajah se pet bhaari rehta hai.,My stomach stays heavy because of constipation.,symptoms,no
-p_hi_0098,hi,दाँत में ठंडा-गरम लगता है।,Daant mein thanda-garam lagta hai.,My tooth is sensitive to hot and cold.,symptoms,no
-p_hi_0106,hi,पढ़ते समय अक्षर दो-दो दिखते हैं।,Padhte samay akshar do-do dikhte hain.,Letters look double while reading.,symptoms,no
-p_hi_0111,hi,मसूड़ों से ब्रश करते वक़्त खून आता है।,Masooron se brush karte waqt khoon aata hai.,My gums bleed while brushing.,symptoms,no
-p_hi_0114,hi,दवा निगलते ही खाँसी का दौरा पड़ता है।,Dawa nigalte hi khaansi ka daura padta hai.,I have a coughing fit as soon as I swallow medicine.,symptoms,no
-p_hi_0120,hi,"बार-बार पेशाब जाना पड़ता है, रात में भी।","Baar-baar peshaab jaana padta hai, raat mein bhi.","I have to pass urine often, even at night.",symptoms,no
-p_hi_0141,hi,आधी गोली या पूरी?,Aadhi goli ya poori?,Half a tablet or a whole one?,medicine,no
-p_hi_0144,hi,"चबाना मत, निगलना।","Chabaana mat, nigalna.","Don't chew, swallow.",medicine,no
-p_hi_0148,hi,दूध के साथ नहीं।,Doodh ke saath nahin.,Not with milk.,medicine,no
-p_hi_0151,hi,गोली गले में अटकी।,Goli gale mein atki.,The tablet is stuck in my throat.,medicine,no
-p_hi_0155,hi,खाने से पहले लेनी है या बाद में?,Khaane se pehle leni hai ya baad mein?,Before food or after?,medicine,no
-p_hi_0159,hi,दर्द की दवा अब असर नहीं कर रही।,Dard ki dawa ab asar nahin kar rahi.,The painkiller isn't working now.,medicine,no
-p_hi_0164,hi,इन गोलियों से पेट में जलन होती है।,In goliyon se pet mein jalan hoti hai.,These tablets cause burning in my stomach.,medicine,no
-p_hi_0167,hi,पीली वाली गोली आधी तोड़ कर देनी है।,Peeli wali goli aadhi tod kar deni hai.,Break the yellow tablet in half and give it.,medicine,no
-p_hi_0175,hi,सिरदर्द के लिए एक क्रोसिन ले लूँ?,Sirdard ke liye ek Crocin le loon?,Shall I take a Crocin for the headache?,medicine,no
-p_hi_0196,hi,थोड़ा धीरे बोलिए।,Thoda dheere boliye.,Please speak a little slower.,clinical,no
-p_hi_0200,hi,बुख़ार कितना है?,Bukhaar kitna hai?,How high is the fever?,clinical,no
-p_hi_0205,hi,बीपी कितना है?,BP kitna hai?,What is the BP?,clinical,no
-p_hi_0209,hi,"माफ़ कीजिए, आपकी बात पूरी सुनाई नहीं दी।","Maaf kijiye, aapki baat poori sunaai nahin di.","Sorry, I didn't hear you fully.",clinical,no
-p_hi_0214,hi,"जल्दबाज़ी मत कीजिए, मुझे पूरा समझना है।","Jaldbaazi mat kijiye, mujhe poora samajhna hai.","Don't rush, I want to understand fully.",clinical,no
-p_hi_0218,hi,"लिख कर दे दीजिए, मुझे याद नहीं रहेगा।","Likh kar de dijiye, mujhe yaad nahin rahega.","Please write it down, I won't remember.",clinical,no
-p_hi_0223,hi,"डॉक्टर साहब, ये रिपोर्ट नॉर्मल है या नहीं?","Doctor saab, ye report normal hai ya nahin?","Doctor, is this report normal or not?",clinical,no
-p_hi_0228,hi,पट्टी कितने दिन बाद खुलेगी?,Patti kitne din baad khulegi?,After how many days will the bandage come off?,clinical,no
-p_hi_0235,hi,क्या मुझे खाने की नली लगेगी?,Kya mujhe khaane ki nali lagegi?,Will I need a feeding tube?,clinical,no
-p_hi_0261,hi,बिट्टू आया क्या?,Bittu aaya kya?,Has Bittu come?,family,no
-p_hi_0264,hi,बच्चे कैसे हैं?,Bachche kaise hain?,How are the kids?,family,no
-p_hi_0267,hi,गोलू सो गया?,Golu so gaya?,Did Golu fall asleep?,family,no
-p_hi_0270,hi,"सुनीता, इधर आओ।","Sunita, idhar aao.","Sunita, come here.",family,no
-p_hi_0274,hi,अंजलि ने कहा था बारह बजे तक आएगी।,Anjali ne kaha tha baarah baje tak aayegi.,Anjali said she'd come by twelve.,family,no
-p_hi_0277,hi,"कविता, घर जाकर आराम करो, यहाँ नर्स है।","Kavita, ghar jaakar aaram karo, yahaan nurse hai.","Kavita, go home and rest, the nurse is here.",family,no
-p_hi_0281,hi,अर्जुन अभी भी पुणे में है क्या?,Arjun abhi bhi Pune mein hai kya?,Is Arjun still in Pune?,family,no
-p_hi_0285,hi,बहू नेहा ही सब संभाल रही है।,Bahu Neha hi sab sambhaal rahi hai.,Daughter-in-law Neha is handling everything.,family,no
-p_hi_0289,hi,"राहुल, क्रिकेट का स्कोर पढ़कर सुनाओ।","Rahul, cricket ka score padhkar sunao.","Rahul, read out the cricket score.",family,no
-p_hi_0293,hi,गीता मौसी कल कढ़ी चावल लेकर आएँगी।,Geeta mausi kal kadhi chawal lekar aayengi.,Geeta aunty will bring kadhi chawal tomorrow.,family,no
-p_hi_0297,hi,सिमरन से कहो शादी की फ़ोटो भेज दे।,Simran se kaho shaadi ki photo bhej de.,Tell Simran to send the wedding photos.,family,no
-p_hi_0316,hi,अदरक वाली चाय।,Adrak wali chai.,Ginger tea.,daily,no
-p_hi_0320,hi,बारिश हो रही है?,Baarish ho rahi hai?,Is it raining?,daily,no
-p_hi_0324,hi,भजन लगा दो।,Bhajan laga do.,Play a bhajan.,daily,no
-p_hi_0329,hi,धूप निकली है।,Dhoop nikli hai.,The sun is out.,daily,no
-p_hi_0332,hi,रात को दही-चावल खा सकता हूँ क्या?,Raat ko dahi-chawal kha sakta hoon kya?,Can I have curd rice at night?,daily,no
-p_hi_0335,hi,चाय में चीनी आधा चम्मच ही डालना।,Chai mein cheeni aadha chammach hi daalna.,Put only half a spoon of sugar in the tea.,daily,no
-p_hi_0340,hi,"बहुत गर्मी है, एसी चला दो।","Bahut garmi hai, AC chala do.","It's very hot, turn on the AC.",daily,no
-p_hi_0343,hi,अख़बार की सुर्ख़ियाँ पढ़कर सुना दो।,Akhbaar ki surkhiyaan padhkar suna do.,Read out the newspaper headlines.,daily,no
-p_hi_0350,hi,सेब छोटे टुकड़ों में काट दो।,Seb chhote tukdon mein kaat do.,Cut the apple into small pieces.,daily,no
-p_hi_0353,hi,मेरा पसंदीदा सीरियल रात नौ बजे आता है।,Mera pasandeeda serial raat nau baje aata hai.,My favourite serial comes at nine at night.,daily,no
-p_hi_0356,hi,अगले हफ़्ते दिवाली है ना?,Agle hafte Diwali hai na?,"Diwali is next week, right?",daily,no
-p_hi_0361,hi,"मैं चम्मच से नहीं, हाथ से खाता हूँ।","Main chammach se nahin, haath se khaata hoon.","I eat with my hand, not a spoon.",daily,no
-p_hi_0364,hi,सुबह-सुबह तुलसी को जल चढ़ाना है।,Subah-subah Tulsi ko jal chadhaana hai.,I must offer water to the Tulsi early in the morning.,daily,no
-p_hi_0386,hi,डर लग रहा है।,Dar lag raha hai.,I'm feeling scared.,emotion,no
-p_hi_0388,hi,आज मन अच्छा है।,Aaj man achha hai.,I'm in a good mood today.,emotion,no
-p_hi_0391,hi,सब ठीक हो जाएगा।,Sab theek ho jaayega.,Everything will be fine.,emotion,no
-p_hi_0394,hi,रोना आ रहा है।,Rona aa raha hai.,I feel like crying.,emotion,no
-p_hi_0396,hi,"थोड़ा सब्र रखो, मेरे शब्द धीरे निकलते हैं।","Thoda sabr rakho, mere shabd dheere nikalte hain.","Be a little patient, my words come out slowly.",emotion,no
-p_hi_0403,hi,"गुस्सा तुम पर नहीं, इस हालत पर है।","Gussa tum par nahin, is haalat par hai.","The anger isn't at you, it's at this condition.",emotion,no
-p_hi_0406,hi,यहाँ की सारी नर्सों का दिल से शुक्रिया।,Yahaan ki saari nurson ka dil se shukriya.,Heartfelt thanks to all the nurses here.,emotion,no
-p_hi_0411,hi,"मुश्किल है, पर मैं कोशिश कर रहा हूँ।","Mushkil hai, par main koshish kar raha hoon.","It's hard, but I'm trying.",emotion,no
-p_hi_0414,hi,"भगवान पर भरोसा है, वो सब संभाल लेगा।","Bhagwaan par bharosa hai, woh sab sambhaal lega.","I trust God, he'll take care of everything.",emotion,no
-p_hi_0431,hi,दस मिनट रुको।,Das minute ruko.,Wait ten minutes.,numbers,no
-p_hi_0435,hi,साढ़े सात बजे।,Saadhe saat baje.,At half past seven.,numbers,no
-p_hi_0439,hi,छह बजे उठाना।,Chhah baje uthaana.,Wake me at six.,numbers,no
-p_hi_0444,hi,दो महीने पहले पहला दौरा पड़ा था।,Do mahine pehle pehla daura pada tha.,The first attack was two months ago.,numbers,no
-p_hi_0448,hi,कमरे का एक दिन का किराया कितना है?,Kamre ka ek din ka kiraaya kitna hai?,What is the room rent for one day?,numbers,no
-p_hi_0453,hi,हर आठ घंटे में दो गोली।,Har aath ghante mein do goli.,Two tablets every eight hours.,numbers,no
-p_hi_0458,hi,"घर का पता है बयालीस बी, गांधी नगर।","Ghar ka pata hai bayaalis B, Gandhi Nagar.","Home address is 42 B, Gandhi Nagar.",numbers,no
-p_hi_0479,hi,"माफ़ कीजिए, ग़लती हो गई।","Maaf kijiye, galti ho gayi.","Sorry, I made a mistake.",social,no
-p_hi_0482,hi,शायद बाद में।,Shaayad baad mein.,Maybe later.,social,no
-p_hi_0486,hi,एक मिनट रुकिए।,Ek minute rukiye.,Wait a minute.,social,no
-p_hi_0491,hi,"हाँ, बिल्कुल सही।","Haan, bilkul sahi.","Yes, absolutely right.",social,no
-p_hi_0495,hi,"जन्मदिन मुबारक हो, बेटा।","Janmadin mubaarak ho, beta.","Happy birthday, son.",social,no
-p_hi_0498,hi,"रुको, मेरी बात पूरी होने दो।","Ruko, meri baat poori hone do.","Wait, let me finish what I'm saying.",social,no
-p_en_0002,en,"Please lower the bed, my back is aching.","Please lower the bed, my back is aching.",,needs,no
-p_en_0006,en,"This blanket is too heavy, take it off.","This blanket is too heavy, take it off.",,needs,no
-p_en_0010,en,Help me sit up.,Help me sit up.,,needs,no
-p_en_0018,en,"My diaper needs changing, I'm sorry.","My diaper needs changing, I'm sorry.",,needs,no
-p_en_0021,en,Could you put socks on my feet?,Could you put socks on my feet?,,needs,no
-p_en_0026,en,Where's my hearing aid?,Where's my hearing aid?,,needs,no
-p_en_0033,en,Can you move the table closer to me?,Can you move the table closer to me?,,needs,no
-p_en_0036,en,Can you stay with me for five minutes?,Can you stay with me for five minutes?,,needs,no
-p_en_0040,en,"I'm slipping down the bed, pull me up.","I'm slipping down the bed, pull me up.",,needs,no
-p_en_0046,en,"A straw, please.","A straw, please.",,needs,no
-p_en_0052,en,"Massage my legs a little, they're cramping.","Massage my legs a little, they're cramping.",,needs,no
-p_en_0055,en,Shave me tomorrow morning.,Shave me tomorrow morning.,,needs,no
-p_en_0061,en,Lay me flat.,Lay me flat.,,needs,no
-p_en_0073,en,My stomach feels tight and bloated.,My stomach feels tight and bloated.,,symptoms,no
-p_en_0075,en,The pain is about seven out of ten.,The pain is about seven out of ten.,,symptoms,no
-p_en_0079,en,My throat burns when I swallow.,My throat burns when I swallow.,,symptoms,no
-p_en_0083,en,I feel hot and then suddenly cold.,I feel hot and then suddenly cold.,,symptoms,no
-p_en_0087,en,There's a burning feeling when I pass urine.,There's a burning feeling when I pass urine.,,symptoms,no
-p_en_0092,en,I get breathless climbing even a few steps.,I get breathless climbing even a few steps.,,symptoms,no
-p_en_0096,en,My ears are ringing.,My ears are ringing.,,symptoms,no
-p_en_0099,en,Weak all over.,Weak all over.,,symptoms,no
-p_en_0103,en,My ankle is swollen and it's turning blue.,My ankle is swollen and it's turning blue.,,symptoms,no
-p_en_0109,en,I've been coughing up thick phlegm.,I've been coughing up thick phlegm.,,symptoms,no
-p_en_0115,en,My skin feels sore where the drip is.,My skin feels sore where the drip is.,,symptoms,no
-p_en_0118,en,Getting worse now.,Getting worse now.,,symptoms,no
-p_en_0123,en,Heartburn after every meal.,Heartburn after every meal.,,symptoms,no
-p_en_0140,en,Which tablet is this?,Which tablet is this?,,medicine,no
-p_en_0143,en,Did I miss my evening tablet?,Did I miss my evening tablet?,,medicine,no
-p_en_0146,en,The syrup tastes awful.,The syrup tastes awful.,,medicine,no
-p_en_0150,en,Sulpha drugs give me a rash.,Sulpha drugs give me a rash.,,medicine,no
-p_en_0157,en,Where did you keep my inhaler?,Where did you keep my inhaler?,,medicine,no
-p_en_0165,en,I'd rather have the injection than the tablet.,I'd rather have the injection than the tablet.,,medicine,no
-p_en_0171,en,I forgot whether I took the white one.,I forgot whether I took the white one.,,medicine,no
-p_en_0177,en,Not with milk.,Not with milk.,,medicine,no
-p_en_0183,en,Is this saline or antibiotic in the drip?,Is this saline or antibiotic in the drip?,,medicine,no
-p_en_0195,en,"Sorry, could you say that again?","Sorry, could you say that again?",,clinical,no
-p_en_0199,en,Is the operation necessary?,Is the operation necessary?,,clinical,no
-p_en_0206,en,I need some time to think.,I need some time to think.,,clinical,no
-p_en_0212,en,Can I have a copy of my reports?,Can I have a copy of my reports?,,clinical,no
-p_en_0220,en,Will this numbness go away?,Will this numbness go away?,,clinical,no
-p_en_0226,en,Please tell me before the needle goes in.,Please tell me before the needle goes in.,,clinical,no
-p_en_0235,en,"I'm not comfortable with this, please stop.","I'm not comfortable with this, please stop.",,clinical,no
-p_en_0243,en,Can the physiotherapist come in the afternoon instead?,Can the physiotherapist come in the afternoon instead?,,clinical,no
-p_en_0253,en,Repeat the last part.,Repeat the last part.,,clinical,no
-p_en_0260,en,Has Priya reached the hospital yet?,Has Priya reached the hospital yet?,,family,no
-p_en_0266,en,Don't tell my mother about the surgery yet.,Don't tell my mother about the surgery yet.,,family,no
-p_en_0273,en,Is Arjun still in Pune?,Is Arjun still in Pune?,,family,no
-p_en_0276,en,Mohan uncle sent fruits for me.,Mohan uncle sent fruits for me.,,family,no
-p_en_0279,en,Ask Gurpreet to bring home-cooked dal.,Ask Gurpreet to bring home-cooked dal.,,family,no
-p_en_0285,en,Sanjay shouldn't miss office for me.,Sanjay shouldn't miss office for me.,,family,no
-p_en_0288,en,"Rahul, read me the cricket score.","Rahul, read me the cricket score.",,family,no
-p_en_0292,en,Why hasn't Ramesh called back?,Why hasn't Ramesh called back?,,family,no
-p_en_0295,en,Geeta aunty is bringing idlis tomorrow.,Geeta aunty is bringing idlis tomorrow.,,family,no
-p_en_0302,en,"Grandma, sit here.","Grandma, sit here.",,family,no
-p_en_0311,en,Is Baba okay?,Is Baba okay?,,family,no
-p_en_0315,en,What's for lunch?,What's for lunch?,,daily,no
-p_en_0318,en,I don't feel like eating anything spicy.,I don't feel like eating anything spicy.,,daily,no
-p_en_0322,en,Can I have coffee instead of tea?,Can I have coffee instead of tea?,,daily,no
-p_en_0325,en,"Change the channel, this serial is boring.","Change the channel, this serial is boring.",,daily,no
-p_en_0333,en,Smells of medicine here.,Smells of medicine here.,,daily,no
-p_en_0337,en,I want to read the newspaper.,I want to read the newspaper.,,daily,no
-p_en_0341,en,"Khichdi, nothing heavy.","Khichdi, nothing heavy.",,daily,no
-p_en_0345,en,I miss my mother's rajma chawal.,I miss my mother's rajma chawal.,,daily,no
-p_en_0355,en,Can you cut the apple into small pieces?,Can you cut the apple into small pieces?,,daily,no
-p_en_0360,en,Is the canteen open?,Is the canteen open?,,daily,no
-p_en_0368,en,I enjoy the sound of the temple bells.,I enjoy the sound of the temple bells.,,daily,no
-p_en_0372,en,Keep the radio on low volume.,Keep the radio on low volume.,,daily,no
-p_en_0376,en,"Open the window a little, it's stuffy.","Open the window a little, it's stuffy.",,daily,no
-p_en_0388,en,I'm frustrated that nobody understands me.,I'm frustrated that nobody understands me.,,emotion,no
-p_en_0390,en,I feel lonely at night.,I feel lonely at night.,,emotion,no
-p_en_0393,en,"Don't cry, I'm getting better every day.","Don't cry, I'm getting better every day.",,emotion,no
-p_en_0397,en,Today I feel hopeful.,Today I feel hopeful.,,emotion,no
-p_en_0405,en,I feel like a burden on my family.,I feel like a burden on my family.,,emotion,no
-p_en_0409,en,Much calmer now.,Much calmer now.,,emotion,no
-p_en_0412,en,I'm sorry I snapped at you earlier.,I'm sorry I snapped at you earlier.,,emotion,no
-p_en_0415,en,I feel safe when you're here.,I feel safe when you're here.,,emotion,no
-p_en_0426,en,I trust you.,I trust you.,,emotion,no
-p_en_0432,en,My bed number is twenty-four.,My bed number is twenty-four.,,numbers,no
-p_en_0438,en,Wake me at a quarter to six.,Wake me at a quarter to six.,,numbers,no
-p_en_0444,en,How much is the room rent per day?,How much is the room rent per day?,,numbers,no
-p_en_0448,en,My Aadhaar ends with four four seven one.,My Aadhaar ends with four four seven one.,,numbers,no
-p_en_0453,en,The doctor comes around eleven thirty.,The doctor comes around eleven thirty.,,numbers,no
-p_en_0458,en,Give me ten minutes.,Give me ten minutes.,,numbers,no
-p_en_0468,en,"Two spoons of syrup, three times a day.","Two spoons of syrup, three times a day.",,numbers,no
-p_en_0476,en,"No, thank you.","No, thank you.",,social,no
-p_en_0480,en,"Good night, see you tomorrow.","Good night, see you tomorrow.",,social,no
-p_en_0487,en,Just a minute.,Just a minute.,,social,no
-p_en_0492,en,I'm sorry for the trouble.,I'm sorry for the trouble.,,social,no
-p_en_0496,en,Please come again.,Please come again.,,social,no
-p_en_0500,en,See you next week.,See you next week.,,social,no
-pn_01,hi,{N} थक गया है।,{N} thak gaya hai.,{N} is tired.,names,yes
-pn_02,en,{N} is tired.,{N} is tired.,,names,yes
-pn_03,hi,{F1} को फ़ोन लगाओ।,{F1} ko phone lagao.,Call {F1}.,names,yes
-pn_04,en,Please call {F1}.,Please call {F1}.,,names,yes
-pn_05,hi,मेरा नाम {N} है।,Mera naam {N} hai.,My name is {N}.,names,yes
-pn_06,en,My name is {N}.,My name is {N}.,,names,yes
-pn_07,hi,{F2} से कहो मुझे दवा चाहिए।,{F2} se kaho mujhe dawa chahiye.,Tell {F2} I need my medicine.,names,yes
-pn_08,en,Tell {F2} I'm okay.,Tell {F2} I'm okay.,,names,yes
-pn_09,hi,{N} को पानी चाहिए।,{N} ko paani chahiye.,{N} needs water.,names,yes
-pn_10,en,{N} needs some water.,{N} needs some water.,,names,yes
-pn_11,hi,"{F1}, इधर आओ।","{F1}, idhar aao.","{F1}, come here.",names,yes
-pn_12,en,Has {F2} called?,Has {F2} called?,,names,yes
-pn_13,hi,{N} को आराम करने दो।,{N} ko aaram karne do.,Let {N} rest.,names,yes
-pn_14,en,{N} wants to rest.,{N} wants to rest.,,names,yes
-pn_15,hi,{F2} को बता दो कि मैं ठीक हूँ।,{F2} ko bata do ki main theek hoon.,Tell {F2} that I'm fine.,names,yes
-pn_16,en,"{F1}, please sit with me.","{F1}, please sit with me.",,names,yes
-pn_17,hi,{F1} से कहो मेरा चश्मा दे दे।,{F1} se kaho mera chashma de de.,Ask {F1} to give me my glasses.,names,yes
-pn_18,en,Ask {F2} to come here.,Ask {F2} to come here.,,names,yes
-pn_19,hi,"{F2}, मेरे पास बैठो।","{F2}, mere paas baitho.","{F2}, sit with me.",names,yes
-pn_20,en,Give {F1} the message.,Give {F1} the message.,,names,yes
+id,lang,text,roman,meaning,category,has_name,split
+ps_hi_001,hi,मेरा नाम {NF} है।,Mera naam {NF} hai.,My name is {NF}.,introductions,yes,test
+ps_hi_002,hi,मैं दिल्ली से आया हूँ।,Main Dilli se aaya hoon.,I have come from Delhi.,introductions,no,train
+ps_hi_003,hi,मैं एक विद्यार्थी हूँ।,Main ek vidyarthi hoon.,I am a student.,introductions,no,train
+ps_hi_004,hi,आपसे मिलकर अच्छा लगा।,Aapse milkar achha laga.,Nice to meet you.,introductions,no,train
+ps_hi_005,hi,"नमस्ते, आप कैसे हैं?","Namaste, aap kaise hain?","Hello, how are you?",introductions,no,train
+ps_hi_006,hi,मैं हिंदी और अंग्रेज़ी बोलता हूँ।,Main Hindi aur Angrezi bolta hoon.,I speak Hindi and English.,introductions,no,train
+ps_hi_007,hi,मैं इंजीनियरिंग की पढ़ाई कर रहा हूँ।,Main engineering ki padhai kar raha hoon.,I am studying engineering.,introductions,no,test
+ps_hi_008,hi,ये मेरा छोटा सा परिवार है।,Ye mera chhota sa parivaar hai.,This is my small family.,introductions,no,train
+ps_hi_009,hi,मेरी उम्र बीस साल है।,Meri umra bees saal hai.,I am twenty years old.,introductions,no,train
+ps_hi_010,hi,आज मैं अकेला आया हूँ।,Aaj main akela aaya hoon.,Today I came alone.,introductions,no,train
+ps_hi_011,hi,मुझे कहानियाँ पढ़ना पसंद है।,Mujhe kahaaniyaan padhna pasand hai.,I like reading stories.,introductions,no,test
+ps_hi_012,hi,मैं पहली बार यहाँ आया हूँ।,Main pehli baar yahaan aaya hoon.,I am here for the first time.,introductions,no,train
+ps_hi_013,hi,"सबको नमस्ते, मैं तैयार हूँ।","Sabko namaste, main taiyaar hoon.","Hello everyone, I am ready.",introductions,no,train
+ps_hi_014,hi,मुझे थोड़ी चाय चाहिए।,Mujhe thodi chai chahiye.,I want some tea.,needs,no,test
+ps_hi_015,hi,कृपया खिड़की बंद कर दो।,Kripya khidki band kar do.,Please close the window.,needs,no,train
+ps_hi_016,hi,मुझे कंबल दे दो।,Mujhe kambal de do.,Give me a blanket.,needs,no,test
+ps_hi_017,hi,पंखा थोड़ा तेज़ कर दो।,Pankha thoda tez kar do.,Turn the fan up a little.,needs,no,train
+ps_hi_018,hi,मुझे खाना खाना है।,Mujhe khaana khaana hai.,I want to eat.,needs,no,test
+ps_hi_019,hi,मेरा चश्मा यहाँ ले आओ।,Mera chashma yahaan le aao.,Bring my glasses here.,needs,no,train
+ps_hi_020,hi,मुझे फ़ोन चार्ज करना है।,Mujhe phone charge karna hai.,I need to charge my phone.,needs,no,train
+ps_hi_021,hi,"दरवाज़ा खोल दो, प्लीज़।","Darwaza khol do, please.","Open the door, please.",needs,no,train
+ps_hi_022,hi,मुझे थोड़ा आराम चाहिए।,Mujhe thoda aaraam chahiye.,I need some rest.,needs,no,train
+ps_hi_023,hi,मुझे एक गिलास ठंडा पानी दो।,Mujhe ek glass thanda paani do.,Give me a glass of cold water.,needs,no,train
+ps_hi_024,hi,मुझे दवाई के साथ दूध चाहिए।,Mujhe dawai ke saath doodh chahiye.,I need milk with my medicine.,needs,no,train
+ps_hi_025,hi,तकिया ऊँचा कर दो।,Takiya ooncha kar do.,Raise the pillow.,needs,no,train
+ps_hi_026,hi,मुझे थोड़ी देर अकेला छोड़ दो।,Mujhe thodi der akela chhod do.,Leave me alone for a while.,needs,no,train
+ps_hi_027,hi,आज मैं बहुत खुश हूँ।,Aaj main bahut khush hoon.,I am very happy today.,feelings,no,train
+ps_hi_028,hi,मुझे थोड़ी थकान लग रही है।,Mujhe thodi thakaan lag rahi hai.,I feel a little tired.,feelings,no,train
+ps_hi_029,hi,मुझे चिंता हो रही है।,Mujhe chinta ho rahi hai.,I am feeling worried.,feelings,no,test
+ps_hi_030,hi,मुझे बहुत अकेलापन लग रहा है।,Mujhe bahut akelapan lag raha hai.,I feel very lonely.,feelings,no,train
+ps_hi_031,hi,मुझे गुस्सा आ रहा है।,Mujhe gussa aa raha hai.,I am feeling angry.,feelings,no,test
+ps_hi_032,hi,मुझे अब बेहतर महसूस हो रहा है।,Mujhe ab behtar mehsoos ho raha hai.,I feel better now.,feelings,no,train
+ps_hi_033,hi,मुझे नींद आ रही है।,Mujhe neend aa rahi hai.,I am feeling sleepy.,feelings,no,test
+ps_hi_034,hi,मैं आज थोड़ा उदास हूँ।,Main aaj thoda udaas hoon.,I am a little sad today.,feelings,no,train
+ps_hi_035,hi,मुझे आपकी बहुत याद आ रही है।,Mujhe aapki bahut yaad aa rahi hai.,I miss you a lot.,feelings,no,train
+ps_hi_036,hi,मुझे बहुत अच्छा लग रहा है।,Mujhe bahut achha lag raha hai.,I am feeling very good.,feelings,no,train
+ps_hi_037,hi,मैं बहुत घबराया हुआ हूँ।,Main bahut ghabraya hua hoon.,I am very nervous.,feelings,no,train
+ps_hi_038,hi,मुझे आप पर गर्व है।,Mujhe aap par garv hai.,I am proud of you.,feelings,no,train
+ps_hi_039,hi,मुझे बहुत राहत मिली।,Mujhe bahut raahat mili.,I felt a lot of relief.,feelings,no,train
+ps_hi_040,hi,आप कहाँ जा रहे हैं?,Aap kahaan ja rahe hain?,Where are you going?,questions,no,train
+ps_hi_041,hi,आज खाने में क्या है?,Aaj khaane mein kya hai?,What is there to eat today?,questions,no,train
+ps_hi_042,hi,यह कौन सा दिन है?,Yeh kaun sa din hai?,What day is it?,questions,no,train
+ps_hi_043,hi,क्या आप मेरी मदद करेंगे?,Kya aap meri madad karenge?,Will you help me?,questions,no,test
+ps_hi_044,hi,मेरा फ़ोन कहाँ रखा है?,Mera phone kahaan rakha hai?,Where is my phone kept?,questions,no,train
+ps_hi_045,hi,आज डॉक्टर कब आएँगे?,Aaj doctor kab aayenge?,When will the doctor come today?,questions,no,train
+ps_hi_046,hi,क्या आज बारिश होगी?,Kya aaj baarish hogi?,Will it rain today?,questions,no,train
+ps_hi_047,hi,यह कितने का है?,Yeh kitne ka hai?,How much is this?,questions,no,train
+ps_hi_048,hi,क्या मैं घर जा सकता हूँ?,Kya main ghar ja sakta hoon?,Can I go home?,questions,no,train
+ps_hi_049,hi,आप आज कैसे हैं?,Aap aaj kaise hain?,How are you today?,questions,no,train
+ps_hi_050,hi,यहाँ से अस्पताल कितनी दूर है?,Yahaan se aspataal kitni door hai?,How far is the hospital from here?,questions,no,test
+ps_hi_051,hi,क्या आपने खाना खाया?,Kya aapne khaana khaaya?,Have you eaten?,questions,no,train
+ps_hi_052,hi,अभी दो बजकर तीस मिनट हुए हैं।,Abhi do bajkar tees minute hue hain.,It is two thirty now.,numbers & times,no,test
+ps_hi_053,hi,मेरा कमरा नंबर बारह है।,Mera kamra number baarah hai.,My room number is twelve.,numbers & times,no,test
+ps_hi_054,hi,मुझे सात बजे उठा देना।,Mujhe saat baje utha dena.,Wake me at seven.,numbers & times,no,train
+ps_hi_055,hi,कल सुबह नौ बजे मिलते हैं।,Kal subah nau baje milte hain.,Let us meet at nine tomorrow morning.,numbers & times,no,train
+ps_hi_056,hi,मुझे दो रोटियाँ और एक कटोरी दाल दो।,Mujhe do rotiyaan aur ek katori daal do.,Give me two rotis and a bowl of dal.,numbers & times,no,train
+ps_hi_057,hi,मेरा फ़ोन नंबर नौ आठ सात छह है।,Mera phone number nau aath saat chhah hai.,My phone number is nine eight seven six.,numbers & times,no,train
+ps_hi_058,hi,आज तारीख पंद्रह नवंबर है।,Aaj tareekh pandrah November hai.,Today is the fifteenth of November.,numbers & times,no,train
+ps_hi_059,hi,दवाई दिन में तीन बार लेनी है।,Dawai din mein teen baar leni hai.,The medicine is to be taken three times a day.,numbers & times,no,train
+ps_hi_060,hi,शाम को छह बजे फ़ोन करना।,Shaam ko chhah baje phone karna.,Call at six in the evening.,numbers & times,no,train
+ps_hi_061,hi,मुझे बीस मिनट बाद जगाना।,Mujhe bees minute baad jagana.,Wake me after twenty minutes.,numbers & times,no,train
+ps_hi_062,hi,बस दस मिनट में पहुँच रहा हूँ।,Bas das minute mein pahunch raha hoon.,I will arrive in just ten minutes.,numbers & times,no,train
+ps_hi_063,hi,आज सुबह पाँच बजे नींद खुल गई।,Aaj subah paanch baje neend khul gayi.,I woke up at five this morning.,numbers & times,no,train
+ps_hi_064,hi,{F1} को फ़ोन लगा दो।,{F1} ko phone laga do.,Call {F1}.,names,yes,train
+ps_hi_065,hi,{F2} कब आ रहे हैं?,{F2} kab aa rahe hain?,When is {F2} coming?,names,yes,train
+ps_hi_066,hi,मैं {NF} बोल रहा हूँ।,Main {NF} bol raha hoon.,{NF} speaking.,names,yes,test
+ps_hi_067,hi,{F1} और {F2} को बुलाओ।,{F1} aur {F2} ko bulao.,Call {F1} and {F2}.,names,yes,train
+ps_hi_068,hi,{F2} से कहना मैं ठीक हूँ।,{F2} se kehna main theek hoon.,Tell {F2} I am fine.,names,yes,train
+ps_hi_069,hi,{N} को पानी दो।,{N} ko paani do.,Give {N} water.,names,yes,train
+ps_hi_070,hi,{F1} मेरे पास बैठो।,{F1} mere paas baitho.,"{F1}, sit with me.",names,yes,train
+ps_hi_071,hi,{F1} ने खाना बनाया है।,{F1} ne khaana banaya hai.,{F1} has cooked food.,names,yes,test
+ps_hi_072,hi,{F2} मुझे लेने आएँगे।,{F2} mujhe lene aayenge.,{F2} will come to pick me up.,names,yes,train
+ps_hi_073,hi,मुझे {F1} की बहुत याद आती है।,Mujhe {F1} ki bahut yaad aati hai.,I miss {F1} a lot.,names,yes,train
+ps_hi_074,hi,{NF} को आराम की ज़रूरत है।,{NF} ko aaraam ki zaroorat hai.,{NF} needs rest.,names,yes,train
+ps_hi_075,hi,{F2} को बताओ कि {N} जाग गया।,{F2} ko batao ki {N} jaag gaya.,Tell {F2} that {N} woke up.,names,yes,train
+ps_en_001,en,My name is {NF}.,My name is {NF}.,,introductions,yes,test
+ps_en_002,en,"Nice to meet you, how are you?","Nice to meet you, how are you?",,introductions,no,train
+ps_en_003,en,I am a student at college.,I am a student at college.,,introductions,no,train
+ps_en_004,en,I live in a small flat.,I live in a small flat.,,introductions,no,test
+ps_en_005,en,"Good morning, I hope you are well.","Good morning, I hope you are well.",,introductions,no,train
+ps_en_006,en,I speak Hindi and English.,I speak Hindi and English.,,introductions,no,train
+ps_en_007,en,I am twenty years old.,I am twenty years old.,,introductions,no,test
+ps_en_008,en,This is my first time here.,This is my first time here.,,introductions,no,train
+ps_en_009,en,I like listening to old songs.,I like listening to old songs.,,introductions,no,train
+ps_en_010,en,I came here with my family.,I came here with my family.,,introductions,no,train
+ps_en_011,en,I work with computers and software.,I work with computers and software.,,introductions,no,train
+ps_en_012,en,Thank you for coming to see me.,Thank you for coming to see me.,,introductions,no,train
+ps_en_013,en,Please call me by my first name.,Please call me by my first name.,,introductions,no,train
+ps_en_014,en,I would like a cup of tea.,I would like a cup of tea.,,needs,no,train
+ps_en_015,en,Please bring me some warm water.,Please bring me some warm water.,,needs,no,test
+ps_en_016,en,Please open the window a little.,Please open the window a little.,,needs,no,train
+ps_en_017,en,"I need a blanket, it is cold.","I need a blanket, it is cold.",,needs,no,train
+ps_en_018,en,Please turn the light down.,Please turn the light down.,,needs,no,train
+ps_en_019,en,I need to charge my phone.,I need to charge my phone.,,needs,no,train
+ps_en_020,en,Please help me sit up.,Please help me sit up.,,needs,no,train
+ps_en_021,en,I would like something to eat.,I would like something to eat.,,needs,no,train
+ps_en_022,en,Please give me my glasses.,Please give me my glasses.,,needs,no,test
+ps_en_023,en,Please pass me the remote control.,Please pass me the remote control.,,needs,no,train
+ps_en_024,en,I need a little more rest.,I need a little more rest.,,needs,no,train
+ps_en_025,en,Please move the chair closer.,Please move the chair closer.,,needs,no,train
+ps_en_026,en,Bring me a glass of cold water.,Bring me a glass of cold water.,,needs,no,test
+ps_en_027,en,I am feeling very happy today.,I am feeling very happy today.,,feelings,no,train
+ps_en_028,en,I feel tired and a bit weak.,I feel tired and a bit weak.,,feelings,no,train
+ps_en_029,en,I am worried about tomorrow.,I am worried about tomorrow.,,feelings,no,train
+ps_en_030,en,I feel quite lonely tonight.,I feel quite lonely tonight.,,feelings,no,train
+ps_en_031,en,I am a little bit angry.,I am a little bit angry.,,feelings,no,train
+ps_en_032,en,I feel much better now.,I feel much better now.,,feelings,no,train
+ps_en_033,en,I am so sleepy right now.,I am so sleepy right now.,,feelings,no,test
+ps_en_034,en,I feel sad when it is quiet.,I feel sad when it is quiet.,,feelings,no,train
+ps_en_035,en,I really miss all of you.,I really miss all of you.,,feelings,no,train
+ps_en_036,en,I feel calm and relaxed today.,I feel calm and relaxed today.,,feelings,no,train
+ps_en_037,en,I am nervous about the test.,I am nervous about the test.,,feelings,no,test
+ps_en_038,en,I am very proud of you.,I am very proud of you.,,feelings,no,train
+ps_en_039,en,I feel very grateful today.,I feel very grateful today.,,feelings,no,test
+ps_en_040,en,Where are you going now?,Where are you going now?,,questions,no,test
+ps_en_041,en,What is for lunch today?,What is for lunch today?,,questions,no,train
+ps_en_042,en,What day is it today?,What day is it today?,,questions,no,train
+ps_en_043,en,Can you help me with this?,Can you help me with this?,,questions,no,train
+ps_en_044,en,Where did I keep my phone?,Where did I keep my phone?,,questions,no,train
+ps_en_045,en,When will the doctor come?,When will the doctor come?,,questions,no,train
+ps_en_046,en,Is it going to rain today?,Is it going to rain today?,,questions,no,train
+ps_en_047,en,How much does this cost?,How much does this cost?,,questions,no,train
+ps_en_048,en,Can I go home tomorrow?,Can I go home tomorrow?,,questions,no,train
+ps_en_049,en,How are you feeling today?,How are you feeling today?,,questions,no,test
+ps_en_050,en,How far is the hospital from here?,How far is the hospital from here?,,questions,no,train
+ps_en_051,en,Have you had your dinner yet?,Have you had your dinner yet?,,questions,no,train
+ps_en_052,en,It is half past two now.,It is half past two now.,,numbers & times,no,train
+ps_en_053,en,My room number is twelve.,My room number is twelve.,,numbers & times,no,train
+ps_en_054,en,Please wake me up at seven.,Please wake me up at seven.,,numbers & times,no,train
+ps_en_055,en,Let us meet at nine tomorrow.,Let us meet at nine tomorrow.,,numbers & times,no,train
+ps_en_056,en,I would like two rotis and dal.,I would like two rotis and dal.,,numbers & times,no,train
+ps_en_057,en,My number is nine eight seven six.,My number is nine eight seven six.,,numbers & times,no,train
+ps_en_058,en,Today is the fifteenth of November.,Today is the fifteenth of November.,,numbers & times,no,train
+ps_en_059,en,Take this medicine three times a day.,Take this medicine three times a day.,,numbers & times,no,train
+ps_en_060,en,Please call me at six in the evening.,Please call me at six in the evening.,,numbers & times,no,train
+ps_en_061,en,Wake me up in twenty minutes.,Wake me up in twenty minutes.,,numbers & times,no,test
+ps_en_062,en,I will be there in ten minutes.,I will be there in ten minutes.,,numbers & times,no,train
+ps_en_063,en,I woke up at five this morning.,I woke up at five this morning.,,numbers & times,no,test
+ps_en_064,en,Please call {F1} for me now.,Please call {F1} for me now.,,names,yes,test
+ps_en_065,en,When is {F2} coming to visit?,When is {F2} coming to visit?,,names,yes,train
+ps_en_066,en,This is {NF} speaking.,This is {NF} speaking.,,names,yes,train
+ps_en_067,en,Please call {F1} and {F2} here.,Please call {F1} and {F2} here.,,names,yes,train
+ps_en_068,en,Tell {F2} that I am fine.,Tell {F2} that I am fine.,,names,yes,train
+ps_en_069,en,Give {N} a glass of water.,Give {N} a glass of water.,,names,yes,train
+ps_en_070,en,"{F1}, please sit with me.","{F1}, please sit with me.",,names,yes,train
+ps_en_071,en,{F1} has cooked dinner for us.,{F1} has cooked dinner for us.,,names,yes,train
+ps_en_072,en,{F2} will come to pick me up.,{F2} will come to pick me up.,,names,yes,train
+ps_en_073,en,I miss {F1} very much.,I miss {F1} very much.,,names,yes,test
+ps_en_074,en,{NF} needs some rest now.,{NF} needs some rest now.,,names,yes,train
+ps_en_075,en,Tell {F2} that {N} is awake.,Tell {F2} that {N} is awake.,,names,yes,train
