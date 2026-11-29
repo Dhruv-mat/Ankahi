@@ -364,3 +364,8 @@
 - Done since last check: item 1: M02 complete, M03 v1 + 2 v2 seeds; item 2 LOSO stage-1 adapters for all 4 held-out speakers (F03, F04, M01, M05) + personal-on-top for F03/F04.
 - In progress: **item 1: M03 seed 2, then M04/M05 (≈1 h) then decode; LOSO: M01/M05 personal-on-top (torgo_M05_stack step 30/408, loss 1.17). Healthy, not stalled.**
 - Blockers: none.
+
+**30 Nov 05:01 IST**
+- Done since last check: item 1: M03 complete, M04/M05 v1 + v2 seed 1234 done. Item 2 LOSO first results (TORGO WER top-1): F04 mild base 12.9 → stage-1 only (unseen speaker) 9.9 → personal 11.1 → stack 9.3 %; F03 moderate 28.2 → 27.5 → 23.6 → 23.1 %. Item 5: Docker smoke on a FRESH clone of main (a923ced), no .env: main 200 (title Ankahi), /record 200, health fallback, /utterance 200, /speak 200.
+- In progress: **item 1: M04/M05 seeds 1 and 2 (~30 min) then decode; LOSO M01/M05 evaluation. Healthy, not stalled.**
+- Blockers: none.
