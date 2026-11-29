@@ -1,84 +1,91 @@
-# Ankahi: project memory
+# Ankahi: project memory and handoff guide
 
-**Ankahi** ("unspoken"). People whose speech is damaged (dysarthria after stroke/CP/Parkinson's, whispering after throat surgery, weak voice in ICU) speak Hindi, English or Tamil into a close-talk mic, with a webcam on their face. Ankahi works out what they meant and says it clearly **in their own voice**, cloned with consent from an old recording.
+> **If you are a new Claude session picking this up:** read this whole file first, then `docs/morning.md` (headline results), `docs/blocked.md` (what waits on the user) and `AGENTS.md` (contracts). Section 9 lists what was in flight at handoff. Don't re-read big logs; the docs summarise them. **Never** print, commit or display secrets, the PIN or tunnel URLs.
 
-Built for the Scaler x Wispr "India Runs on Voice" hackathon, Round 2, theme: Healthcare access.
-**Deadline: 30 Nov 2026, 11:59 pm IST. Solo developer, exams from 2 Dec. Scope ruthlessly.**
-Deliverables: public GitHub repo (no secrets), YouTube demo under 3 min, PDF deck, optional live link.
+## 1. What this is
+**Ankahi** ("unspoken"): people whose speech is damaged (dysarthria after stroke/CP/Parkinson's, post-surgery whisper, weak ICU voice) speak Hindi, English or Tamil into a close-talk mic with a webcam on their face. Ankahi works out what they meant and says it clearly **in their own voice** (cloned with consent).
 
-## Current phase
-**Autonomous run finished (28 Nov).** M2–M5 built and signed off with caveats; M1 real-clip eval waits on the user's recordings. See docs/status.md and docs/blocked.md.
+- Hackathon: Scaler x Wispr "India Runs on Voice", Round 2, theme Healthcare access.
+- **Deadline: Mon 30 Nov 2026, 11:59 pm IST.** Solo developer (Dhruv, GitHub `Dhruv-mat`), exams from 2 Dec.
+- Deliverables: public GitHub repo (no secrets; currently PRIVATE until the user flips it), YouTube demo < 3 min, PDF deck, live link.
+- The user works **remotely from a MacBook (Delhi)**; the desktop doing everything is in Bangalore (Windows 11, RTX 4070 Ti Super 16 GB, Ryzen 9 7900X, 32 GB RAM).
 
-| Milestone | Scope | Status |
+## 2. Rules (non-negotiable)
+1. **Ask, don't assume.** Batch questions with AskUserQuestion (max 4). Never guess silently on models, datasets, languages, UI, deployment, money, downloads > 20 GB, or anything touching voice cloning/consent.
+2. **Push after every completed step** to the PRIVATE repo: `py -3.11 -m uv run python scripts/prepush_check.py && git push origin main`. The gate runs gitleaks + `scripts/check_public.py` + a forbidden-path check. **Never push** `.env`, tokens/PIN, tunnel URLs, the user's recordings (`data/clips`, `data/video`, `data/voice_ref`, `data/personal`, `data/phrasebank`), voices, adapters or model weights. If the gate fails, fix the cause (amend only unpushed commits you made).
+3. **Consent**: no cloning without a stored `ConsentRecord`; every voice goes through `ankahi.tts.register_voice`/`speak` (consent re-checked per call). Someone else's voice needs consent from the voice owner or a guardian, clearly labelled. All generated speech is labelled synthetic. Never bypass the consent path, even for public test voices.
+4. **Honest numbers**: headline metrics ONLY on real speech (TORGO + the user's recordings). Synthetic data is labelled "synthetic" everywhere. Report N. An independent **evaluator** agent reviews milestones; the agent that built something never grades it.
+5. **Sarvam ToS v2.0 §10.5(a)**: no Sarvam output may be used to train/test/tune our models. Sarvam appears only as an informal comparison column with a caveat, and as the cloud fallback. §17.5: Sarvam may train on inputs (privacy note for fallback).
+6. **No Anthropic/Claude API anywhere in the product or experiments.** Product LLMs: local Gemma (default), OpenAI luna (cloud retry), Sarvam-105B (fallback).
+7. **Budget**: the user is cost-sensitive (API billing with a usage cap; hitting it stops all agents until the cap resets). Subagents use Sonnet (`.claude/agents/*.md` have `model: sonnet`); estimate cost before expensive steps; short replies; don't re-read large files. The user asked to be told when total spend crosses $230 (Claude Code can't see billing; ask them to check the console). Keep ~$15 reserve for deploy/Monday fixes.
+8. **UI**: "warm, calm, premium, medical-grade" (espresso dark + warm off-white, frosted cards, pills, WCAG AA, ≥32 px patient sentence, ≥48 px targets, status = icon + words, Noto Devanagari/Tamil, no stock photos/"AI" gimmicks).
+
+## 3. Live system right now
+| Piece | Where / how | Notes |
 |---|---|---|
-| M0 | Research, agents, CLAUDE.md/AGENTS.md | done |
-| M1 | n-best on the user's simulated clips: top-1 vs oracle WER/CER | code done; real clips pending |
-| M2 | LLM correction (Gemma-3-12B local) | done (synthetic eval) |
-| M3 | Voice cloning + consent (XTTS v2 hi/en, IndicF5 ta) | hi/en done; ta blocked (HF gate) |
-| M4 | Basic web UI + Cloudflare Tunnel + Sarvam fallback | local done; deploy + real fallback pending |
-| M5 | LoRA "lite": a few TORGO speakers, only if time on day 3 | done (F03, M01, F03_5min; audited) |
-| M6 | Demo script, deck content, repo cleanup | todo |
+| **Frontend (prod)** | https://ankahi.dhruvtoocool.in (Vercel project `ankahi`, account dhruv-mat; also ankahi-ruddy.vercel.app) | Domain nameservers are already Vercel's; no GoDaddy record needed. Deploy: `cd web && npx vercel@latest deploy --prod --yes` (CLI is logged in on the desktop). |
+| **Backend** | FastAPI `ankahi.api.main:app` on 127.0.0.1:8000, serves `web/dist` too (`/` app, `/record` recorder) | Started detached by `scripts/serve_remote.ps1` (backend + quick tunnel; PIDs in logs/serve_remote.pids). **Restart only the backend** (keeps the tunnel URL): kill the PID listening on :8000, then `Start-Process py -3.11 -m uv run uvicorn ankahi.api.main:app --host 127.0.0.1 --port 8000` (logs → logs/serve_api.log). Restart after any backend change and tell the user. |
+| **Tunnel** | Cloudflare *quick* tunnel (random trycloudflare.com URL in logs/serve_tunnel.log.err) | A named tunnel on api.ankahi.dhruvtoocool.in is NOT possible (DNS is at Vercel, not Cloudflare). If the URL changes: `scripts/set_backend_url.ps1` (updates Vercel `VITE_API_BASE` + redeploys). Never commit/print the URL in docs. |
+| **Auth** | PIN = `ANKAHI_API_TOKEN` in `.env` (short PIN, 10-failure lockout per client); the UI asks for it in Settings and opens the PIN field on 401 | Rotate before going public (docs/deploy.md checklist). |
+| **Local LLM** | Ollama, `gemma3:12b`, **port 11435** (`OLLAMA_HOST` in .env) | If down, the corrector retries once with OpenAI `gpt-5.6-luna` (text only; `ANKAHI_CLOUD_RETRY=0` disables). |
+| **Auto-AVSR worker** | WSL2 Ubuntu-22.04, `~/avsr` (venv, auto_avsr @182b628, weights `vsr_trlrs2lrs3vox2avsp_base.pth`), FastAPI on 127.0.0.1:8020 | Start/stop: `scripts/avsr_worker.ps1 [-Stop]`. Windows client `ankahi/visual/avsr_client.py` (raises AvsrUnavailable). Weights are research-only (disclose). |
+| **Vercel fallback** | `web/api/fallback/{utterance,speak,health}.js` (Sarvam STT + bulbul stock TTS), env `SARVAM_API_KEY`, `ANKAHI_API_TOKEN` in Vercel | Used automatically when the desktop is unreachable; labelled "Cloud fallback: stock voice, no cloning". |
 
-Stop after each milestone, show results, ask questions.
+## 4. Pipeline (code map)
+1. **Capture** (browser): mic with echoCancellation/noiseSuppression/autoGainControl OFF, lossless PCM via AudioWorklet → 16 kHz WAV upload; webcam.
+2. **Visual VAD** (browser): `web/src/vad.ts` + `vad-core.ts`: MediaPipe Face Landmarker (self-hosted in `web/public/mediapipe/`), mouth-opening ratio (13↔14 / 78↔308) + lip motion, calibrated, hysteresis; chip "Lips moving/still/No face/Camera off"; gating: no send without ≥0.3 s lip activity, audio trimmed to the lip-active span. Settings toggle "Use lip check".
+3. **ASR** `ankahi/asr/`: real n-best via generic `GenerationMixin.generate` (Whisper's own generate returns identical beams). Models: IndicWhisper medium (hi/ta), whisper-large-v3-turbo (en); one model on GPU at a time. **Repetition guard** (duration-aware token cap + loop collapse + LOOP_PENALTY=3.0). Per-user LoRA adapters `data/adapters/<user>/` (`transcribe(user_id=...)`), fallback to base if worse; `ANKAHI_ASR_FORCE_ADAPTERS=1` for eval.
+4. **Correction** `ankahi/correct/`: v2 constrained pick-from-n-best + minimal-edit guard (`prompts/correct_v2.md`); backends `ollama` (default), `openai`, `sarvam`; **skip the LLM when the n-best agree** (agreement ≥0.85 and top score ≥ −0.5; ~43 % of real clips); confirm rule = agreement-based (CV catch 60 %, false-flag ~14 %); `LOW_ASR_SCORE=-2.3` always confirms; deterministic personal-vocab snapping; `top_candidates(k=3)` for patient-pick.
+5. **TTS** `ankahi/tts/` + `ankahi/consent/`: XTTS v2 (hi/en; Hindi danda stripped; `verify_lang` retries), IndicF5 (ta; and hi when a voice is registered with `engine="indicf5"`) via a worker in `.venv-indicf5`; Whisper language-ID check `ankahi/tts/langcheck.py`; ECAPA similarity; revoke removes ONE voice.
+6. **Phrase-bank matching** `ankahi/match/`: WavLM-base-plus layer 9 (DTW + mean-pool) + Auto-AVSR visual features, reliability-weighted fusion (`bank.DEFAULT_PARAMS`); `scripts/match_eval.py` for the real bank.
+7. **API** `ankahi/api/`: `/api/v1/{health,utterance,speak,voices,voices/{id}}` + recording endpoints (`record.py`, `record_sessions.py`). `/utterance` returns asr, correction, `candidates`, timings, mode.
+8. **Web** `web/` (Vite + vanilla TS): Talk / Voice and consent / Developer view (latency, raw n-best, corrector backend incl. "skip"), Settings (PIN, theme, reduced motion, lip check, developer toggle). `/record`: Evaluation clips, **Personalise** (200 mumbled sentences, ~15-20 min), **Phrase bank** (30 phrases × normal/whisper/mumbled), face/lip framing guide.
 
-## Rules
-1. **Ask, don't assume.** Before each phase, batch open questions to the user with AskUserQuestion (max 4 per round). Never guess silently on models, datasets, languages, UI, deployment, anything that costs money, any download > 5 GB, or anything touching voice cloning/consent. If something is ambiguous mid-phase, stop and ask.
-2. **Tokens/context.** Subagents return the handoff block from AGENTS.md (paths + short bullets), never raw logs or whole files. Long output goes to `docs/` or `logs/`. Don't re-read large files already summarised.
-3. **Consent.** No voice cloning without a stored `ConsentRecord`. All generated speech is labelled synthetic. Reference voices never leave the machine and are never committed.
-4. **Secrets** only in `.env` (gitignored); `.env.example` is committed. `data/`, `logs/*.log`, model weights and adapters are gitignored.
-5. **UI is deliberately basic** until the user supplies Pinterest references for a design phase. No styling work.
-6. **Honest numbers.** Simulated clips are labelled as simulated. Sample sizes are always reported.
-7. **Headline metrics ONLY on real speech** (TORGO + the user's recordings). Synthetic data (`data/synthetic/`, Indic Parler-TTS + simulated damage) is for stress tests, LoRA stage-1 pre-training and Tamil coverage only, and is labelled "synthetic" in every results table. Synthetic-vs-real LoRA is reported as an ablation evaluated on real test data.
+## 5. Results so far (details: docs/results.md, docs/morning.md, docs/charts/deck_*.png)
+- **User's 60 real clips** (hi/en × normal/whisper/slurred, acted): normal speech near-perfect (hi 4.8 %, en 1.6 % WER); hi slurred ~77 %; best-of-5 helps; corrector (Gemma) closes 43 % of the top-1→oracle gap (best of Gemma / Sarvam-105B 35 % / gpt-5.6-luna 30 % / gpt-6-luna 30 %). Patient-pick top-1 50 %, top-3 53 %.
+- **TORGO** (unseen prompts, leakage-audited): base(guarded) → LoRA: F03 29.3 → 22.2 %, M01 98.9 → 46.0 %, F03 5-min 29.3 → 25.3 %.
+- **Ablation**: synthetic→real LoRA is WORSE than real-only (F03 p=0.002, M01 bootstrap p=0.016) → keep real-only adapters.
+- **Phrase-bank pilot** (existing 60 clips, cross-condition): audio DTW 73 % top-1 / 84 % top-3 (82/92 with 2 enrolment styles). Visual ~chance because **the existing videos crop the mouth** (mouth in frame in 0-9 % of frames); new recordings must keep mouth + chin in frame.
+- **Synthetic stress test** (576 clips, labelled synthetic): confirm flag precise (89-100 %) but caught only 2-13 % of wrong outputs (before the agreement-based retune).
+- Known limitations: Tamil minimal pairs (எங்கே/இங்கே); letter-level loops ("Sssss…") not collapsed; temperature-0 corrections not perfectly reproducible; Tamil thresholds untuned (no real Tamil clips).
 
-## Pipeline and stack
-1. **Capture:** close mic at 16 kHz mono, webcam at 30 fps.
-2. **Visual VAD:** MediaPipe Face Landmarker (Tasks API) in the browser via `@mediapipe/tasks-vision`, using mouth aspect ratio + lip-motion energy. Audio is only sent while the user's lips move. A Python copy exists for eval.
-3. **ASR:** Whisper n-best (5-8 hypotheses + scores). **Gotcha:** `WhisperForConditionalGeneration.generate` returns identical copies for `num_return_sequences>1`, so call the generic `GenerationMixin.generate` with explicit decoder prompt ids; clips must be ≤ 30 s. Models: IndicWhisper (whisper-medium fine-tune, AI4Bharat Vistaar) for hi/ta, whisper-large-v3-turbo for en (pending M1 benchmark vs large-v3). WER + CER.
-4. **Personalisation (stretch):** PEFT LoRA on attention projections, one adapter per user, base frozen, fall back to base if the adapter is worse.
-5. **Correction:** Ollama + **Gemma-3-12B Q4** (local). The prompt carries the n-best + scores, language, last turns and personal vocab, and returns JSON `{sentence, confidence}`. Modes: select (MONA LISA/LISA-style) or minimal edit (HyPoradise-style). Low confidence -> the UI asks the user to confirm.
-6. **Voice:** XTTS v2 (`coqui-tts`, idiap fork) for hi/en; AI4Bharat **IndicF5** for ta. Consent screen first. Similarity measured with SpeechBrain ECAPA cosine (Resemblyzer as fallback). XTTS-v2 weights are CPML (non-commercial); disclose this in the deck.
-7. **Latency budget:** under 3 s end to end on the desktop; per-stage timings logged.
+## 6. Data (all gitignored, private)
+`data/clips/{lang}/{cond}/NNN.wav` (60 eval takes) + `data/video/...webm` · `data/voice_ref/` (user's 35 s hi + 29 s en samples; NOT yet cloned, user must use the consent screen) · `data/personal/`, `data/phrasebank/` (new sessions; filling as the user records) · `data/torgo/` (HF mirror, academic licence) · `data/synthetic/` (5,920 rows; `lang_ok` column) · `data/vaani/` · `data/visual_feats/` · `data/adapters/` (F03, M01, F03_5min, SYN*, VAANI_HI) · `models/` · `logs/`.
+Manifests: `eval/manifest.csv` (60 eval clips), `eval/personal_manifest.csv`, `eval/phrasebank_manifest.csv` (gitignored); `eval/personal_sentences.csv`, `eval/phrase_bank.csv` (committed prompt lists).
 
-**Backend:** Python 3.11, uv, PyTorch CUDA, FastAPI. Runs on the desktop (Windows 11, RTX 4070 Ti Super 16 GB, Ryzen 9 7900X, 32 GB RAM).
-**Frontend:** Vite + vanilla TypeScript single-page PWA on Vercel at **ankahi.dhruvtoocool.in**; backend exposed via Cloudflare Tunnel.
-**Fallback (desktop off):** Sarvam STT (saaras:v4) -> sarvam-m correction -> Sarvam TTS (bulbul:v3) stock voice. No cloning.
-
-**VRAM plan (decided):** per-language lazy loading. Gemma-3-12B stays resident; only the session language's ASR + TTS are on the GPU (~13-14 GB peak). Switching language reloads them (~5-10 s).
-
-## Budget rules (from 29 Nov, ~$50 left)
-- Subagents on Sonnet (haiku for trivial checks); only the orchestrator on Opus. ONE subagent at a time. Max one retry; on a 2nd failure, log in docs/blocked.md and move on.
-- Don't re-read large files/logs; use the docs/ summaries. Short replies. Estimate cost before anything expensive.
-- Never use the Anthropic/Claude API in the product or experiments.
-
-## User decisions log
-- 29 Nov: **Sarvam ToS v2.0 §10.5(a)** forbids using any Sarvam output to develop/train/test/fine-tune ML without written permission, so **no Sarvam output may be used as training or eval data**. Synthetic TTS = **Indic Parler-TTS** (Apache-2.0) instead of Bulbul. Sarvam STT stays only as an informal comparison column with a caveat footnote; never used to train/tune/select our models. §17.5: Sarvam may train on inputs/outputs, so this is a privacy note for cloud fallback.
-- 29 Nov: Synthetic damaged-speech dataset approved: ~1,500 sentences hi/en/ta, several Bulbul voices, whisper/slurred/noisy-ward at varied severity, in data/synthetic/. Uses: M2 stress test, stage-1 LoRA (synthetic) → stage-2 (real), Tamil coverage. Rule 7 added.
-- 29 Nov (Sun, later): Sarvam fallback LLM = sarvam-105b. Latency: skip the LLM when the n-best strongly agree; fewer beams only if hi/ta still >3 s on real 3-6 s clips. Keep Gemma 12B. Confirmation: light tuning on real clips with n-best agreement as the main signal (Tamil minimal pairs = known limitation). IndicF5 Tamil worker in a separate venv: done. Consent: revoke removes ONE voice; cloning someone else's voice only with a consent record from the owner or a guardian, clearly labelled; the demo uses the user's own voice. Fallback = Vercel serverless function in web/api/ calling Sarvam directly (key in Vercel env). Hostname api.ankahi.<domain> (domain confirmed at login). Real MediaPipe lip VAD wanted (cost estimate first). Amber glow only if budget remains.
-- 29 Nov (Sun): priorities = (1) corrector comparison on real clips: Gemma 12B vs a cheap OpenAI model vs Sarvam-105B, best becomes default, Gemma = offline fallback; (2) patient-pick mode (top-3 candidates); (3) real-data charts in the UI palette; (4) UI redesign: warm/calm/premium, medical-grade; (5) deploy after the user's logins.
-- 29 Nov: Access code replaced by a short PIN (in .env only, never committed) + brute-force lockout, at the user's request.
-- 29 Nov: Keys (SARVAM_API_KEY, HF_TOKEN) to be added by the user; then test IndicF5 in its own venv. **Tamil eval recordings skipped**: record hi + en only; Tamil = stretch (cloning/TTS demo only, if IndicF5 works). MCP (Vercel, Cloudflare) set up on the morning of 29 Nov with the user's logins, not before. No Supabase. Before going public / recording the demo: rotate ANKAHI_API_TOKEN; no token or tunnel URL committed or shown in the UI (scripts/check_public.py).
-- 28 Nov: MIT licence. Recording mode via /record page + Cloudflare quick tunnel (user records remotely from a MacBook). IndicF5 test approved once HF_TOKEN works.
-- 27 Nov: scope M1-M4 + M6, M5 lite. Local LLM Gemma-3-12B (Ollama). Fallback LLM sarvam-m. Test data: user records simulated whispered/slurred clips (labelled simulated). Demo voice = user's own. 7-agent hierarchy (user's original). uv + Python 3.11. Vite + vanilla TS. Domain ankahi.dhruvtoocool.in.
-
-## Layout
+## 7. Commands (Windows; `uv` is NOT on PATH → `py -3.11 -m uv ...`; set `PYTHONIOENCODING=utf-8` for Indic output)
 ```
-ankahi/            python package: types.py, config.py, timing.py, vad/, asr/, correct/, tts/, consent/, api/, fallback/
-web/               single-page PWA frontend
-eval/              manifest.csv, metrics, run_all.py
-scripts/           data prep, training, benchmarks
-prompts/           LLM prompt templates
-docs/              research.md, research/, results.md, reviews/, charts/
-data/  logs/       gitignored
-.claude/agents/    subagent definitions (see AGENTS.md)
+py -3.11 -m uv sync
+py -3.11 -m uv run pytest -q                          # ~170 tests; live-LLM tests need Ollama
+py -3.11 -m uv run python -m eval.run_all             # regenerate docs/results.md/json from caches
+py -3.11 -m uv run python scripts/deck_charts.py      # slide charts (real data, UI palette)
+py -3.11 -m uv run python scripts/match_eval.py       # phrase-bank eval on the new recordings
+py -3.11 -m uv run python scripts/prepush_check.py    # ALWAYS before git push
+cd web && npm run build && npm test                   # frontend (backend serves web/dist)
+powershell -ExecutionPolicy Bypass -File scripts\serve_remote.ps1 [-Stop]
+powershell -ExecutionPolicy Bypass -File scripts\avsr_worker.ps1 [-Stop]
+powershell -ExecutionPolicy Bypass -File scripts\set_backend_url.ps1
 ```
+Gotchas: Ollama on 11435 not 11434 · torchcodec needed by coqui-tts (codec extra) · Windows symlink errors → HF downloads use copies · WSL paths `/mnt/c/...` · the auto-mode classifier blocks some destructive or oversight-sensitive actions (e.g. bypassing consent, killing the user's live backend against an instruction); respect it and ask the user.
 
-## Commands
-```
-uv sync                                   # install
-uv run uvicorn ankahi.api.main:app --port 8000
-uv run pytest
-uv run python -m eval.run_all             # regenerates docs/results.md + charts
-ollama run gemma3:12b                     # local LLM (this machine: OLLAMA_HOST=0.0.0.0:11435)
-uv run python scripts/charts.py           # deck PNGs from docs/results.json
-```
-On this machine uv isn't on PATH: use `py -3.11 -m uv ...`.
+## 8. Agents (`.claude/agents/`, all Sonnet)
+researcher · asr-engineer · correction-engineer · voice-engineer · vision-engineer · app-engineer · evaluator (independent, never edits product code). Handoff block format and contracts: `AGENTS.md`. Give agents tight scopes, budgets (tool-call caps) and done-criteria; they don't commit; the orchestrator verifies tests, commits, runs the push gate and restarts the backend.
+
+## 9. In flight at handoff (29 Nov afternoon) and what's next
+The user approved the full "make it work" stack (budget +$100, quality over cost). Quality bar, evaluated by the evaluator on the user's HELD-OUT data: (a) no filler/hallucinated transcripts ("Didn't catch that" instead); (b) phrase bank fused audio+visual top-3 ≥ 90 %, top-1 ≥ 75 % across normal/whisper/mumbled; (c) personal LoRA beats base by a clear margin on held-out mumbled sentences. Report audio-only vs visual-only vs fused, base vs Vaani vs personal vs Vaani+personal, per-stage latency.
+1. **Hallucination guard + contextual biasing + word-level confidence** (asr-engineer): partly done, UNCOMMITTED (`ankahi/asr/{nbest,guard,vad,__init__}.py`, `correct`, `types.py`, api, web, tests, `scripts/asr_guard_hallu.py`). Finish → full pytest → commit → restart backend.
+2. **Vaani stage-1** (`data/adapters/VAANI_HI/`, logs/lora_progress.log "VAANI_HI"): training was running (~step 760/1290, best val 0.183). Remaining: dev WER base vs Vaani, docs (`docs/research/vaani.md`, asr-notes "Vaani stage-1"), commit `scripts/asr_vaani_prep.py` + trainer flags (`scripts/asr_lora_train.py`, `tests/test_asr_lora.py`). Licence/access are in docs/research/vaani.md.
+3. **Router** (not started): personal-LoRA ASR → if confident, done; else audio-visual phrase-bank match + corrector → top-3 patient-pick; log + show the answering tier in the Developer view; "Didn't catch that" state; mocks until personal models exist.
+4. **Confidence-aware correction** (arXiv:2509.25048): pass word-level confidence to Gemma; only edit low-confidence spans.
+5. **Evaluation harness** (evaluator, not started): one command for the quality bar once recordings land.
+6. **After the user records** Personalise + Phrase bank: personal LoRA on ONLY the lower encoder layers (Euphonia), on hi (IndicWhisper, optionally from VAANI_HI) and en (turbo); held-out split; ablation base / Vaani / personal / Vaani+personal; Auto-AVSR features for every new take (`scripts/avsr_batch.py`); `match_eval.py` + fusion re-tune; English VSR hypotheses into the n-best pool; iterate with the evaluator until the quality bar holds or explain why not.
+7. **Deliverables**: held-out mumbled table; phrase-bank accuracy (audio/visual/fused × normal/whisper/mumbled) + accuracy-vs-audio-quality chart; a demo-replay clip (base "uh-huh" vs Ankahi's output); demo video, deck (charts in docs/charts/deck_*.png), repo cleanup, flip the repo public only when the user says so (run the pre-public checklist in docs/deploy.md first).
+
+## 10. Decisions log (newest first)
+- 29 Nov (evening): full stack approved (Personalise ~15-20 min mumbled + phrase bank 30×3, Vaani stage-1, lower-encoder personal LoRA, hallucination guard, biasing, Auto-AVSR in WSL2 as the primary camera path, phrase-bank fusion, confidence-aware correction, router). Fall back to lip-landmark DTW only if Auto-AVSR is impossible after a serious attempt (it worked).
+- 29 Nov: Vercel frontend at ankahi.dhruvtoocool.in (DNS already at Vercel); backend via quick tunnel; real MediaPipe lip VAD; skip-LLM + agreement-based confirm; Sarvam fallback LLM sarvam-105b; revoke-one-voice + owner/guardian consent; Vercel serverless fallback; IndicF5 venv; Gemma stays default (won the comparison), OpenAI luna = cloud retry.
+- 29 Nov: Sarvam ToS → synthetic TTS = Indic Parler/IndicF5/parler-mini (not Bulbul); Sarvam STT only as a caveated comparison.
+- 29 Nov: synthetic dataset + stage-1→stage-2 ablation (result: synthetic hurts → real-only adapters).
+- 29 Nov: PIN instead of long token + lockout; MIT licence; Tamil eval recordings skipped (Tamil = TTS demo only).
+- 28 Nov: recording via /record + tunnel (user remote).
+- 27 Nov: scope, Gemma-3-12B local, uv + Python 3.11, Vite + vanilla TS, 7-agent hierarchy, demo voice = user's own.
