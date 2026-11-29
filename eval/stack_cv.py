@@ -34,6 +34,7 @@ A = ROOT / "data" / "adapters"
 OUT = ROOT / "logs" / "stack_cv.json"
 MD = ROOT / "docs" / "stack-v3.md"
 V2 = {"hi": "sw_seeds_hi_avg3", "en": "sw_seeds_en_en_avg3"}
+V2_SEED1 = {"hi": "sw_sweep_lr_x2", "en": "sw_sweep_en_aug"}  # the v2 recipe's seed-1234 CV run
 M = "wer_strict"
 
 
@@ -60,8 +61,6 @@ def run_cv(langs: list[str]) -> None:
     end = datetime.now() + timedelta(hours=6)
     sw = swm.Sweep(end, end, end)
     for lang in langs:
-        recs = swm.seeds_and_average(sw, lang, spec(lang), "stack")
-        avg_name = swm.cfg_name(lang, "stack", f"{lang}_avg3")
         takes = cv.load_takes()
         t = takes[takes["lang"] == lang].reset_index(drop=True)
         paths, sids = list(t["path"]), list(t["sentence_id"])
@@ -69,6 +68,26 @@ def run_cv(langs: list[str]) -> None:
         def load(name):
             d = json.loads((cv.CV_DATA / name / "cand.json").read_text(encoding="utf-8"))
             return [d[p] for p in paths]
+
+        # first-seed gate (saves GPU): seed 1234 of the stack vs seed 1234 of the v2 recipe on the same folds; the
+        # 3-seed average is only worth training if the stack's single seed is at least as good.
+        s1 = sw.score(lang, f"{lang}_seed1234", dict(spec(lang), seed=1234), "stack")
+        first = swm.cfg_name(lang, "stack", f"{lang}_seed1234")
+        rows1 = {"v2_seed1234": load(V2_SEED1[lang]), "v3_seed1234": load(first)}
+        sm = cv.summarize_rows({k: (v, sids) for k, v in rows1.items()}, [("v3_seed1234", "v2_seed1234")])
+        d1 = sm["paired"]["v3_seed1234 - v2_seed1234"]["top1"]
+        gate = {"v2_seed1234": sm["rows"]["v2_seed1234"]["top1"][M], "v3_seed1234": sm["rows"]["v3_seed1234"]["top1"][M],
+                "delta": d1["delta"][M], "ci95": d1["ci95"][M]}
+        if s1 is None or d1["delta"][M] > 0:
+            st.setdefault(lang, {})["cv"] = {"pass": False, "n_takes": len(paths), "first_seed_gate": gate,
+                                             "rows": {k: {kind: r[kind][M] for kind in ("top1", "best3")} for k, r in sm["rows"].items()},
+                                             "v3_minus_v2": {"top1": {"delta": d1["delta"][M], "ci95": d1["ci95"][M]}},
+                                             "note": "stopped after seed 1234: the stack's single seed is worse than v2's seed 1234"}
+            save_state(st)
+            print(lang, "first-seed gate FAIL", gate, flush=True)
+            continue
+        recs = swm.seeds_and_average(sw, lang, spec(lang), "stack")
+        avg_name = swm.cfg_name(lang, "stack", f"{lang}_avg3")
 
         rows = {"v2": load(V2[lang]), "v3": load(avg_name)}
         for sd in (1234, 1, 2):
@@ -80,7 +99,7 @@ def run_cv(langs: list[str]) -> None:
         st.setdefault(lang, {})["cv"] = {
             "rows": {k: {kind: r[kind][M] for kind in ("top1", "best3")} for k, r in summ["rows"].items()},
             "v3_minus_v2": {kind: {"delta": p[kind]["delta"][M], "ci95": p[kind]["ci95"][M]} for kind in ("top1", "best3")},
-            "pass": bool(p["top1"]["delta"][M] < 0 and p["ci_excludes_zero_top1"][M]),
+            "pass": bool(p["top1"]["delta"][M] < 0 and p["ci_excludes_zero_top1"][M]), "first_seed_gate": gate,
             "n_takes": len(paths), "seed_records": {k: (v or {}).get("cand", {}).get("top1", {}).get(M) for k, v in recs.items()}}
         save_state(st)
         print(lang, json.dumps(st[lang]["cv"]["rows"]), "pass" if st[lang]["cv"]["pass"] else "FAIL", flush=True)
