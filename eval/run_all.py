@@ -671,6 +671,11 @@ def main() -> None:
                           results["voice"]), ("latency", results["latency"])) if not v]
     OUT_JSON.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
     write_md(results)
+    try:  # quality-bar section (held-out user data): re-rendered from logs/quality_bar.json (heavy run: `python -m eval.quality_bar`)
+        from eval import quality_bar as _qb
+        _qb.inject()
+    except Exception as e:  # noqa: BLE001
+        print(f"quality_bar section failed: {type(e).__name__}: {e}", flush=True)
     print(f"{len(recs)} clips ({len(missing)} missing from cache); corrector: {status}")
     for r in asr:
         print(f"{r['lang']} {r['condition']:<14} N={r['n']:>2} top1 WER {pct(r['top1_wer']):>6} oracle {pct(r['oracle_wer']):>6} "

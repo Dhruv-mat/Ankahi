@@ -677,6 +677,118 @@ numbers above are pooled across heterogeneous runs.
 | slurred/moderate `hi_0285.wav` | बहू नेहा ही सब संभाल रही है। | बहू नेहारी सब संभाल रही है | बहुएं नेहारी सब संभाल रही है | yes | 28.6 / 42.9 |
 
 
+
+
+<!-- quality_bar:start -->
+
+## Quality bar (held-out user data)
+
+> One speaker (the author). **All phrase-bank, personal and older clips are simulated impairments** (mumbled / whispered / slurred acted), not patients. Sample sizes are small; CIs are wide. Generated 2026-11-29 16:37 by `uv run python -m eval.quality_bar` (raw: `logs/quality_bar.json`, `logs/quality_bar_router.jsonl`; no transcripts stored).
+
+### Verdicts
+
+| Bar item | Result | Verdict |
+|---|---|---|
+| Phrase bank top-1 >= 75% and top-3 >= 90% (fused, LOPO-CV) | top-1 77.3% (34/44) [63-87], top-3 84.1% (37/44) [71-92] | **FAIL** |
+| Personal LoRA beats base by a clear margin (held-out, hi n=7, en n=8) | hi dWER -0.143 CI [-0.4706, 0.1333]; en dWER -0.106 CI [-0.4186, 0.098]; pooled -0.122 CI [-0.3418, 0.0526] | **DIRECTIONAL ONLY: all CIs include 0; counts as FAIL for 'clear margin'** |
+| No filler-only / hallucinated-loop transcripts; noise and silence give 'Didn't catch that' | 111 routed utterances: final sentence flagged 0, any candidate flagged 4; noise/silence non-empty output 1/14, tier != none 1/14 | **FAIL** |
+| Latency: route() total under the 3 s budget (asr + match + correct) | speech clips total p50 2818.2 / p95 8157.1 ms (all 97); excluding the 4 language-switch model reloads p50 2811.3 / p95 6472.0 ms; over 3 s: 42 (steady-state 38) | **PASS at p50, FAIL at p95 in this run; earlier run with a lighter shared-GPU load: p50 1153.1 / p95 2492.5 ms** |
+
+### 1. Phrase bank (take 1 enrols / take 2 queries and reverse)
+
+44 clips, 22 phrases (hi+en mixed in one bank), 44 queries. Chance: top-1 4.5%, top-3 13.6%. Bar: top-1 >= 75%, top-3 >= 90%. The two directions reuse the same 44 clips, so queries are not independent: Wilson CIs below treat them as independent (optimistic); the phrase-clustered bootstrap column is the more honest interval.
+
+**Mouth framing of the new videos (AVSR worker stats)**
+
+- 44/44 videos processed, 8064 frames; face detected in 98.5% of frames; mouth in frame in 98.5% of frames (pooled); per clip min/median/max 0.814/1.0/1.0; 44/44 clips at >= 50% (counts as fully reliable), 2 below 90%. Old videos: mouth in frame for 0-9 % of frames (hi 0 %, en normal 8.8 %).
+
+| Scorer | Top-1 [Wilson 95%] | Top-1 cluster-boot 95% | Top-3 [Wilson 95%] | Top-3 cluster-boot 95% | hi top-1/top-3 (n) | en top-1/top-3 (n) |
+|---|---|---|---|---|---|---|
+| Audio, mean-pool | 45.5% (20/44) [32-60] | [27, 64] | 59.1% (26/44) [44-72] | [41, 77] | 53.3%/66.7% (30) | 28.6%/42.9% (14) |
+| Audio, DTW | 75.0% (33/44) [61-85] | [64, 84] | 84.1% (37/44) [71-92] | [75, 93] | 76.7%/90.0% (30) | 71.4%/71.4% (14) |
+| Visual, mean-pool | 6.8% (3/44) [2-18] | [0, 18] | 18.2% (8/44) [10-32] | [4, 36] | 10.0%/26.7% (30) | 0.0%/0.0% (14) |
+| Visual, DTW | 6.8% (3/44) [2-18] | [0, 14] | 18.2% (8/44) [10-32] | [9, 27] | 6.7%/13.3% (30) | 7.1%/28.6% (14) |
+| Fused, production default params (not tuned here) | 72.7% (32/44) [58-84] | [61, 84] | 84.1% (37/44) [71-92] | [75, 93] | 73.3%/90.0% (30) | 71.4%/71.4% (14) |
+| **Fused, params tuned by leave-one-phrase-out CV** | 77.3% (34/44) [63-87] | [66, 86] | 84.1% (37/44) [71-92] | [75, 93] | 80.0%/90.0% (30) | 71.4%/71.4% (14) |
+
+Fusion parameters per LOPO fold (distinct values across the 22 folds): w_max: 0.1; slope: 0.0; q0: 0.2; audio_scorer: dtw; visual_scorer: mean. Mean query audio quality q_a 0.876, mean visual reliability r_v 0.985.
+
+**Accuracy by query audio quality (tertiles of q_a)** - chart `docs/charts/phrasebank_quality.png`
+
+| Bin | q_a range | n | Audio DTW top-1/top-3 | Visual mean top-1/top-3 | Fused (CV) top-1/top-3 |
+|---|---|---|---|---|---|
+| low | 0.72-0.86 | 15 | 80.0%/86.7% | 6.7%/20.0% | 80.0%/86.7% |
+| mid | 0.86-0.90 | 14 | 78.6%/85.7% | 14.3%/14.3% | 78.6%/85.7% |
+| high | 0.90-0.96 | 15 | 66.7%/80.0% | 0.0%/20.0% | 73.3%/80.0% |
+
+Router acceptance gate (z >= 2.0, margin >= 0.3, default-params fused scores): accepted 19/44, precision of accepted 100.0%.
+
+![phrase bank accuracy vs audio quality](charts/phrasebank_quality.png)
+
+### 2. Personal LoRA, held-out sentences (independent recompute)
+
+Held-out = sentences with split=test in `eval/personal_sentences.csv`: hi n=7, en n=8 clips, speaker dhruv, style mumbled (simulated). Top-1 and oracle best-of-5 WER/CER (normalised as documented), guarded decoder, n-best 5, adapters forced. Test set identical to the engineer's: True. Same-text overlap with training/other sets: {"hi": {"test_refs": 7, "also_in_personal_train_refs": 0, "also_in_phrasebank_texts": 0, "also_in_older_eval_refs": 0}, "en": {"test_refs": 8, "also_in_personal_train_refs": 0, "also_in_phrasebank_texts": 0, "also_in_older_eval_refs": 0}}. Not covered by that check: the held-out sentences come from the same recording session and room as the training takes (sentence-held-out, not session-held-out).
+
+| Lang | Adapter | WER | CER | oracle WER (best of 5) | oracle CER | dWER vs base [paired boot 95% CI] | clips better/worse/same |
+|---|---|---|---|---|---|---|---|
+| hi (n=7, 35 words) | base | 62.9% | 42.8% | 51.4% | 33.3% | (reference) |  |
+| hi (n=7, 35 words) | VAANI_HI | 71.4% | 40.2% | 62.9% | 35.2% | +0.086 [-0.0323, 0.2286] | 1/3/3 |
+| hi (n=7, 35 words) | DHRUV_HI | 60.0% | 42.8% | 48.6% | 31.4% | -0.029 [-0.1471, 0.0968] | 3/2/2 |
+| hi (n=7, 35 words) | DHRUV_HI_VAANI | 48.6% | 34.6% | 31.4% | 20.1% | -0.143 [-0.4706, 0.1333] | 4/2/1 |
+| en (n=8, 47 words) | base | 51.1% | 40.9% | 44.7% | 36.1% | (reference) |  |
+| en (n=8, 47 words) | DHRUV_EN | 40.4% | 33.2% | 29.8% | 23.1% | -0.106 [-0.4186, 0.098] | 2/1/5 |
+
+Pooled live adapters (hi DHRUV_HI_VAANI + en DHRUV_EN) vs base, 15 clips: dWER -0.122, bootstrap 95% CI [-0.3418, 0.0526], clips better/worse/same [6, 3, 6], two-sided sign test p = 0.508.
+Agreement with `logs/personal_ablation.json`: 6 rows compared, max |dWER| 0.0, max |dCER| 0.0; mismatches: none.
+The four hi adapters were all scored on the same 7 clips and the best-looking one is the live one, so the hi gain is subject to a mild selection effect (the engineer states the choice was made on a validation carve-out, not on these clips).
+
+### 3. Router: filler / hallucination check and tier distribution
+
+`ankahi.router.route(..., user_id='dhruv')`, production adapter flags (not forced). 111 utterances. Detectors are independent of the project's guard: independent: filler-only token list, known Whisper hallucination phrases, word/2-gram/3-gram loops, gzip ratio>2.4 (>=40 bytes), one-word majority; applied to the final sentence, ASR top-1 and every candidate. Backends used: {'none': 14, 'ollama': 61, 'skip': 36}. Adapters seen: {'hi': ['DHRUV_HI_VAANI', 'None'], 'en': ['DHRUV_EN', 'None']}.
+
+| Group | N | tiers | final sentence flagged | any text flagged | empty final | route() total p50 / p95 ms |
+|---|---|---|---|---|---|---|
+| noise_silence | 14 | {'none': 13, 'correct': 1} | 0 | 0 | 13 | 1.2 / 1743.4 |
+| older_eval_normal | 20 | {'phrasebank+correct': 2, 'correct': 4, 'asr': 14} | 0 | 2 | 0 | 1986.0 / 5354.6 |
+| older_eval_slurred | 20 | {'correct': 15, 'phrasebank+correct': 3, 'asr': 1, 'none': 1} | 0 | 1 | 1 | 3415.0 / 7056.2 |
+| older_eval_whisper | 20 | {'phrasebank+correct': 2, 'correct': 4, 'asr': 14} | 0 | 0 | 0 | 1825.7 / 4381.1 |
+| personal_heldout | 15 | {'correct': 8, 'phrasebank+correct': 3, 'asr': 4} | 0 | 0 | 0 | 3168.1 / 89481.5 |
+| phrasebank_take2_with_take1_bank | 22 | {'correct': 8, 'phrasebank+correct': 11, 'asr': 3} | 0 | 1 | 0 | 4120.8 / 10784.9 |
+| **all speech** | 97 | {'correct': 39, 'phrasebank+correct': 21, 'asr': 36, 'none': 1} | 0 | 4 | 1 | 2818.2 / 8157.1 |
+| **all** | 111 | {'correct': 40, 'phrasebank+correct': 21, 'asr': 36, 'none': 14} | 0 | 4 | 14 | 2741.1 / 7382.9 |
+
+Noise/silence snippets that produced text: `breathing_like_-30dB_hi` tier correct, reject_reason None, conf 0.649, needs_confirm True
+
+Runs over 3 s: personal_heldout/`p08_hi` (language switch) total 272232.0 ms (asr 270477.6, correct 1568.3); personal_heldout/`p09_hi` total 5913.3 ms (asr 4582.6, correct 1217.6); personal_heldout/`p10_hi` total 7255.5 ms (asr 5603.8, correct 1526.7); personal_heldout/`p11_hi` total 5042.1 ms (asr 5040.9, correct 0.9); personal_heldout/`p13_hi` total 3168.1 ms (asr 1145.1, correct 1859.7); personal_heldout/`p14_hi` total 6157.1 ms (asr 6155.9, correct 0.8); older_eval_normal/`o30_hi` total 3124.1 ms (asr 1317.3, correct 1710.4); older_eval_normal/`o31_hi` total 6680.4 ms (asr 4974.1, correct 1495.0); older_eval_normal/`o32_hi` total 5284.8 ms (asr 5283.7, correct 0.8); older_eval_normal/`o38_hi` total 3211.1 ms (asr 3209.8, correct 0.9); older_eval_slurred/`o40_hi` total 4082.6 ms (asr 1483.6, correct 2491.8); older_eval_slurred/`o41_hi` total 7032.3 ms (asr 5500.3, correct 1337.2); older_eval_slurred/`o42_hi` total 7510.2 ms (asr 5648.5, correct 1642.1); older_eval_slurred/`o43_hi` total 6333.0 ms (asr 4881.5, correct 1262.2); older_eval_slurred/`o44_hi` total 4708.4 ms (asr 3082.7, correct 1492.1); older_eval_slurred/`o45_hi` total 5171.1 ms (asr 3430.2, correct 1622.4); older_eval_slurred/`o46_hi` total 4595.6 ms (asr 2994.3, correct 1466.5); older_eval_slurred/`o47_hi` total 4903.0 ms (asr 3229.1, correct 1466.5); older_eval_slurred/`o48_hi` total 3851.1 ms (asr 3849.7, correct 0.9); older_eval_slurred/`o49_hi` total 4767.7 ms (asr 2787.7, correct 1773.4); older_eval_whisper/`o50_hi` total 4372.1 ms (asr 2905.4, correct 1372.6); older_eval_whisper/`o51_hi` total 4551.3 ms (asr 2867.5, correct 1476.1); older_eval_whisper/`o54_hi` total 3910.6 ms (asr 1819.5, correct 1877.9); older_eval_whisper/`o55_hi` total 3516.3 ms (asr 3515.1, correct 0.8); older_eval_whisper/`o57_hi` total 4026.0 ms (asr 2200.2, correct 1645.7); noise_silence/`breathing_like_-30dB_hi` total 4134.7 ms (asr 2256.0, correct 1771.2); personal_heldout/`p00_en` (language switch) total 11159.9 ms (asr 9088.9, correct 1948.0); personal_heldout/`p01_en` total 3191.5 ms (asr 1295.6, correct 1779.4); phrasebank_take2_with_take1_bank/`pb02` (language switch) total 10744.7 ms (asr 7583.1, correct 2882.7); phrasebank_take2_with_take1_bank/`pb03` total 4833.3 ms (asr 3119.7, correct 1539.2); phrasebank_take2_with_take1_bank/`pb04` total 5335.2 ms (asr 3512.4, correct 1689.7); phrasebank_take2_with_take1_bank/`pb05` total 3784.1 ms (asr 1795.5, correct 1914.8); phrasebank_take2_with_take1_bank/`pb06` total 3995.6 ms (asr 2421.5, correct 1343.6); phrasebank_take2_with_take1_bank/`pb07` total 4895.8 ms (asr 2751.9, correct 1910.5); phrasebank_take2_with_take1_bank/`pb08` total 4462.9 ms (asr 2813.1, correct 1441.9); phrasebank_take2_with_take1_bank/`pb09` total 4027.5 ms (asr 2465.3, correct 1350.2); phrasebank_take2_with_take1_bank/`pb10` total 4710.1 ms (asr 2915.7, correct 1588.4); phrasebank_take2_with_take1_bank/`pb11` total 4214.0 ms (asr 2455.8, correct 1489.6); phrasebank_take2_with_take1_bank/`pb12` total 4392.2 ms (asr 2610.4, correct 1533.4); phrasebank_take2_with_take1_bank/`pb13` total 3901.0 ms (asr 2265.7, correct 1374.0); phrasebank_take2_with_take1_bank/`pb15` total 13902.5 ms (asr 13901.9, correct 0.5); phrasebank_take2_with_take1_bank/`pb22` total 4993.1 ms (asr 1423.6, correct 3355.2); phrasebank_take2_with_take1_bank/`pb01` (language switch) total 10787.0 ms (asr 8854.2, correct 1757.4)
+
+Noise/silence snippets (14): non-empty output 1, tier other than none 1. Real speech routed to tier none: 1/97. Consistency: tier none with text 0, empty final outside tier none 0. Phrase-bank group: final sentence equals the phrase 15/22, phrase among candidates 18/22.
+
+Flagged items (ids only):
+
+- older_eval_normal `o00_en` tier correct: final [], other {'cand1': ['known_hallucination[thank you]']}
+- older_eval_normal `o01_en` tier correct: final [], other {'cand2': ['known_hallucination[thank you]']}
+- older_eval_slurred `o19_en` tier correct: final [], other {'cand2': ['known_hallucination[thanks]']}
+- phrasebank_take2_with_take1_bank `pb17` tier correct: final [], other {'cand2': ['known_hallucination[thank you]']}
+
+Earlier run (same code path, lighter GPU load, before the shared-GPU LoRA training started; 111 utterances): asr p50/p95 530.3/1375.6 ms; match p50/p95 200.2/224.4 ms; correct p50/p95 800.9/970.9 ms; total p50/p95 1153.1/2492.5 ms; speech clips over 3 s: 5/97. Its filler/loop counts: final sentence flagged 0, any candidate flagged 4, noise/silence non-empty 1/14. run 1 (16:05-16:08 IST): before the Vaani LoRA training started on the shared GPU (16:17). Ollama read-timed-out once (warm-up call); an OpenAI cloud retry fired on that warm-up call (private n-best text left the machine once; fixed in later runs with ANKAHI_CLOUD_RETRY=0). Detectors did not log the matched pattern in this run.
+
+### 4. Per-stage latency (ms) on these runs vs the 3 s budget
+
+wall time of route() per utterance (asr + match + correct); GPU/Ollama shared with the live backend; excludes capture, VAD and TTS. Warm-up call per language excluded.
+
+| Set | N | asr p50/p95 | match p50/p95 (N) | correct p50/p95 | total p50/p95 | over 3 s |
+|---|---|---|---|---|---|---|
+| all speech | 97 | 1726.5 / 6441.3 | 206.3 / 261.0 (61) | 1284.8 / 1911.4 | 2818.2 / 8157.1 | 42 |
+| noise/silence | 14 | 0.8 / 1028.0 | 97.8 / 106.3 (2) | 0.5 / 620.6 | 1.2 / 1743.4 | 1 |
+| noise_silence | 14 | 0.8 / 1028.0 | 97.8 / 106.3 (2) | 0.5 / 620.6 | 1.2 / 1743.4 | 1 |
+| older_eval_normal | 20 | 1381.7 / 4989.6 | 207.1 / 216.9 (6) | 0.8 / 1505.8 | 1986.0 / 5354.6 | 4 |
+| older_eval_slurred | 20 | 1907.5 / 5507.7 | 194.4 / 217.3 (19) | 1393.8 / 1809.3 | 3415.0 / 7056.2 | 10 |
+| older_eval_whisper | 20 | 1402.3 / 2935.9 | 190.8 / 211.5 (6) | 0.8 / 1657.3 | 1825.7 / 4381.1 | 5 |
+| personal_heldout | 15 | 1433.2 / 87505.5 | 185.7 / 256.5 (11) | 1322.5 / 1886.2 | 3168.1 / 89481.5 | 8 |
+| phrasebank_take2_with_take1_bank | 22 | 2438.7 / 8790.6 | 221.2 / 269.3 (19) | 1485.4 / 2834.3 | 4120.8 / 10784.9 | 15 |
+
+<!-- quality_bar:end -->
+
 ## Attribution
 
 Clean audio and reference transcripts: Google FLEURS (Conneau et al., 2022), CC-BY-4.0; clip
