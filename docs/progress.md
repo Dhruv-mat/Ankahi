@@ -264,3 +264,8 @@
 - Done since last check: v2_xl 5-fold CV (ad98ab5): personal Hindi LoRA on top of VAANI_HI_XL scored 49.7 % vs v1 52.5 % top-1 WER (CI [−11.2, +5.2], n.s.; best-of-5 worse, 41.5 vs 39.3 %). User decided: **v1 stays live**, v2_xl recorded as candidate in eval/model_registry.json.
 - In progress: no LoRA training running (last job cv_v2_xl fold4 finished 18:57, no stall/crash). Next: pitch deck text.
 - Blockers: none. User-side: deck review, demo video, PIN rotation + flipping repo public.
+
+**29 Nov 19:41 IST**
+- Done since last check: nothing new (idle since the 19:21 update; v1 live, v2_xl candidate, all work pushed).
+- In progress: no LoRA training running (last job finished 18:57, no stall/crash). Pitch deck text not started yet.
+- Blockers: none. User-side: deck review, demo video, PIN rotation + flipping repo public.
