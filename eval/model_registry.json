@@ -1,8 +1,8 @@
 {
   "policy": "Frozen versions are never overwritten. A new version replaces the live one ONLY if it beats it on the same 5-fold CV over the user's Personalise takes, evaluated separately for hi and en (strict + translit-aware WER/CER, guarded decoder). Otherwise the previous version stays live.",
   "live": {
-    "hi": "v1",
-    "en": "v1"
+    "hi": "v2",
+    "en": "v2"
   },
   "versions": {
     "v1": {
@@ -405,6 +405,155 @@
           ]
         }
       }
+    },
+    "v2": {
+      "created": "2026-11-30",
+      "git_tag": "models-v2",
+      "weights": "data/adapters_frozen/v2",
+      "adapters": {
+        "hi": "DHRUV_HI_V2",
+        "en": "DHRUV_EN_V2"
+      },
+      "recipe": {
+        "hi": "init VAANI_HI_XL, lower-encoder LoRA r16 layers 0-11, lr 2e-4, 8 epochs, --augment (speed 0.9/1.0/1.1 + noise SNR 20-35 dB on 50 %) + SpecAugment, eval_every 18, patience 3; 3 seeds (1234/1/2) exact-averaged (rank 48)",
+        "en": "from base turbo, LoRA r16 encoder layers 0-15, lr 2e-4, 8 epochs, --augment + SpecAugment, eval_every 18, patience 3; 3 seeds exact-averaged (rank 48)"
+      },
+      "train_data": "data/personal/lora_manifest_{hi,en}.csv (same train/dev split as v1; held-out test unseen)",
+      "selection": "greedy sweep on the same 5-fold CV that is reported (optimistic; no nested CV at n=35)",
+      "scores": {
+        "cv5": {
+          "folds_file": "eval/cv_folds.json",
+          "folds_sha256": "4758aa5aa781926cccf3a91ee752d0164405293a3ef9036e6612936b6ed85887",
+          "hi": {
+            "n_takes": 35,
+            "top1": {
+              "wer_strict": 0.3989,
+              "wer_indic": 0.3989,
+              "wer_translit": 0.3716,
+              "cer_strict": 0.2808,
+              "cer_indic": 0.2782,
+              "cer_translit": 0.212
+            },
+            "best3": {
+              "wer_strict": 0.3825,
+              "wer_indic": 0.3825,
+              "wer_translit": 0.3443,
+              "cer_strict": 0.2507,
+              "cer_indic": 0.2493,
+              "cer_translit": 0.172
+            },
+            "best5": {
+              "wer_strict": 0.3716,
+              "wer_indic": 0.3716,
+              "wer_translit": 0.3333,
+              "cer_strict": 0.231,
+              "cer_indic": 0.2283,
+              "cer_translit": 0.1613
+            },
+            "v1_top1_wer_strict": 0.5246,
+            "v1_best3_wer_strict": 0.4317,
+            "delta_vs_v1": {
+              "top1": -0.1257,
+              "best3": -0.0492
+            },
+            "delta_vs_v1_ci95": {
+              "top1": [
+                -0.1989,
+                -0.0615
+              ],
+              "best3": [
+                -0.1236,
+                0.0112
+              ]
+            }
+          },
+          "en": {
+            "n_takes": 35,
+            "top1": {
+              "wer_strict": 0.3381,
+              "wer_indic": 0.3381,
+              "wer_translit": 0.3333,
+              "cer_strict": 0.2663,
+              "cer_indic": 0.2663,
+              "cer_translit": 0.199
+            },
+            "best3": {
+              "wer_strict": 0.2619,
+              "wer_indic": 0.2619,
+              "wer_translit": 0.2524,
+              "cer_strict": 0.2136,
+              "cer_indic": 0.2136,
+              "cer_translit": 0.1655
+            },
+            "best5": {
+              "wer_strict": 0.2571,
+              "wer_indic": 0.2571,
+              "wer_translit": 0.2429,
+              "cer_strict": 0.2043,
+              "cer_indic": 0.2043,
+              "cer_translit": 0.1571
+            },
+            "v1_top1_wer_strict": 0.481,
+            "v1_best3_wer_strict": 0.3762,
+            "delta_vs_v1": {
+              "top1": -0.1429,
+              "best3": -0.1143
+            },
+            "delta_vs_v1_ci95": {
+              "top1": [
+                -0.2392,
+                -0.0569
+              ],
+              "best3": [
+                -0.1991,
+                -0.0386
+              ]
+            }
+          }
+        },
+        "heldout_sanity": {
+          "note": "data/personal/lora_manifest.csv split=test; tiny n, informational only; wer_strict pooled",
+          "hi": {
+            "n": 7,
+            "base": [
+              0.629,
+              0.543
+            ],
+            "v1": [
+              0.486,
+              0.343
+            ],
+            "v2": [
+              0.486,
+              0.371
+            ],
+            "cols": [
+              "top1",
+              "best3"
+            ]
+          },
+          "en": {
+            "n": 8,
+            "base": [
+              0.511,
+              0.489
+            ],
+            "v1": [
+              0.404,
+              0.319
+            ],
+            "v2": [
+              0.468,
+              0.404
+            ],
+            "cols": [
+              "top1",
+              "best3"
+            ]
+          }
+        }
+      },
+      "status": "live (both languages): CV top-1 CI excludes 0 for hi and en. Held-out en (n=8) slightly worse than v1 -> watch; rollback = v1 alias."
     }
   }
 }

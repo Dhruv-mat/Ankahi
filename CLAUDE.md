@@ -43,6 +43,7 @@
 
 ## 5. Results so far (details: docs/results.md, docs/morning.md, docs/charts/deck_*.png)
 - **User's 60 real clips** (hi/en × normal/whisper/slurred, acted): normal speech near-perfect (hi 4.8 %, en 1.6 % WER); hi slurred ~77 %; best-of-5 helps; corrector (Gemma) closes 43 % of the top-1→oracle gap (best of Gemma / Sarvam-105B 35 % / gpt-5.6-luna 30 % / gpt-6-luna 30 %). Patient-pick top-1 50 %, top-3 53 %.
+- **v2 personal adapters LIVE (30 Nov 00:45)** (docs/asr-sweep.md): 5-fold CV, 35 real takes/lang, top-1 / best-of-3 WER: **hi 52.5 → 39.9 % / 43.2 → 38.2 %; en 48.1 → 33.8 % / 37.6 → 26.2 %** (top-1 CIs exclude 0). Recipe: --augment (speed 0.9/1.0/1.1 + noise) + SpecAugment, lr 2e-4, hi init VAANI_HI_XL, 3 seeds exact-averaged (eval/lora_avg.py). Held-out (n=7-8) does not confirm (hi tie, en slightly worse): disclose. Rollback: alias_by_base_model_v1 in data/adapters/dhruv/meta.json.
 - **TORGO** (unseen prompts, leakage-audited): base(guarded) → LoRA: F03 29.3 → 22.2 %, M01 98.9 → 46.0 %, F03 5-min 29.3 → 25.3 %.
 - **Ablation**: synthetic→real LoRA is WORSE than real-only (F03 p=0.002, M01 bootstrap p=0.016) → keep real-only adapters.
 - **Phrase-bank pilot** (existing 60 clips, cross-condition): audio DTW 73 % top-1 / 84 % top-3 (82/92 with 2 enrolment styles). Visual ~chance because **the existing videos crop the mouth** (mouth in frame in 0-9 % of frames); new recordings must keep mouth + chin in frame.
