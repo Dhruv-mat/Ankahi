@@ -17,10 +17,12 @@ from __future__ import annotations
 
 import difflib
 import logging
+import os
 import re
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 
+from ankahi import config
 from ankahi.asr.metrics import normalize
 from ankahi.correct import backends
 from ankahi.correct.backends import BackendError, MockBackend, get_backend, ollama_warmup
@@ -148,6 +150,9 @@ def _skip(asr: ASRResult, vocab: list[str], history: list[str], weights: list[fl
     )
 
 
+CLOUD_RETRY = os.getenv("ANKAHI_CLOUD_RETRY", "1") != "0"
+
+
 def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str, prompt_version: str, skip: bool = True) -> dict:
     hyps = asr.hypotheses
     weights = hypothesis_weights([h.score for h in hyps])
@@ -172,6 +177,11 @@ def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str,
             reply = validate_reply(raw)
             sentence, llm_conf = reply.sentence, reply.confidence
     except BackendError as e:
+        # Local Gemma unreachable/timed out: retry once in the cloud (transcript TEXT only, never audio)
+        # before giving up to top-1. Disable with ANKAHI_CLOUD_RETRY=0 for fully-offline/private use.
+        if backend == "ollama" and CLOUD_RETRY and config.OPENAI_API_KEY:
+            log.warning("ollama failed (%s); retrying with openai", e)
+            return _correct(asr, history, vocab, "openai", prompt_version, skip=False)
         return _fallback(asr, weights, str(e))
     except ValueError as e:  # pydantic.ValidationError is a ValueError
         msg = e.errors()[0].get("msg", e) if isinstance(e, ValidationError) else e

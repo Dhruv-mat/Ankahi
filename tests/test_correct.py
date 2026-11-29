@@ -79,6 +79,13 @@ GARBAGE = {
 }
 
 
+
+@pytest.fixture(autouse=True)
+def _no_cloud_retry(monkeypatch):
+    """Tests must never reach a real cloud API; the retry test opts back in explicitly."""
+    monkeypatch.setattr(corr, "CLOUD_RETRY", False)
+
+
 class FakeBackend:
     name = "ollama"
 
@@ -658,3 +665,44 @@ def test_low_agreement_confirms(fake):
     asr = mk("en", [("I want water", -0.3), ("send the nurse now", -0.35), ("call my son", -0.4)])
     fake({"choice": 0, "edit": None, "confidence": 0.99})
     assert correct(asr, [], []).needs_confirm
+
+
+# --- local Gemma down -> one cloud retry (text only) ---
+
+def test_ollama_failure_retries_openai(monkeypatch):
+    from ankahi import config
+    from ankahi.correct.backends import BackendError
+
+    class Down:
+        name = "ollama"
+        schema = None
+        def chat(self, messages):
+            raise BackendError("connection refused")
+
+    class Cloud:
+        name = "openai"
+        schema = None
+        def chat(self, messages):
+            return {"choice": 0, "edit": None, "confidence": 0.9}
+
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(corr, "CLOUD_RETRY", True)
+    monkeypatch.setattr(corr, "get_backend", lambda backend, top1: Down() if backend == "ollama" else Cloud())
+    asr = mk("en", [("I need some water", -0.3), ("I need sum water", -0.9)])
+    c = correct(asr, [], [], skip=False)
+    assert c.backend == "openai" and c.sentence == "I need some water"
+
+
+def test_ollama_failure_without_cloud_falls_back_to_top1(monkeypatch):
+    from ankahi.correct.backends import BackendError
+
+    class Down:
+        name = "ollama"
+        schema = None
+        def chat(self, messages):
+            raise BackendError("connection refused")
+
+    monkeypatch.setattr(corr, "CLOUD_RETRY", False)
+    monkeypatch.setattr(corr, "get_backend", lambda backend, top1: Down())
+    c = correct(mk("en", [("I need some water", -0.3)]), [], [], skip=False)
+    assert c.mode == "fallback_top1" and c.needs_confirm
