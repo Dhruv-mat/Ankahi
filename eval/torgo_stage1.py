@@ -136,6 +136,14 @@ def run_loso(speakers: list[str]) -> None:
     for s in speakers:
         if not (tv.ADIR / s / "stack_s1234" / "meta.json").exists():
             continue
+        # the comparison row needs item 1's v2 seed-1234 adapter; without it the decoder would silently use the base
+        # model, so wait for it (item 1 runs in parallel), up to 2 h
+        t_wait = time.time()
+        while not (tv.ADIR / s / "v2_s1234" / "adapter_model.safetensors").exists() and time.time() - t_wait < 7200:
+            time.sleep(60)
+        if not (tv.ADIR / s / "v2_s1234" / "adapter_model.safetensors").exists():
+            print(f"skip {s}: item-1 v2_s1234 adapter missing", flush=True)
+            continue
         # make the LOSO stage-1 adapter visible next to the speaker's adapters for decoding
         link = tv.ADIR / s / "stage1_loso"
         if not link.exists():
