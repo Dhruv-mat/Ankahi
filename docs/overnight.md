@@ -12,9 +12,9 @@ No SAP / UASpeech or any dataset needing a signed agreement. Sonnet subagents, o
 | # | Item | Status | Result / notes |
 |---|---|---|---|
 | 0 | Resume script + Task Scheduler job | DONE 02:09 | `scripts/resume_overnight.ps1`, task `AnkahiResumeOvernight` every 30 min until 10:00; busy = newest transcript < 15 min old or previous resume alive; log `logs/resume.log`; tested (dry-run skip + headless `claude -p` OK + install) |
-| 1 | TORGO: v2 recipe on every dysarthric speaker | TODO | |
+| 1 | TORGO: v2 recipe on every dysarthric speaker | RUNNING (02:10) | `eval/torgo_v2.py` (branch overnight) detached in the worktree, pid in worktree logs/torgo_v2.pid; caches data/adapters_torgo, data/cv/torgo_v2; re-run is idempotent (skips finished adapters/decodes) |
 | 2 | Error analysis + TORGO-dysarthric stage-1 (LOSO) + stacking; promote only if beats v2 on CV AND fresh held-out AND normal speech not worse | TODO | |
-| 3 | Honest check (nested / fresh split) for v2/v3 settings | TODO | |
+| 3 | Honest check (nested / fresh split) for v2/v3 settings | PART 1 DONE 02:20 | docs/honest-check.md (6fbe3a4): nested hi 44.8 % (vs naive 39.9 %), en 33.8 % (= naive); still to add: held-out + TORGO v1-vs-v2 recipe check |
 | 4 | Demo assets: 3 Playwright 1080p recordings → media/demo_raw/ (not committed) | TODO | |
 | 5 | Judge-readiness: Docker smoke on final commit (fresh clone, no .env, no GPU); README/ARCHITECTURE/RESULTS polish; pre-public checklist (do NOT rotate PIN / go public) | TODO | |
 | 6 | Low-risk UI polish on branch (top-3 + "didn't catch that" on phone, consent tidy); merge only if all tests pass | TODO | |
@@ -25,3 +25,4 @@ Live ASR = v2 (`DHRUV_HI_V2` / `DHRUV_EN_V2`, alias `data/adapters/dhruv/meta.js
 
 ## Log
 - 02:09 item 0 done; worktree + branch `overnight` created.
+- 02:10 item 1 launched (2 GPU workers). 02:20 item 3 nested check done. 02:22 item 6 delegated to app-engineer (Sonnet) in the worktree.
