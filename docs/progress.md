@@ -229,3 +229,8 @@
 - Done since last check: router + confidence-aware v3 prompt (v3 not default until compared) + optional video for matching (4fc8a86); phrase bank switched to 2 takes per phrase and made the default session (v2026-11-29c, live on Vercel + backend); orphaned GPU decode job stopped.
 - In progress: personal LoRA on the user's 70 Personalise takes (lower encoder; hi base + Vaani+personal, en), with a held-out ablation; Vaani dev evaluation finishing. **No personal training has logged a step yet (waiting for GPU memory); Vaani stage-1 finished earlier (best val 0.1805).**
 - Blockers: the user's Phrase-bank recordings (0 of 60 so far).
+
+**29 Nov, 16:11 IST**
+- Done since last check: personal LoRA live for user "dhruv" (hi DHRUV_HI_VAANI, en DHRUV_EN; app default user = dhruv) (9027b88); Vaani stage-1 committed (1293047); "Personalise: Hindi only" recorder option (0483c64, live).
+- In progress (Hindi top priority): Hinglish-aware metrics (Indic normaliser + transliteration-aware WER/CER); Vaani scale-up to ~15-20 h + IndicVoices check; quality-bar evaluation (phrase bank 22×2 takes, filler check, latency). **LoRA: VAANI_HI_XL has not logged a step yet (data prep/download stage); last finished run DHRUV_EN (DONE 15:47). Nothing stalled or crashed.**
+- Blockers: ~30 more Hindi Personalise sentences from the user (35 Hindi takes so far); spend check.
