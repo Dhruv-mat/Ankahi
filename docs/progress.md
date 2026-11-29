@@ -139,3 +139,8 @@
 - Done since last check: Hindi included in the synthetic stress test (576 clips total; SYNTHETIC) and morning.md updated (b684d52). **The overnight plan is complete:** steps 1–4 are committed, reviewed and pushed; 133/133 tests pass.
 - In progress: nothing running. No LoRA training (all runs DONE; ablation driver finished 05:26).
 - Blockers (on the user, see docs/morning.md): Indic Parler-TTS access for HF account `dhruvxxx`; Vercel/Cloudflare logins; listen checks; consent screen for the user's own voice.
+
+**29 Nov, 07:11 IST**
+- Done since last check: nothing new (overnight plan complete; see the 06:41 entry and docs/morning.md).
+- In progress: nothing running. No LoRA training (last entry: ABLATION DRIVER FINISHED, 05:26).
+- Blockers: unchanged, on the user (Indic Parler access for `dhruvxxx`, Vercel/Cloudflare logins, listen checks, consent screen).
