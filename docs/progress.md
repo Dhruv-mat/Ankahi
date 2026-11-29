@@ -249,3 +249,8 @@
 - Done since last check: 5-fold CV harness committed (66eafaf): fixed sentence-disjoint folds, 35 hi + 35 en takes, 7 per fold.
 - In progress: **VAANI_HI_XL: 17:41:01 VAANI_HI_XL: step 2040/3412 ep 1.20 loss 0.1812 val None best 0.1750 4805s.** **CV run: 17:34:06 DONE cv_v1_en_personal_f4.** Both healthy, neither stalled. Results land in logs/cv_personal.json + the registry.
 - Blockers: none for the running jobs.
+
+**29 Nov 18:11 IST**
+- Done since last check: v1 5-fold CV scores committed (1777031; en personal 58.1→48.1 % WER, CI excludes 0; hi Vaani+personal 55.2→52.5 %, n.s.). Docker deliverable pushed (8e634e5): `docker compose up` serves the app on :3000 with no .env, fallback mode + "Key not set" banner, verified judge-style.
+- In progress: **VAANI_HI_XL: 18:11:03 step 2790/3412 ep 1.64 loss 0.1983, best val 0.1739. Healthy, not stalled (log updating every ~30 s, 622 steps left at ~3 s/step, ETA ~18:45 IST).** Hindi corrector comparison (Gemma vs Sarvam-105B, Hinglish prompt) agent still running.
+- Blockers: none for running jobs. User-side: pitch deck review, demo video, PIN rotation + flipping repo public.
