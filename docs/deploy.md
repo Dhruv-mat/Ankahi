@@ -11,6 +11,13 @@ Suggested hostnames:
 Both the tunnel route and the CNAME have to live in the DNS zone for `dhruvtoocool.in`. If that zone is
 on Cloudflare (needed for `cloudflared tunnel route dns`), add the Vercel CNAME there too.
 
+## Current live setup (29 Nov 2026)
+
+- **Frontend**: Vercel project `ankahi` (account dhruv-mat), production at **https://ankahi.dhruvtoocool.in** (also ankahi-ruddy.vercel.app). The domain's nameservers are already Vercel's (ns1/ns2.vercel-dns.com), so Vercel serves the subdomain directly; no GoDaddy record needed. Vercel env: `SARVAM_API_KEY`, `ANKAHI_API_TOKEN` (secrets), `VITE_API_BASE` = desktop tunnel URL. Cloud fallback functions live in `web/api/fallback/`.
+- **Backend**: the desktop via a Cloudflare *quick* tunnel (`scripts/serve_remote.ps1`). A Cloudflare *named* tunnel on `api.ankahi.dhruvtoocool.in` needs the zone's DNS on Cloudflare, which it isn't (DNS is at Vercel), so it's not used. If the quick-tunnel URL changes, run `scripts/set_backend_url.ps1` (updates `VITE_API_BASE` and redeploys).
+- **CORS**: `.env` `ANKAHI_ALLOWED_ORIGINS` includes https://ankahi.dhruvtoocool.in and https://ankahi-ruddy.vercel.app.
+- The tunnel URL is in the public JS bundle (not in git, not rendered in the UI); the backend is PIN-protected with a lockout.
+
 ## Before the repo goes public or the demo is recorded
 
 1. **Change the PIN / API token** (currently a short PIN, protected by a 10-tries lockout): put a new value in `.env` (`py -c "import secrets; print(secrets.token_urlsafe(24))"` → `ANKAHI_API_TOKEN=`), then restart the backend (`scripts\serve_remote.ps1 -Stop`, then start it again). The old token stops working immediately.

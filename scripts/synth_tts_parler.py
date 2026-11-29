@@ -10,7 +10,7 @@ Each sentence is rendered once with one named speaker (rotating through the
 speakers listed on the model card for that language) and a description whose
 pace / pitch / expressiveness varies mildly per clip.  Output 16 kHz mono
 PCM_16 at data/synthetic/clean/{lang}/{id}.wav plus a sidecar {id}.json (voice,
-description, seed, duration, checks).  Resumable (existing clips are skipped);
+description, seed, duration, checks).  Resumable (existing clips are skipped); run scripts/tts_langcheck.py synthetic afterwards for the language-ID check;
 failed clips are retried with a new seed up to --attempts times, then logged to
 data/synthetic/clean_failures.jsonl.
 
