@@ -209,3 +209,8 @@
 - Done since last check: Personalise (200 mumbled sentences) + Phrase-bank (30 × 3 styles) recording sessions with framing guide, live at /record (775ce86); Ubuntu 22.04 in WSL2 with GPU visible.
 - In progress: Auto-AVSR setup in WSL2; hallucination guard + biasing + word-level confidence; **Vaani stage-1 LoRA training: step 430/1290 (epoch 1.0), train loss 0.226, val loss 0.186 (new best), 17 min elapsed: healthy, not stalled.**
 - Blockers: the user's Personalise + Phrase-bank recordings (0 takes so far); spend check against the $230 threshold.
+
+**29 Nov, 14:11 IST**
+- Done since last check: Auto-AVSR end to end in WSL2 (worker on :8020, client, public-domain clip read correctly) (70c2abb). Finding: the existing 60 user videos crop the mouth, so their visual features are not usable; the new recordings must keep mouth + chin in frame.
+- In progress: phrase-bank matcher (WavLM audio + AVSR visual + reliability-weighted fusion, pilot on the 60 clips); hallucination guard + biasing; **Vaani stage-1: step 690/1290 (epoch 1.6), train loss 0.208, best val 0.186, 35 min elapsed: healthy, not stalled.**
+- Blockers: the user's Personalise + Phrase-bank recordings (0 takes so far).
