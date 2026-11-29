@@ -239,3 +239,8 @@
 - Done since last check: v1 adapters frozen + model registry + git tag models-v1 (854ecc3); Hindi step 1, Hinglish-aware scoring (measurement artefact only ~1-3 WER pts, so the gap is real) (2d2ed6d); Vaani XL data 18 h, 50 % code-mixed (17c2443); quality-bar evaluation committed (1895317): phrase bank fused 77 % / 84 % top-1/top-3, visual at chance, personal LoRA directional, 0 filler finals.
 - In progress: **VAANI_HI_XL training: step 1590/3412 (epoch 0.93), train loss 0.237, best val 0.1772 (already better than VAANI_HI's 0.1805): healthy, not stalled, and faster now.** The 5-fold CV harness agent was stopped by the API usage cap before writing anything; resuming.
 - Blockers: API usage cap (user raising it); optional IndicVoices click; ~30 more Hindi Personalise sentences.
+
+**29 Nov, 17:11 IST**
+- Done since last check: handoff to the subscription account (CLAUDE.md §9, 125c370).
+- In progress: **VAANI_HI_XL: 17:10:12 VAANI_HI_XL: step 1820/3412 ep 1.07 loss 0.2305 val None best 0.1750 2955s (best val falling, healthy, not stalled).** **5-fold CV harness: 17:11:13 cv_v1_hi_personal_f2: step 12/48 ep 2.00 loss 1.2657 val 1.0313 best 1.0313 17s (running).** Hindi base comparison runs inside the CV job.
+- Blockers: none for the running jobs; optional IndicVoices click; ~30 more Hindi Personalise sentences.
