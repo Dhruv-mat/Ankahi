@@ -38,6 +38,12 @@ REF = {"hi": "hi_vaani_personal", "en": "en_personal"}
 M = "wer_strict"
 
 
+def cfg_name(lang: str, phase: str, label: str) -> str:
+    # language in the name so hi/en configs with the same label never share adapter dirs or result keys
+    # (hi keeps the original names so its cached fold adapters stay valid)
+    return f"sw_{phase}_{label}" if lang == "hi" else f"sw_{phase}_{lang}_{label}"
+
+
 def log(msg: str) -> None:
     line = f"{datetime.now():%Y-%m-%d %H:%M:%S} SWEEP {msg}"
     print(line, flush=True)
@@ -56,7 +62,7 @@ class Sweep:
 
     def score(self, lang: str, label: str, spec: dict | None, phase: str, ref_cfg: str = "v1") -> dict | None:
         """Run one candidate row next to the v1 reference row (cached) and return its metrics + paired deltas."""
-        name = f"sw_{phase}_{label}"
+        name = cfg_name(lang, phase, label)
         rows = {REF[lang]: dict(cv.CONFIGS["v1"]["rows"][REF[lang]], reuse=ref_cfg)}
         if spec is not None:
             rows["cand"] = spec
@@ -104,7 +110,7 @@ def spec_of(rec: dict, lang: str) -> dict:
 
 
 def config_name(rec: dict) -> str:
-    return f"sw_{rec['phase']}_{rec['label']}"
+    return cfg_name(rec["lang"], rec["phase"], rec["label"])
 
 
 def staged(sw: Sweep, lang: str) -> tuple[dict, dict]:
@@ -139,7 +145,7 @@ def staged(sw: Sweep, lang: str) -> tuple[dict, dict]:
         fr_best, fr_w = None, 9.9
         for r in (8, 16, 32):
             consider(f"fresh_r{r}", dict(fresh, rank=r))
-            rec = sw.results["configs"].get(f"sw_sweep_fresh_r{r}")
+            rec = sw.results["configs"].get(cfg_name(lang, "sweep", f"fresh_r{r}"))
             if rec and wer(rec) < fr_w:
                 fr_best, fr_w = dict(fresh, rank=r), wer(rec)
         if fr_best is not None:
@@ -176,7 +182,7 @@ def seeds_and_average(sw: Sweep, lang: str, spec: dict, phase: str, best_rec: di
         s = dict(base_spec, seed=sd)
         label = f"{lang}_seed{sd}"
         out[label] = sw.score(lang, label, s, phase)
-        seed_rows.append((f"sw_{phase}_{label}", "cand"))
+        seed_rows.append((cfg_name(lang, phase, label), "cand"))
     avg = {"lang": lang, "base": base_spec["base"], "average_of": seed_rows, "seed_specs": "see seeds"}
     out[f"{lang}_avg3"] = sw.score(lang, f"{lang}_avg3", avg, phase)
     return out
@@ -270,7 +276,7 @@ def main() -> None:
                       f"(Δ {100 * v['top1']['delta'][M]:+.1f}, CI [{100 * v['top1']['ci95'][M][0]:+.1f}, {100 * v['top1']['ci95'][M][1]:+.1f}]); "
                       f"best-of-3 {100 * b['cand']['best3'][M]:.1f} % vs {100 * b['v1']['best3'][M]:.1f} %. "
                       + ("PROMOTE (CI excludes 0)" if ok else "keep v1 (not reliably better)"))
-        sw.results.setdefault("promote", {})[lang] = {"ok": ok, "config": f"sw_{b['phase']}_{b['label']}", "spec": b["spec"]}
+        sw.results.setdefault("promote", {})[lang] = {"ok": ok, "config": config_name(b), "spec": b["spec"]}
     sw.results["recommendation"] = recd
     sw.results["finished"] = datetime.now().isoformat(timespec="seconds")
     sw.save()

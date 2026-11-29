@@ -294,3 +294,8 @@
 - Done since last check: Hindi sweep (35 real takes, v1 = 52.5 % top-1 / 43.2 % best-of-3): **best so far XL init + augmentation + lr 2e-4 = 42.1 % top-1 / 38.3 % best-of-3, Δ −10.4 pts vs v1, CI [−18.2, −3.7]**; lr 5e-5 49.2 % (n.s.); from-base branch with aug r8 53.0, r16 53.0, r32 49.7 % (all n.s., worse than the XL branch).
 - In progress: **hi from-base r32 layers-6 config, fold 1: step 24/136, loss 0.982 (22:11:17). Healthy, not stalled, 0 sweep crashes.** Next: r32 layers 24, then English stages, seeds + averaging, final phase.
 - Blockers: none. User-side: optional new Personalise takes before ~03:00; deck go-ahead, demo video, PIN rotation + repo public.
+
+**29 Nov 22:43 IST**
+- Done since last check: hi from-base layers sweep: r32 L6 56.8 % (worse), **r32 L24 43.2 % top-1 / 37.2 % best-of-3 (CI excludes 0)**, still behind the hi leader XL+aug+lr 2e-4 (42.1 / 38.3 %). **English: v1 48.1 % top-1 / 37.6 % best-of-3 → aug 35.2 % / 29.1 %, Δ −12.9 pts, CI [−22.9, −3.8].** Found and fixed a naming bug (hi and en configs with the same label shared adapter dirs/result keys; en aug overwrote hi aug's fold adapters); en configs now carry the language in their name; sweep restarted 22:42, cached configs replay instantly, ~20 min lost.
+- In progress: **sweep replaying cached hi configs, then re-running hi aug and en aug, then en r8/r32/lr/layers; healthy, 0 sweep crashes.** Then seeds + averaging, final phase.
+- Blockers: none. User-side: optional new Personalise takes before ~03:00; deck go-ahead, demo video, PIN rotation + repo public.
