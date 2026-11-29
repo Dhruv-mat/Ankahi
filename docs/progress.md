@@ -234,3 +234,8 @@
 - Done since last check: personal LoRA live for user "dhruv" (hi DHRUV_HI_VAANI, en DHRUV_EN; app default user = dhruv) (9027b88); Vaani stage-1 committed (1293047); "Personalise: Hindi only" recorder option (0483c64, live).
 - In progress (Hindi top priority): Hinglish-aware metrics (Indic normaliser + transliteration-aware WER/CER); Vaani scale-up to ~15-20 h + IndicVoices check; quality-bar evaluation (phrase bank 22×2 takes, filler check, latency). **LoRA: VAANI_HI_XL has not logged a step yet (data prep/download stage); last finished run DHRUV_EN (DONE 15:47). Nothing stalled or crashed.**
 - Blockers: ~30 more Hindi Personalise sentences from the user (35 Hindi takes so far); spend check.
+
+**29 Nov, 17:04 IST**
+- Done since last check: v1 adapters frozen + model registry + git tag models-v1 (854ecc3); Hindi step 1, Hinglish-aware scoring (measurement artefact only ~1-3 WER pts, so the gap is real) (2d2ed6d); Vaani XL data 18 h, 50 % code-mixed (17c2443); quality-bar evaluation committed (1895317): phrase bank fused 77 % / 84 % top-1/top-3, visual at chance, personal LoRA directional, 0 filler finals.
+- In progress: **VAANI_HI_XL training: step 1590/3412 (epoch 0.93), train loss 0.237, best val 0.1772 (already better than VAANI_HI's 0.1805): healthy, not stalled, and faster now.** The 5-fold CV harness agent was stopped by the API usage cap before writing anything; resuming.
+- Blockers: API usage cap (user raising it); optional IndicVoices click; ~30 more Hindi Personalise sentences.
