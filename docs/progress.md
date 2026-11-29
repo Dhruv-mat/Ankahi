@@ -214,3 +214,8 @@
 - Done since last check: Auto-AVSR end to end in WSL2 (worker on :8020, client, public-domain clip read correctly) (70c2abb). Finding: the existing 60 user videos crop the mouth, so their visual features are not usable; the new recordings must keep mouth + chin in frame.
 - In progress: phrase-bank matcher (WavLM audio + AVSR visual + reliability-weighted fusion, pilot on the 60 clips); hallucination guard + biasing; **Vaani stage-1: step 690/1290 (epoch 1.6), train loss 0.208, best val 0.186, 35 min elapsed: healthy, not stalled.**
 - Blockers: the user's Personalise + Phrase-bank recordings (0 takes so far).
+
+**29 Nov, 14:41 IST**
+- Done since last check: phrase-bank matcher (audio DTW 73 % top-1 / 84 % top-3 cross-condition on the 60 clips) (8c55532); full handoff CLAUDE.md (a4e94da). All three agents had been stopped by the API usage cap; the guard and matcher agents were resumed after the reset.
+- In progress: hallucination guard + biasing (resumed, finishing). **Vaani stage-1: step 850/1290 (epoch 2.0), train loss 0.213, best val 0.181. ⚠ Slowed down: 10 steps now take ~4 min (was ~15 s), probably GPU contention or an epoch-end validation. No new log line for ~6 min, and it is 71 of its 90-min cap in, so it will likely stop at the cap around step ~900. Not crashed; watching.**
+- Blockers: the user's Personalise + Phrase-bank recordings (0 takes so far).
