@@ -179,3 +179,8 @@
 - Done since last check: Sunday plan started under the $50 budget rules (CLAUDE.md, 1bd68c6); OPENAI_API_KEY/OPENAI_MODEL placeholders added (c0ab1fb); user prefers the OpenAI "luna" model (then "tera"), to be verified against the account's model list.
 - In progress: task 1, a correction-engineer building the constrained pick-from-n-best prompt (v2), OpenAI + Sarvam-105B backends and top-3 patient-pick candidates. No LoRA training running (all runs DONE, last 05:26).
 - Blockers: OPENAI_API_KEY is empty in .env (needed for the OpenAI column); Vercel/Cloudflare logins for deploy.
+
+**29 Nov, 11:11 IST**
+- Done since last check: tasks 1–4 pushed. Corrector comparison on real clips (gap closed: Gemma 43 %, Sarvam-105B 35 %, both luna models 30 %; Gemma stays default) and patient-pick top-1 50 % / top-3 53 % (11291d6); slide-ready real-data charts (e0a6157); UI redesign with Talk / Voice & consent / Developer view, WCAG AA min 4.68:1 (58eb890).
+- In progress: nothing running. No LoRA training (all runs DONE, last 05:26).
+- Blockers: Vercel + Cloudflare logins for task 5 (deploy). Optional: amber glow polish; real MediaPipe lip detection (vad.ts is still a stub).
