@@ -334,3 +334,8 @@
 - Done since last check: item 0: scripts/resume_overnight.ps1 + Task Scheduler job AnkahiResumeOvernight (every 30 min until 10:00, resumes `claude -c -p` headless only when no session is active), tested. Branch `overnight` + worktree ../Ankahi-overnight (own venv, data/models junctions).
 - In progress: item 1 (TORGO, v2 recipe on every dysarthric speaker). No LoRA training running yet.
 - Blockers: none.
+
+**30 Nov 02:36 IST**
+- Done since last check: item 3 nested check (hi 44.8 % nested vs 39.9 % naive, en 33.8 % both); item 6 UI polish on branch (tests pass); item 5 pre-public checklist + full-history scans clean; item 2/4 harnesses written (branch overnight).
+- In progress: **item 1 TORGO (2 GPU workers): F01 + F03 v1 done, F01 v2 seed 1234 done; F03 v2 s1234 at step ~280/720 (loss 0.69). Stage-1 TORGO_DYS_EN_ALL step 40/372 (loss 3.63). Healthy, not stalled.** Stack CV chained after stage-1.
+- Blockers: none. No "Hello my name is Dhruv Mathur" recording and no consented clone of the user's voice → demo (b)/(c) adapted (see docs/overnight.md item 4).
