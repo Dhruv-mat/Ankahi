@@ -45,6 +45,22 @@ def test_resolve_meta(tmp_path):
         adapters.adapter_path("a/b")
 
 
+def test_alias_by_base_model(tmp_path):
+    good = _write(tmp_path, "REAL_HI", use_adapter=True)
+    _write(tmp_path, "REAL_BAD", use_adapter=False)
+    d = tmp_path / "me"
+    d.mkdir()
+    (d / "meta.json").write_text(json.dumps({"user_id": "me", "alias_by_base_model": {BASE: "REAL_HI", "other/base": "REAL_BAD", "x/y": "../etc"}}))
+    assert adapters.effective_id("me", BASE, tmp_path) == "REAL_HI"
+    assert adapters.resolve(adapters.effective_id("me", BASE, tmp_path), BASE, tmp_path) == good
+    bad = adapters.effective_id("me", "other/base", tmp_path)
+    assert bad == "REAL_BAD" and adapters.resolve(bad, "other/base", tmp_path) is None  # target's own fallback rule applies
+    assert adapters.effective_id("me", "x/y", tmp_path) == "me"  # unsafe alias target ignored
+    assert adapters.effective_id("me", "no/alias", tmp_path) == "me"
+    assert adapters.effective_id("../etc", BASE, tmp_path) == "../etc"
+    assert adapters.effective_id(None, BASE, tmp_path) is None
+
+
 def test_force_override_is_opt_in(tmp_path, monkeypatch):
     worse = _write(tmp_path, "worse", use_adapter=False)
     other = _write(tmp_path, "otherbase", use_adapter=False, base_model="openai/whisper-large-v3")
@@ -54,6 +70,67 @@ def test_force_override_is_opt_in(tmp_path, monkeypatch):
     assert adapters.resolve("worse", BASE, tmp_path) == worse
     assert adapters.resolve("otherbase", BASE, tmp_path) is None  # base-model check still applies
     assert other.exists()
+
+
+# ------------------------------------------------------------------ Vaani stage-1 / lower-encoder recipe
+
+
+def _scripts():
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+
+def test_lower_encoder_target_regex():
+    import re
+
+    _scripts()
+    from asr_lora_train import lower_encoder_targets
+
+    rx = re.compile(lower_encoder_targets(12))
+    full = "base_model.model.model.encoder.layers.{}.{}"
+    for i in (0, 5, 11):
+        for m in ("self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj", "self_attn.out_proj", "fc1", "fc2"):
+            assert rx.fullmatch(full.format(i, m)), (i, m)
+    for i in (12, 13, 23):  # upper encoder layers stay frozen
+        assert not rx.fullmatch(full.format(i, "self_attn.q_proj"))
+    assert not rx.fullmatch("model.decoder.layers.3.self_attn.q_proj")  # decoder frozen
+    assert not rx.fullmatch("model.decoder.layers.3.encoder_attn.q_proj")
+    assert not rx.fullmatch("model.encoder.layers.1.self_attn_layer_norm")
+    assert not re.compile(lower_encoder_targets(12, ffn=False)).fullmatch(full.format(2, "fc1"))
+    # layer 1 must not match "layers.10"-style prefixes
+    assert not re.compile(lower_encoder_targets(2)).fullmatch(full.format(10, "fc1"))
+
+
+def test_vaani_clean_transcript():
+    _scripts()
+    from asr_vaani_prep import clean_transcript as c
+
+    raw = "<noise> दीवारों का रंग [breathing] बहुत सारे लाइटो {lights} से <pause> सजाया गया है। </noise>"
+    assert c(raw) == "दीवारों का रंग बहुत सारे लाइटो से सजाया गया है"
+    assert c("ब्लू कलर {blue colour} का है [lip_smack]") == "ब्लू कलर का है"
+    assert c("ये चित्र में [unintelligible] है") is None  # incomplete transcript
+    assert c("उसेक --") is None  # truncated
+    assert c("hello world यह है") is None  # leftover Latin
+    assert c("एक") is None  # too short
+    assert c("फ़ोटो में पानी है") == "फोटो में पानी है"  # normalize('hi') strips nukta
+
+
+def test_manifest_split_and_speaker(tmp_path):
+    import pandas as pd
+
+    _scripts()
+    from asr_lora_train import manifest_split
+    from asr_vaani_prep import speaker_of
+
+    m = pd.DataFrame({"path": ["a.wav", "b.wav", "c.wav"], "split": ["train", "dev", "train"], "transcript": ["x y", "z w", "u v"]})
+    f = tmp_path / "m.csv"
+    m.to_csv(f, index=False)
+    tr = manifest_split(f, "train")
+    assert list(tr["transcription"]) == ["x y", "u v"] and all(Path(p).is_absolute() for p in tr["wav"])
+    assert len(manifest_split(f, "dev")) == 1
+    assert speaker_of("IISc_VaaniProject_S_Goa_NorthSouthGoa_147761_13459160_NorthSouthGoa-SPECIFIC_00887_0_8472.wav") == "147761"
+    assert speaker_of("IISc_VaaniProject_M_Chhattisgarh_Sukma_Simr23823_1552530000_GENERIC_0938_501_7224.wav") == "Simr23823"
 
 
 # ------------------------------------------------------------------ GPU
@@ -67,7 +144,8 @@ def _trained_adapter() -> Path | None:
         return None
     for d in sorted(adapters.ADAPTER_DIR.iterdir()):
         if (d / "adapter_model.safetensors").exists() and (d / "meta.json").exists():
-            return d
+            if json.loads((d / "meta.json").read_text()).get("base_model") == BASE:  # en/turbo adapters only
+                return d
     return None
 
 

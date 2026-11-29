@@ -24,6 +24,14 @@
   90 min of cumulative training time.
 - VRAM gate: waits (polls 60 s, up to 45 min) for --min-free-gb free; after the wait
   it falls back to batch 4 (grad checkpointing is always on).
+- Hindi / "Euphonia-style" recipe (Vaani stage-1, and later the personal adapter):
+  --base indicwhisper-hi (the app's Hindi model, resolved via ankahi.asr.models) with
+  --encoder-layers N: LoRA (attention q/k/v/out + FFN fc1/fc2) ONLY on encoder layers
+  0..N-1, the rest of the encoder and the whole decoder frozen. Data comes from a CSV via
+  --manifest (--vaani = data/vaani/manifest.csv; columns path|wav, transcript|transcription,
+  split in {train, dev}). --init-adapter VAANI_HI continues training the stage-1 adapter
+  (stacking: one adapter file = Vaani + personal). Fallback decision = dev WER/CER with the
+  production decoder on the first --wer-n dev clips. See docs/asr-notes.md "Vaani stage-1".
 """
 
 from __future__ import annotations
@@ -53,6 +61,24 @@ LOGS = ROOT / "logs"
 PROGRESS = LOGS / "lora_progress.log"
 BASE_ID = "openai/whisper-large-v3-turbo"
 TARGETS = ["q_proj", "k_proj", "v_proj", "out_proj"]
+VAANI_MANIFEST = ROOT / "data" / "vaani" / "manifest.csv"
+
+
+def lower_encoder_targets(n_layers: int, ffn: bool = True) -> str:
+    """PEFT target regex: attention (+ FFN) projections of encoder layers 0..n_layers-1 only."""
+    layer = "|".join(str(i) for i in range(n_layers))
+    mods = r"self_attn\.(?:q|k|v|out)_proj" + (r"|fc1|fc2" if ffn else "")
+    return rf".*encoder\.layers\.(?:{layer})\.(?:{mods})"
+
+
+def resolve_base(key: str):
+    """(spec, source path/id, from_pretrained kwargs, language) for the base model."""
+    from ankahi.asr import models
+
+    spec = models.REGISTRY[key]
+    if spec.source == "hub":
+        return spec, spec.model_id, {"cache_dir": models.HF_CACHE}, "en"
+    return spec, str(models.ensure_indicwhisper(spec.lang)), {}, spec.lang
 
 
 def progress(msg: str) -> None:
@@ -86,7 +112,7 @@ def wait_for_vram(name: str, need_gb: float, max_wait_min: float = 45, poll_s: i
 
 
 class Data:
-    def __init__(self, df, processor):
+    def __init__(self, df, processor, lang="en"):
         self.texts = df["transcription"].tolist()
         if "wav" in df.columns:  # synthetic manifest rows
             import soundfile as sf
@@ -100,8 +126,8 @@ class Data:
             [fe(a, sampling_rate=16000, return_tensors="np").input_features[0].astype(np.float16) for a in audio]
         )
         tok = processor.tokenizer
-        tok.set_prefix_tokens(language="en", task="transcribe", predict_timestamps=False)
-        self.labels = [tok(t).input_ids for t in self.texts]
+        tok.set_prefix_tokens(language=lang, task="transcribe", predict_timestamps=False)
+        self.labels = [tok(t).input_ids[:440] for t in self.texts]
         self.audio = audio
         self.minutes = sum(len(a) for a in audio) / 16000 / 60
 
@@ -135,7 +161,7 @@ def make_batch(data: Data, idx, processor, device, rng=None):
     if rng is not None:
         feats = spec_augment(feats, [data.frames[i] for i in idx], rng)
     sot = processor.tokenizer.convert_tokens_to_ids("<|startoftranscript|>")
-    n_prefix = 3  # <|en|><|transcribe|><|notimestamps|> after SOT: not trained on
+    n_prefix = 3  # <|lang|><|transcribe|><|notimestamps|> after SOT: not trained on
     seqs = [data.labels[i] for i in idx]
     L = max(len(s) for s in seqs)
     dec_in = torch.full((len(seqs), L - 1), processor.tokenizer.eos_token_id, dtype=torch.long)
@@ -179,6 +205,40 @@ def synthetic_split(split: str):
     d["wav"] = [str(SYN_DIR / p) for p in d["path"]]
     d["transcription"] = d["reference"]
     return d
+
+
+def manifest_split(path: Path, split: str):
+    """Rows of a CSV manifest (path|wav, transcript|transcription, split) for one split."""
+    import pandas as pd
+
+    m = pd.read_csv(path, keep_default_na=False)
+    d = m[m["split"] == split].reset_index(drop=True)
+    col = "wav" if "wav" in d.columns else "path"
+    d["wav"] = [str(p) if Path(p).is_absolute() else str(ROOT / p) for p in d[col]]
+    if "transcription" not in d.columns:
+        d["transcription"] = d["transcript"]
+    return d
+
+
+def decode_score(spec_key: str, lang: str, df, audio, adapter_dir, adapter_name) -> dict:
+    """Production-decoder (beam n-best top-1) WER/CER of base (adapter None) or an adapter."""
+    import jiwer
+
+    from ankahi.asr import adapters, models
+    from ankahi.asr.metrics import normalize
+    from ankahi.asr.nbest import decode_nbest
+
+    loaded = models.get(models.REGISTRY[spec_key])
+    hyps = []
+    with adapters.infer_lock:
+        adapters.activate(loaded, adapter_name, adapter_dir)
+        for a in audio:
+            pairs = decode_nbest(loaded.model, loaded.processor, a, lang, n_best=5)
+            hyps.append(pairs[0][0] if pairs else "")
+        adapters.activate(loaded, None, None)
+    r = [normalize(x, lang) for x in df["transcription"]]
+    h = [normalize(x, lang) for x in hyps]
+    return {"n": len(r), "wer": round(float(jiwer.wer(r, h)), 4), "cer": round(float(jiwer.cer(r, h)), 4)}
 
 
 def overlap_check(train_df, log_dir: Path) -> dict:
@@ -247,9 +307,19 @@ def train(a) -> None:
         wait_for_vram(name, a.min_free_gb / 2, max_wait_min=30)
     max_minutes = min(a.max_minutes, HARD_CAP_MIN)
 
-    progress(f"START {name}: loading data ({'synthetic en train' if a.synthetic else a.train_split})" + (" RESUME" if ck else ""))
-    processor = WhisperProcessor.from_pretrained(BASE_ID, cache_dir=HF_CACHE)
-    if a.synthetic:
+    spec, src, kw, lang = resolve_base(a.base)
+    base_id = spec.model_id
+    mf = VAANI_MANIFEST if a.vaani else (Path(a.manifest) if a.manifest else None)
+    if mf is not None and not mf.is_absolute():
+        mf = ROOT / mf
+    data_desc = f"manifest {mf.name}" if mf else ("synthetic en train" if a.synthetic else a.train_split)
+    progress(f"START {name}: loading data ({data_desc}), base {base_id}" + (" RESUME" if ck else ""))
+    processor = WhisperProcessor.from_pretrained(src, **kw)
+    if mf is not None:
+        tr_df, va_df = manifest_split(mf, "train"), manifest_split(mf, "dev")
+        if a.val_n and len(va_df) > a.val_n:
+            va_df = va_df.iloc[: a.val_n].reset_index(drop=True)
+    elif a.synthetic:
         tr_df, va_df = synthetic_split("train"), synthetic_split("dev")
         ov = overlap_check(tr_df, log_dir)
         progress(
@@ -260,12 +330,12 @@ def train(a) -> None:
             raise RuntimeError("synthetic/TORGO test prompt overlap")
     else:
         tr_df, va_df = read_split(a.speaker, a.train_split), read_split(a.speaker, "val")
-    tr = Data(tr_df, processor)
-    va = Data(va_df, processor)
+    tr = Data(tr_df, processor, lang)
+    va = Data(va_df, processor, lang)
     progress(f"{name}: train {len(tr)} utts ({tr.minutes:.1f} min), val {len(va)} utts ({va.minutes:.1f} min), bs {bs}")
 
     device = "cuda"
-    model = WhisperForConditionalGeneration.from_pretrained(BASE_ID, dtype=torch.bfloat16, cache_dir=HF_CACHE)
+    model = WhisperForConditionalGeneration.from_pretrained(src, dtype=torch.bfloat16, **kw)
     model.config.use_cache = False
     model.config.forced_decoder_ids = None
     model.generation_config.forced_decoder_ids = None
@@ -274,8 +344,14 @@ def train(a) -> None:
         if not init.is_absolute():
             init = ROOT / "data" / "adapters" / a.init_adapter
         model = PeftModel.from_pretrained(model, str(init), is_trainable=True)
+        if a.dropout != 0.05:  # override the inherited LoRA dropout (small-data regularisation)
+            for mod in model.modules():
+                if hasattr(mod, "lora_dropout") and hasattr(mod.lora_dropout, "keys"):
+                    for k in list(mod.lora_dropout.keys()):
+                        mod.lora_dropout[k] = torch.nn.Dropout(a.dropout)
     else:
-        cfg = LoraConfig(r=a.rank, lora_alpha=2 * a.rank, lora_dropout=0.05, target_modules=TARGETS, bias="none")
+        targets = lower_encoder_targets(a.encoder_layers) if a.encoder_layers else TARGETS
+        cfg = LoraConfig(r=a.rank, lora_alpha=2 * a.rank, lora_dropout=a.dropout, target_modules=targets, bias="none")
         model = get_peft_model(model, cfg)
     if ck:
         set_peft_model_state_dict(model, ck["adapter"])
@@ -285,7 +361,11 @@ def train(a) -> None:
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.to(device).train()
     n_train_p = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    progress(f"{name}: LoRA r={a.rank} trainable params {n_train_p / 1e6:.2f}M; VRAM free {free_gb():.1f} GB; init={a.init_adapter or 'fresh'}")
+    targets_desc = (
+        f"encoder layers 0..{a.encoder_layers - 1}: self_attn q/k/v/out_proj + fc1/fc2 (decoder frozen)"
+        if a.encoder_layers else TARGETS
+    )
+    progress(f"{name}: LoRA r={a.rank} layers={a.encoder_layers or 'all'} trainable params {n_train_p / 1e6:.2f}M; VRAM free {free_gb():.1f} GB; init={a.init_adapter or 'fresh'}")
 
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.01)
@@ -391,22 +471,32 @@ def train(a) -> None:
     torch.cuda.empty_cache()
 
     # ---------------- fallback decision with the production decoder
-    from asr_torgo_eval import decode_split, score
-
-    vdf = va_df
-    refs = vdf["transcription"].tolist()
-    base_v = score(refs, decode_split(vdf, None, None, va.audio))
-    lora_v = score(refs, decode_split(vdf, out_dir, name + "_val", va.audio))
     from ankahi.asr import adapters, models
+
+    if mf is not None:
+        vdf = va_df.iloc[: a.wer_n].reset_index(drop=True)
+        vaudio = va.audio[: a.wer_n]
+        base_v = decode_score(a.base, lang, vdf, vaudio, None, None)
+        lora_v = decode_score(a.base, lang, vdf, vaudio, out_dir, name + "_val")
+    else:
+        from asr_torgo_eval import decode_split, score
+
+        vdf = va_df
+        refs = vdf["transcription"].tolist()
+        base_v = score(refs, decode_split(vdf, None, None, va.audio))
+        lora_v = score(refs, decode_split(vdf, out_dir, name + "_val", va.audio))
 
     use = adapters.decide(base_v["wer"], lora_v["wer"])
     meta = {
         "user_id": name,
         "speaker": a.speaker,
-        "base_model": BASE_ID,
+        "base_model": base_id,
+        "language": lang,
         "use_adapter": use,
         "rule": (
-            "use_adapter = lora_val_wer <= base_val_wer on SYNTHETIC dev clips (en, all conditions); synthetic val is not a headline metric"
+            f"use_adapter = lora_dev_wer <= base_dev_wer on the first {len(vdf)} dev clips of {mf.name} (speaker-disjoint), beam n-best top-1"
+            if mf is not None
+            else "use_adapter = lora_val_wer <= base_val_wer on SYNTHETIC dev clips (en, all conditions); synthetic val is not a headline metric"
             if a.synthetic
             else "use_adapter = lora_val_wer <= base_val_wer (held-out 10% of train prompts, beam n-best top-1)"
         ),
@@ -414,18 +504,22 @@ def train(a) -> None:
         "base_val_cer": base_v["cer"], "lora_val_cer": lora_v["cer"],
         "best_val_loss": round(best, 4), "init_val_loss": round(v0, 4),
         "train_data": (
-            "SYNTHETIC en train (manifest split=train; clean+whisper+slurred+noisy)"
+            f"{mf.name} split=train"
+            if mf is not None
+            else "SYNTHETIC en train (manifest split=train; clean+whisper+slurred+noisy)"
             if a.synthetic else f"TORGO {a.speaker} real {a.train_split}"
         ),
-        "val_data": "SYNTHETIC en dev" if a.synthetic else f"TORGO {a.speaker} real val",
+        "val_data": f"{mf.name} split=dev" if mf is not None else "SYNTHETIC en dev" if a.synthetic else f"TORGO {a.speaker} real val",
+        "n_wer_eval": len(vdf),
+        "encoder_layers": a.encoder_layers, "trainable_params_m": round(n_train_p / 1e6, 2),
         "init_adapter": a.init_adapter,
         "train_split": "synthetic_train" if a.synthetic else a.train_split,
         "n_train": len(tr), "train_minutes": round(tr.minutes, 2),
         "n_val": len(va), "val_minutes": round(va.minutes, 2),
         "epochs_run": epoch_done, "steps": step, "stop": stop or "all epochs",
-        "batch_size": bs, "lr": a.lr, "rank": a.rank, "alpha": 2 * a.rank, "dropout": 0.05,
+        "batch_size": bs, "lr": a.lr, "rank": a.rank, "alpha": 2 * a.rank, "dropout": a.dropout,
         "epochs_max": a.epochs, "eval_every": a.eval_every, "patience": a.patience, "max_minutes": max_minutes,
-        "target_modules": TARGETS, "spec_augment": "2x freq<=15, 2x time<=40 (speech region), p=0.8",
+        "target_modules": targets_desc, "spec_augment": "2x freq<=15, 2x time<=40 (speech region), p=0.8",
         "wall_s": round(wall, 1), "peak_vram_gb": round(peak, 2),
         "resumed": bool(ck),
         "created": datetime.now().isoformat(timespec="seconds"),
@@ -443,9 +537,16 @@ def main() -> None:
     ap.add_argument("--synthetic", action="store_true", help="train on data/synthetic en train, early-stop on en dev")
     ap.add_argument("--init-adapter", default=None, help="adapter name under data/adapters/ (or path) to continue from")
     ap.add_argument("--resume", action="store_true", help="resume from data/adapters/<name>/ckpt.pt if present")
+    ap.add_argument("--base", default="turbo", choices=["turbo", "indicwhisper-hi"], help="ASR base model (registry key)")
+    ap.add_argument("--vaani", action="store_true", help="train on data/vaani/manifest.csv (hi); dev split early-stops")
+    ap.add_argument("--manifest", default=None, help="CSV (path|wav, transcript|transcription, split train/dev) instead of TORGO")
+    ap.add_argument("--encoder-layers", type=int, default=None, help="LoRA only on encoder layers 0..N-1 (attn+FFN), decoder frozen")
+    ap.add_argument("--val-n", type=int, default=0, help="cap dev utterances used for val loss (0 = all)")
+    ap.add_argument("--wer-n", type=int, default=150, help="dev clips for the final base-vs-adapter WER/CER decode")
     ap.add_argument("--name", default=None, help="adapter/user id (default = speaker)")
     ap.add_argument("--train-split", default="train", choices=["train", "train5min"])
     ap.add_argument("--rank", type=int, default=32)
+    ap.add_argument("--dropout", type=float, default=0.05, help="LoRA dropout (also re-applied to a --init-adapter)")
     ap.add_argument("--lr", type=float, default=5e-4)
     ap.add_argument("--epochs", type=int, default=6)
     ap.add_argument("--batch-size", type=int, default=8)
@@ -456,9 +557,12 @@ def main() -> None:
     ap.add_argument("--min-free-gb", type=float, default=9.0)
     ap.add_argument("--seed", type=int, default=1234)
     a = ap.parse_args()
-    if not a.synthetic and not a.speaker:
-        ap.error("--speaker is required unless --synthetic")
-    if a.synthetic and not a.name:
+    if a.vaani or a.manifest:
+        if not a.name:
+            ap.error("--name is required with --vaani/--manifest")
+    elif not a.synthetic and not a.speaker:
+        ap.error("--speaker is required unless --synthetic/--vaani/--manifest")
+    elif a.synthetic and not a.name:
         ap.error("--name is required with --synthetic")
     try:
         train(a)

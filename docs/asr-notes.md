@@ -249,3 +249,36 @@ smoke clips and unit tests only). Not a headline result; the evaluator grades.
 
 Tests: `tests/test_asr_guard.py` (fillers hi/en/ta, Whisper rules on synthetic stats, screen/soft rule, prompt build/echo strip, word_conf incl. split multibyte, VAD, stubbed `transcribe`, GPU: noise/silence -> "Didn't catch that" through `correct()`, real-decode word_conf, TORGO loop clips),
 `tests/test_correct.py` (didn't-catch path, filler can never skip, unreliable forces confirm).
+
+## Vaani stage-1 (Hindi, 2026-11-29)
+
+Goal: a general Hindi adapter `VAANI_HI` (spontaneous, accented, noisy speech) that the user's personal adapter can start from, so the later ablation can compare
+**base vs Vaani vs personal vs Vaani+personal** on the user's held-out mumbled sentences. Sources, licence (CC-BY-4.0, gated "auto") and transcript cleaning: `docs/research/vaani.md`.
+
+**Data** (`scripts/asr_vaani_prep.py`, local `data/vaani/`, gitignored). Downloaded 4 train shards + 1 validation shard of `ARTPARK-IISc/Vaani-transcription-part`
+config `audio/Hindi` (2.0 GB parquet, 0.55 GB of 16 kHz wav written; cap was 20 GB). After cleaning: **train 3437 utts = 4.5 h, 766 speaker tokens** (Goa, UP, MP, Arunachal, Chhattisgarh,
+<=40 utts/speaker), **dev 208 utts = 25.2 min, 129 speaker tokens, none shared with any train shard speaker** (speaker = token parsed from the file name; Vaani has no speaker column).
+`data/vaani/manifest.csv`: path, split, duration_s, transcript (cleaned), transcript_raw, speaker, gender, state, district.
+
+**Recipe (Euphonia-style: adapt only the lower encoder).** Base `ai4bharat/indicwhisper-medium-hi` (the app's model, 24 encoder + 24 decoder layers, loaded from `models/indicwhisper/hi`),
+frozen in bf16. LoRA r 16, alpha 32, dropout 0.05 on `self_attn.{q,k,v,out}_proj` and `fc1/fc2` of **encoder layers 0..11 only (N = 24, lower half)**; upper encoder and the whole decoder are frozen.
+3.54 M trainable params (fp32). Light SpecAugment (2 freq masks <= 15 bins, 2 time masks <= 40 frames, p 0.8), AdamW lr 3e-4, warmup 8% then linear decay (planned 3 epochs = 1290 steps), bs 8,
+gradient checkpointing, val loss on the dev set every 100 steps (+ epoch end), patience 3, checkpoint every <= 4.5 min (`--resume`), best-val adapter saved atomically.
+Command:
+`py -3.11 -m uv run python scripts/asr_lora_train.py --vaani --name VAANI_HI --base indicwhisper-hi --encoder-layers 12 --rank 16 --lr 3e-4 --epochs 3 --batch-size 8 --eval-every 100 --max-minutes 85 --min-free-gb 6.5`
+Result: stopped by the 85 min wall cap at step 875 (ep 2.0; the GPU was shared with the live backend and other jobs, speed varied 1.3-16 s/step), no early stop.
+Dev val loss 0.348 (base) -> 0.1805 (best, step 860); peak VRAM 3.8 GB. Curves `logs/lora/VAANI_HI/train_log.jsonl`. Caveat: part of that loss drop is the model learning the
+normalised label style (no punctuation/nukta) rather than acoustics; WER below is computed after the same normalisation for both.
+
+**Sanity WER/CER** (`scripts/asr_vaani_eval.py`, production guarded beam n-best top-1, `normalize(.., "hi")`, first N dev clips; not a headline metric):
+**60 random dev clips (speaker-disjoint, Hindi): WER 0.256 -> 0.186, CER 0.104 -> 0.072 (base -> VAANI_HI)**, `use_adapter = true` (`logs/vaani_eval.json`, `data/adapters/VAANI_HI/meta.json`).
+n = 60 clips only (beam-10 decoding took ~12 s/clip while the GPU was shared); healthy speakers, not the target population. The trainer's built-in final eval did not finish
+under GPU contention (stalled > 30 min), so the run was stopped after the adapter was saved and `scripts/asr_vaani_eval.py --write-meta` produced the meta and removed `ckpt.pt`.
+
+**Stacking the personal LoRA on VAANI_HI.** `adapters.resolve` loads exactly one adapter per user, so "Vaani+personal" must be ONE adapter file. Use continue-training:
+`py -3.11 -m uv run python scripts/asr_lora_train.py --base indicwhisper-hi --manifest data/personal/manifest.csv --name <USER> --init-adapter VAANI_HI --encoder-layers 12 --rank 16 --lr 1e-4`
+(the manifest is a CSV with `path|wav`, `transcript|transcription`, `split` in {train, dev}; `--init-adapter` inherits VAANI_HI's LoRA config and weights, `--encoder-layers`/`--rank` only matter without it).
+Personal-only = the same command without `--init-adapter` (same lower-encoder targets, so the ablation differs only in initialisation). Vaani-only = `user_id="VAANI_HI"`; base = no user_id.
+Ablation rows: base / `VAANI_HI` / `<USER>_only` / `<USER>` (Vaani+personal), each name stored under `data/adapters/`; their own dev-WER fallback rule applies (`ANKAHI_ASR_FORCE_ADAPTERS=1` to
+score a row regardless). Use a lower lr (1e-4) when continuing, and keep the user's held-out sentences out of the manifest. Merge alternative (not needed): `PeftModel.merge_and_unload()` would bake VAANI_HI into the weights, but the app serves adapters on top of one resident base, so continue-training is the supported path.
+Tests: `tests/test_asr_lora.py` (target regex, transcript cleaning, manifest loading).
