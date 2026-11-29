@@ -124,3 +124,8 @@
 - Done since last check: nothing new (the 05:40 summary entry above covers it).
 - In progress: fresh voice agent adding Hindi IndicF5 routing (ankahi/tts + tests being edited; 0 Hindi clips yet). No LoRA training running: the ablation driver finished at 05:26, all runs DONE.
 - Blockers: none new.
+
+**29 Nov, 05:41 IST**
+- Done since last check: nothing new (previous entry a minute ago).
+- In progress: Hindi synthetic: voice agent editing ankahi/tts, tests and the FLEURS voice fetcher; 0 Hindi clips yet. No LoRA training running (ablation driver finished 05:26).
+- Blockers: none new.
