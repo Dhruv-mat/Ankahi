@@ -305,7 +305,8 @@ def train(a) -> None:
     if not ck and not wait_for_vram(name, a.min_free_gb):
         bs = max(1, bs // 2)
         wait_for_vram(name, a.min_free_gb / 2, max_wait_min=30)
-    max_minutes = min(a.max_minutes, HARD_CAP_MIN)
+    # --chunk-minutes: long resumable run; the hard cap then applies per chunk, --max-minutes is the cumulative cap
+    max_minutes = a.max_minutes if a.chunk_minutes else min(a.max_minutes, HARD_CAP_MIN)
 
     spec, src, kw, lang = resolve_base(a.base)
     base_id = spec.model_id
@@ -448,7 +449,9 @@ def train(a) -> None:
                 stop = f"early stop (no val improvement in {a.patience} evals)"
             elif elapsed > max_minutes * 60:
                 stop = f"wall cap {max_minutes:g} min"
-            if not stop and (vl is not None or time.time() - last_ck >= CKPT_EVERY_S):
+            elif a.chunk_minutes and time.time() - t0 > min(a.chunk_minutes, HARD_CAP_MIN) * 60:
+                stop = "CHUNK"
+            if (not stop or stop == "CHUNK") and (vl is not None or stop == "CHUNK" or time.time() - last_ck >= CKPT_EVERY_S):
                 nb, nep = (b + 1, ep) if not end_of_epoch else (0, ep + 1)
                 save_ckpt(
                     ckpt_path, model, opt, sched,
@@ -464,6 +467,10 @@ def train(a) -> None:
         if stop:
             break
     wall = elapsed0 + time.time() - t0
+    if stop == "CHUNK":  # resumable pause: keep ckpt.pt, no final decode/meta; rerun with --resume
+        log_f.close()
+        progress(f"{name}: CHUNK done at step {step}/{total} ep {epoch_f:.2f}, best {best:.4f}, {wall / 60:.1f} min total; rerun with --resume")
+        return
     progress(f"{name}: training finished after {step} steps ({stop or 'all epochs'}), best val_loss {best:.4f}, {wall / 60:.1f} min, peak {peak:.1f} GB")
     log_f.close()
     del model, opt, params
@@ -554,6 +561,7 @@ def main() -> None:
     ap.add_argument("--log-every", type=int, default=10)
     ap.add_argument("--patience", type=int, default=3)
     ap.add_argument("--max-minutes", type=float, default=25)
+    ap.add_argument("--chunk-minutes", type=float, default=0, help="pause (ckpt kept, exit 0) after this many minutes this run; --resume continues; --max-minutes becomes the cumulative cap")
     ap.add_argument("--min-free-gb", type=float, default=9.0)
     ap.add_argument("--seed", type=int, default=1234)
     a = ap.parse_args()

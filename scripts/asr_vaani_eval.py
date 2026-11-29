@@ -29,6 +29,7 @@ from ankahi.asr import adapters  # noqa: E402
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--adapter", default="VAANI_HI")
+    ap.add_argument("--compare", nargs="*", default=[], help="extra adapters scored on the same clips (base decoded once), no meta written")
     ap.add_argument("--n", type=int, default=150)
     ap.add_argument("--write-meta", action="store_true")
     a = ap.parse_args()
@@ -42,7 +43,13 @@ def main() -> None:
         res[key] = decode_score("indicwhisper-hi", "hi", df, audio, d, nm)
         res[key]["decode_s"] = round(time.time() - t0, 1)
         print(key, res[key], flush=True)
-    (ROOT / "logs" / "vaani_eval.json").write_text(json.dumps(res, indent=2))
+    for nm in a.compare:
+        t0 = time.time()
+        res[nm] = decode_score("indicwhisper-hi", "hi", df, audio, adapters.adapter_path(nm), nm + "_val")
+        res[nm]["decode_s"] = round(time.time() - t0, 1)
+        print(nm, res[nm], flush=True)
+    out = "vaani_eval.json" if not a.compare else "vaani_eval_compare.json"
+    (ROOT / "logs" / out).write_text(json.dumps(res, indent=2))
     if a.write_meta:
         ck = ROOT / "logs" / "lora" / a.adapter / "train_log.jsonl"
         recs = [json.loads(x) for x in ck.read_text().splitlines()] if ck.exists() else []

@@ -283,6 +283,28 @@ Ablation rows: base / `VAANI_HI` / `<USER>_only` / `<USER>` (Vaani+personal), ea
 score a row regardless). Use a lower lr (1e-4) when continuing, and keep the user's held-out sentences out of the manifest. Merge alternative (not needed): `PeftModel.merge_and_unload()` would bake VAANI_HI into the weights, but the app serves adapters on top of one resident base, so continue-training is the supported path.
 Tests: `tests/test_asr_lora.py` (target regex, transcript cleaning, manifest loading).
 
+### Vaani stage-1 XL (`VAANI_HI_XL`, 18 h, code-mixed first)
+
+Step 3 of the Hindi plan: scale the stage-1 data 4x and train until the dev loss plateaus. Same recipe as VAANI_HI (IndicWhisper-medium-hi, LoRA r16/alpha32 on encoder layers 0-11 attn+FFN,
+decoder frozen, SpecAugment, AdamW 3e-4, bs 8, gradient checkpointing), trained from scratch (not from VAANI_HI) so the two stage-1 adapters compare cleanly. Old `VAANI_HI` is kept.
+
+**Data** (`py -3.11 -m uv run python scripts/asr_vaani_prep.py download --train-shards 8 14 22 ...` then `build-xl --train-hours 18 --cm-share 0.5`, manifest `data/vaani/manifest_xl.csv`, stats `data/vaani/manifest_xl_stats.json`):
+20 train shards of `ARTPARK-IISc/Vaani-transcription-part` `audio/Hindi` (7.9 GB parquet of the 20 GB cap, shards spread over 13 states; CC-BY-4.0), 36 340 clean candidates (24% of raw rows dropped by the same cleaning
+as before), **13 645 utts = 18.0 h train, 4 586 speaker tokens (<=40 utts/speaker), 9.0 h (49.9% by hours, 44.8% of utts) code-mixed**. Dev is the **same 208 clips / 25.2 min / 129 speaker tokens as VAANI_HI** (copied from
+`manifest.csv`, same text cleaning); train speakers that appear in dev were excluded (none turned up in the new shards) and the build asserts zero overlap.
+**Code-mix detection** (`codemix_flag`): (1) the annotators' own marker, a `{english word}` gloss after the Devanagari transliteration, i.e. `\{[^{}]*[A-Za-z][^{}]*\}` in the raw transcript
+(6 090 of the selected utts; 65.7% of all candidates carry one); (2) fallback: any token in a ~150-word Devanagari English-loanword list (school/phone/doctor/..., only 22 extra utts).
+Selection takes code-mixed utts first (up to 50% of the hour budget, random within), then fills with the rest. All Vaani speech is spontaneous picture description, so there is no separate read/spontaneous split.
+The gloss braces are removed from the training label (Devanagari text only, as before), so the model learns to write English loanwords in Devanagari. The dev split is 70.7% code-mixed by the same flag.
+**IndicVoices**: gated (`auto` form), licence CC-BY-4.0, access NOT granted for this token, so it is not in the mix; see `docs/research/indicvoices.md` for exactly what to click.
+**Runner**: `scripts/asr_vaani_xl_run.sh` (resumable 85-min chunks via the new trainer flag `--chunk-minutes`, `--resume`; val loss every 250 steps, patience 4, planned 2 epochs = 3 412 steps, then the dev comparison),
+`scripts/asr_vaani_xl_report.py` (fills the block below when the run ends). Logs: `logs/lora_progress.log` ("VAANI_HI_XL: ..."), `logs/lora/VAANI_HI_XL/train_log.jsonl`, `logs/vaani/train_xl.out`.
+GPU note: shared with the live backend and an evaluator (11-15 GB of 16 GB in use, 99% util), so speed swings between ~1.4 s/step and multi-minute stalls.
+Label-style caveat: Vaani labels are unpunctuated, nukta-stripped, transliterated-loanword Hindi; part of any dev improvement is learning that style, and dev is healthy-speaker speech (70.7% code-mixed), not the user's mumbled Hinglish.
+<!-- VAANI_HI_XL results -->
+(running; the block is filled automatically when training and the dev comparison finish)
+<!-- /VAANI_HI_XL results -->
+
 ## Personal LoRA (70 takes) (2026-11-29)
 
 Euphonia-style personalisation (Shor et al. 2019): only the lower encoder adapts, decoder frozen. Scripts: `scripts/asr_personal_prep.py` (manifests), `scripts/asr_lora_train.py`

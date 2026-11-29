@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import json
 import os
 import re
 import sys
@@ -177,6 +178,127 @@ def build(a) -> None:
           "train states", tr.state.value_counts().to_dict(), "dev states", dv.state.value_counts().to_dict())
 
 
+# --- XL build: more shards, code-mixed first, dev frozen to the original VAANI_HI dev ---------------
+_GLOSS_LATIN = re.compile(r"\{[^{}]*[A-Za-z][^{}]*\}")
+# Common English loanwords as written in Devanagari (used only when the transcript has no {gloss}).
+LOANWORDS = set("""स्कूल फोन मोबाइल टीवी टेलीविजन कंप्यूटर लैपटॉप ट्रेन टैक्सी ऑटो कार बाइक स्कूटर साइकिल स्टेशन
+टिकट बैंक एटीएम कार्ड डॉक्टर हॉस्पिटल नर्स मेडिकल फोटो कैमरा वीडियो फेसबुक व्हाट्सएप यूट्यूब इंटरनेट नेट
+सेल्फी लाइट लैंप बल्ब फैन कूलर एसी फ्रिज गैस सिलेंडर पेन पेंसिल बुक कॉपी टीचर क्लास कॉलेज यूनिवर्सिटी
+एग्जाम रिजल्ट मार्केट शॉप होटल रेस्टोरेंट पार्टी बर्थडे केक गिफ्ट चॉकलेट बिस्किट आइसक्रीम पिज्जा
+बर्गर टाइम मिनट सैलरी जॉब ऑफिस कंपनी फैक्ट्री इंजीनियर पुलिस रोड ट्रैफिक सिग्नल पार्क गार्डन ग्राउंड क्रिकेट
+मैच टीम प्लेयर गेम टेंट लाइटिंग डेकोरेशन फंक्शन प्रोग्राम ओके थैंक्यू सॉरी प्लीज हेलो बाय""".split())
+
+
+def codemix_flag(raw: str, cleaned: str) -> tuple[bool, str]:
+    """True if the utterance is code-mixed. Reason: 'gloss' ({english word} after a Devanagari
+    transliteration, the annotators' own marker) or 'loanword' (Devanagari English-loanword list)."""
+    if _GLOSS_LATIN.search(raw or ""):
+        return True, "gloss"
+    if any(w in LOANWORDS for w in cleaned.split()):
+        return True, "loanword"
+    return False, ""
+
+
+def _meta_candidates(split: str, dev_spk: set[str]):
+    """Like _candidates but keeps only (file, row_group, row) pointers, not audio bytes (20 shards ~ 10 GB)."""
+    import pyarrow.parquet as pq
+    import soundfile as sf
+
+    out, drop = [], {"unclean": 0, "duration": 0, "cps": 0, "dev_speaker": 0}
+    for f in sorted((RAW / "audio" / "Hindi").glob(f"{split}-*.parquet")):
+        pf = pq.ParquetFile(f)
+        for g in range(pf.num_row_groups):
+            df = pf.read_row_group(g, columns=["audio", "gender", "state", "district", "transcript"]).to_pandas()
+            for i, r in enumerate(df.itertuples(index=False)):
+                c = clean_transcript(r.transcript)
+                if c is None:
+                    drop["unclean"] += 1
+                    continue
+                spk = speaker_of(r.audio["path"])
+                if spk in dev_spk:
+                    drop["dev_speaker"] += 1
+                    continue
+                info = sf.info(io.BytesIO(r.audio["bytes"]))
+                dur = info.frames / info.samplerate
+                if not (MIN_S <= dur <= MAX_S) or info.samplerate != 16000:
+                    drop["duration"] += 1
+                    continue
+                if not (MIN_CPS <= len(c.replace(" ", "")) / dur <= MAX_CPS):
+                    drop["cps"] += 1
+                    continue
+                cm, why = codemix_flag(r.transcript, c)
+                out.append({"file": str(f), "g": g, "i": i, "c": c, "dur": dur, "spk": spk, "cm": cm, "why": why,
+                            "raw": r.transcript, "gender": r.gender, "state": r.state, "district": r.district,
+                            "name": Path(r.audio["path"]).name})
+    return out, drop
+
+
+def build_xl(a) -> None:
+    """Train: all downloaded train shards, <=cap utts/speaker, code-mixed utterances taken first up to
+    --cm-share of the hour budget, then the rest (random). Dev: the 208 speaker-disjoint clips of the
+    original manifest.csv copied unchanged (same text cleaning), so VAANI_HI / VAANI_HI_XL dev numbers
+    are comparable; train speakers that also appear in dev are excluded."""
+    import collections
+
+    import numpy as np
+    import pandas as pd
+    import pyarrow.parquet as pq
+    import soundfile as sf
+
+    old = pd.read_csv(OUT / "manifest.csv", encoding="utf-8")
+    dev = old[old.split == "dev"].copy()
+    dev_spk = set(dev.speaker)
+    rng = np.random.default_rng(a.seed)
+    cands, drop = _meta_candidates("train", dev_spk)
+    n_cm = sum(c["cm"] for c in cands)
+    print("candidates", len(cands), "code-mixed", n_cm, f"({n_cm / len(cands):.1%})", "dropped", drop, flush=True)
+    budget = a.train_hours * 3600
+    per, tot, picked = collections.Counter(), 0.0, []
+    order = rng.permutation(len(cands))
+    for pool_cm, limit in ((True, budget * a.cm_share), (False, budget)):
+        for k in order:
+            c = cands[k]
+            if c["cm"] != pool_cm or c.get("taken"):
+                continue
+            if tot >= limit or per[c["spk"]] >= a.cap_per_speaker:
+                continue
+            c["taken"] = True
+            per[c["spk"]] += 1
+            tot += c["dur"]
+            picked.append(c)
+    d = OUT / "wav" / "train_xl"
+    d.mkdir(parents=True, exist_ok=True)
+    groups = collections.defaultdict(list)
+    for c in picked:
+        groups[(c["file"], c["g"])].append(c)
+    rows = []
+    for (f, g), items in groups.items():
+        df = pq.ParquetFile(f).read_row_group(g, columns=["audio"]).to_pandas()
+        for c in items:
+            wav, _ = sf.read(io.BytesIO(df.audio.iloc[c["i"]]["bytes"]), dtype="float32")
+            if wav.ndim > 1:
+                wav = wav.mean(axis=1)
+            p = d / c["name"]
+            sf.write(p, wav, 16000, subtype="PCM_16")
+            rows.append({"path": str(p.relative_to(ROOT)).replace("\\", "/"), "split": "train", "duration_s": round(c["dur"], 3),
+                         "transcript": c["c"], "transcript_raw": c["raw"], "speaker": c["spk"], "gender": c["gender"],
+                         "state": c["state"], "district": c["district"], "codemix": c["cm"], "codemix_why": c["why"]})
+    flags = [codemix_flag(r, t) for r, t in zip(dev.transcript_raw, dev.transcript)]
+    dev["codemix"], dev["codemix_why"] = [f[0] for f in flags], [f[1] for f in flags]
+    m = pd.concat([pd.DataFrame(rows), dev], ignore_index=True)
+    m.to_csv(OUT / "manifest_xl.csv", index=False, encoding="utf-8")
+    tr = m[m.split == "train"]
+    assert not (set(tr.speaker) & dev_spk), "dev/train speaker overlap"
+    st = {"train_utts": len(tr), "train_hours": round(tr.duration_s.sum() / 3600, 2),
+          "codemix_hours": round(tr[tr.codemix].duration_s.sum() / 3600, 2),
+          "codemix_utt_share": round(float(tr.codemix.mean()), 3), "codemix_why": tr.codemix_why.value_counts().to_dict(),
+          "speakers": int(tr.speaker.nunique()), "states": tr.state.value_counts().to_dict(),
+          "dev_utts": int((m.split == "dev").sum()), "dev_codemix_share": round(float(dev.codemix.mean()), 3),
+          "candidates": len(cands), "candidate_codemix_share": round(n_cm / len(cands), 3), "dropped": drop}
+    print(st, flush=True)
+    (OUT / "manifest_xl_stats.json").write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -187,8 +309,13 @@ def main() -> None:
     b.add_argument("--train-hours", type=float, default=4.5)
     b.add_argument("--dev-minutes", type=float, default=25)
     b.add_argument("--seed", type=int, default=1234)
+    x = sub.add_parser("build-xl")
+    x.add_argument("--train-hours", type=float, default=18.0)
+    x.add_argument("--cm-share", type=float, default=0.5, help="max share of the hour budget filled with code-mixed utts first")
+    x.add_argument("--cap-per-speaker", type=int, default=40)
+    x.add_argument("--seed", type=int, default=1234)
     a = ap.parse_args()
-    {"download": download, "build": build}[a.cmd](a)
+    {"download": download, "build": build, "build-xl": build_xl}[a.cmd](a)
 
 
 if __name__ == "__main__":

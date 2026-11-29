@@ -45,3 +45,9 @@ Code: `clean_transcript` in `scripts/asr_vaani_prep.py` (unit-tested in `tests/t
 See `data/vaani/manifest.csv` and `docs/asr-notes.md` ("Vaani stage-1") for the numbers.
 Downloaded: 4 train shards + 1 validation shard (about 2.0 GB parquet), 550 MB of 16 kHz wavs written. Dev speakers are disjoint from every speaker present
 in the 4 downloaded train shards (enforced in the prep script). Speaker identity is a file-name proxy, so "speaker-disjoint" is best effort.
+
+## XL selection (2026-11-29, `VAANI_HI_XL`)
+Downloaded 16 more train shards (8 14 22 30 36 48 72 84 96 100 108 112 132 144 156 164) next to 0 60 120 170, 7.9 GB total of the 20 GB cap; validation shard 0 unchanged. Built with
+`asr_vaani_prep.py build-xl` into `data/vaani/manifest_xl.csv` (18.0 h train, 13 645 utts, 4 586 speaker tokens, same cleaning, same 208 dev clips). Code-mixed = raw transcript has a `{Latin gloss}`
+(annotator marker; 65.7% of clean candidates) or a Devanagari English-loanword-list hit (22 utts); code-mixed utts are taken first up to 50% of hours (achieved 9.0 h = 49.9% by hours).
+Details and the training result: `docs/asr-notes.md` ("Vaani stage-1 XL").
