@@ -1,0 +1,24 @@
+{
+  "policy": "Frozen versions are never overwritten. A new version replaces the live one ONLY if it beats it on the same 5-fold CV over the user's Personalise takes, evaluated separately for hi and en (strict + translit-aware WER/CER, guarded decoder). Otherwise the previous version stays live.",
+  "live": {"hi": "v1", "en": "v1"},
+  "versions": {
+    "v1": {
+      "frozen_at": "2026-11-29",
+      "git_tag": "models-v1",
+      "weights_dir": "data/adapters_frozen/v1 (gitignored, read-only copy)",
+      "adapters": {
+        "hi": "DHRUV_HI_VAANI (VAANI_HI stage-1 4.5 h + 22 personal takes; lower encoder layers 0-11, r16)",
+        "en": "DHRUV_EN (22 personal takes; lower encoder layers 0-15, r16)",
+        "user_alias": "dhruv -> DHRUV_HI_VAANI (hi), DHRUV_EN (en)"
+      },
+      "scores": {
+        "fixed_heldout": {
+          "note": "Pre-chosen test split, 7 hi / 8 en clips, strict normalisation, top-1 WER; 95% bootstrap CIs include 0 (logs/personal_ablation.json).",
+          "hi": {"base": 0.629, "v1": 0.486},
+          "en": {"base": 0.511, "v1": 0.404}
+        },
+        "cv5": {"note": "To be filled by the 5-fold CV harness (eval/cv_personal.py) before any v2 comparison.", "hi": null, "en": null}
+      }
+    }
+  }
+}
