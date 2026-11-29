@@ -284,3 +284,8 @@
 - Done since last check: nothing new (idle since the 20:41 status check; all work pushed).
 - In progress: no LoRA training running (last job finished 18:57, no stall/crash). Deck text awaiting user "go".
 - Blockers: none technical. Waiting on user: deck go-ahead, demo video, PIN rotation + flipping repo public (deadline 30 Nov 23:59 IST, ~27 h left).
+
+**29 Nov 21:41 IST**
+- Done since last check: overnight accuracy-push harness committed (665f40c: --augment speed 0.9/1.0/1.1 + light noise, best-of-3 scoring, staged sweep, 3-seed exact LoRA averaging) and launched detached (stop 10:45). First Hindi results on the v1 5-fold CV (35 real takes): v1 52.5 % top-1 / 43.2 % best-of-3; XL init 50.3 / 47.0 % (n.s.); **XL + augmentation 43.7 % top-1 / 38.3 % best-of-3, Δ −8.7 pts vs v1, CI [−16.2, −2.7] (excludes 0)**. Selection-on-CV caveat applies; seeds + final phase still to confirm.
+- In progress: **sweep config hi lr_half, fold 3: step 30/144, loss 1.094 (21:41:15). Healthy, not stalled, 0 sweep crashes.** Then hi lr_x2, from-base rank/layers branch, en stages, seeds + averaging, final phase with any new takes.
+- Blockers: none. User-side: optional new Personalise takes before ~03:00; deck go-ahead, demo video, PIN rotation + repo public.
