@@ -43,3 +43,7 @@ eval/manifest.csv
 # personalise / phrase-bank manifests hold names and family names; stay local
 eval/personal_manifest.csv
 eval/phrasebank_manifest.csv
+
+# demo screen recordings (never committed)
+media/
+node_modules/
