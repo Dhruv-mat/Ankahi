@@ -304,3 +304,8 @@
 - Done since last check: restarted sweep replayed all cached hi configs (identical numbers); hi leader unchanged: XL + aug + lr 2e-4, 42.1 % top-1 / 38.3 % best-of-3. **English re-run of aug: 34.3 % top-1 / 28.1 % best-of-3 (v1 48.1 / 37.6 %), Δ −13.8 pts, CI [−23.1, −4.8]: first config under the 35 % target** (same recipe ran 35.2 % before the restart: ~1 pt run-to-run noise). en r8 + aug: 38.6 / 28.6 % (worse top-1).
 - In progress: **en r32 + aug config, fold 0 just started (23:11:17, step 0 val_loss 2.441). Healthy, not stalled, 0 sweep crashes.** Then en lr ×0.5/×2, layers 8/32, seeds + averaging, final phase. No new Personalise takes yet (70).
 - Blockers: none. User-side: optional new Personalise takes before ~03:00; deck go-ahead, demo video, PIN rotation + repo public.
+
+**29 Nov 23:41 IST**
+- Done since last check: English sweep (aug on): r32 36.7 % top-1 / 29.1 % best-of-3; lr 1e-4 44.8 / 39.5 % (n.s.); lr 4e-4 35.7 / **26.2 %** best-of-3 (best best-of-3, but top-1 not better than the leader). **en leader unchanged: r16 + aug + lr 2e-4, 34.3 % top-1 / 28.1 % best-of-3** (v1 48.1 / 37.6 %).
+- In progress: **en layers-8 config, fold 1: step 48/136, loss 2.555 (23:41:20). Healthy, not stalled, 0 sweep crashes.** Then en layers 32, seeds + averaging (hi and en), final phase. No new Personalise takes (70).
+- Blockers: none. User-side: optional new Personalise takes before ~03:00; deck go-ahead, demo video, PIN rotation + repo public.
