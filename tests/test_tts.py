@@ -348,6 +348,92 @@ def test_ta_registration_requires_transcript_and_short_ref():
         tts.speak("வணக்கம்", "ta", vid)
 
 
+# ---- Hindi via IndicF5 (opt-in per voice; default hi stays XTTS)
+
+
+def _hi_voice(user="alice", dur=10.0):
+    rec = _grant(user)
+    return tts.register_voice(user, _speechlike(dur), "नमस्ते दुनिया", rec, for_langs=("hi",), engine="indicf5")
+
+
+def test_hi_indicf5_voice_routes_to_indicf5_and_stores_engine(fake_ta):
+    client, log = fake_ta
+    vid = _hi_voice()
+    d = consent.VOICES_DIR / vid
+    assert json.loads((d / "meta.json").read_text(encoding="utf-8"))["engine"] == "indicf5"
+    assert not (d / "xtts_latents.pt").exists()  # no XTTS load at registration
+    r = tts.speak("मुझे पानी चाहिए।", "hi", vid)
+    assert r.synthetic is True and r.engine == "indicf5" and r.voice_id == vid
+    with sf.SoundFile(io.BytesIO(base64.b64decode(r.wav_b64))) as f:
+        assert f.title == "SYNTHETIC" and "indicf5" in f.comment
+    synth = [e for e in _log(log) if e["op"] == "synth"]
+    assert len(synth) == 1 and synth[0]["ref_text"] == "नमस्ते दुनिया" and synth[0]["text"] == "मुझे पानी चाहिए।"
+    assert synth[0]["ref_exists"] and vid in synth[0]["ref"]
+
+
+def test_default_hi_and_ta_routing_unchanged():
+    assert tts.ENGINE_FOR == {"hi": "xtts_v2", "en": "xtts_v2", "ta": "indicf5"}
+    rec = _grant("alice")
+    vid = tts.register_voice("alice", _speechlike(), "x", rec, precompute=False)
+    assert json.loads((consent.VOICES_DIR / vid / "meta.json").read_text(encoding="utf-8"))["engine"] is None
+
+
+def test_hi_indicf5_voice_en_still_xtts(fake_ta, monkeypatch):
+    client, log = fake_ta
+    vid = _hi_voice()
+    monkeypatch.setattr(tts, "_xtts_latents", lambda v: (_ for _ in ()).throw(RuntimeError("xtts-selected")))
+    with pytest.raises(RuntimeError, match="xtts-selected"):  # en must still go to the XTTS branch
+        tts.speak("hello", "en", vid)
+    assert not [e for e in _log(log) if e["op"] == "synth"]
+
+
+def test_hi_indicf5_consent_enforced_on_register_and_every_call(fake_ta):
+    client, log = fake_ta
+    with pytest.raises(PermissionError):
+        tts.register_voice("alice", _speechlike(8.0), "नमस्ते", None, for_langs=("hi",), engine="indicf5")
+    assert not consent.VOICES_DIR.exists() or not any(consent.VOICES_DIR.iterdir())
+    rec = _grant("alice")
+    consent.revoke("alice")
+    with pytest.raises(PermissionError):
+        tts.register_voice("alice", _speechlike(8.0), "नमस्ते", rec, for_langs=("hi",), engine="indicf5")
+    rec = _grant("bob", owner="Bob")
+    vid = tts.register_voice("bob", _speechlike(8.0), "नमस्ते", rec, for_langs=("hi",), engine="indicf5")
+    tts.speak("एक", "hi", vid)
+    p = consent.CONSENT_DIR / "bob.json"
+    data = json.loads(p.read_text(encoding="utf-8"))
+    data["revoked_at"] = "2026-01-01T00:00:00Z"
+    p.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(PermissionError):
+        tts.speak("दो", "hi", vid)
+    assert len([e for e in _log(log) if e["op"] == "synth"]) == 1
+
+
+def test_hi_indicf5_revoke_deletes_reference(fake_ta):
+    client, log = fake_ta
+    vid = _hi_voice()
+    tts.speak("एक", "hi", vid)
+    tts.revoke_voice(vid)
+    assert not (consent.VOICES_DIR / vid).exists()
+    with pytest.raises(PermissionError):
+        tts.speak("दो", "hi", vid)
+
+
+def test_hi_indicf5_registration_requires_transcript_short_ref_and_valid_engine():
+    rec = _grant("alice")
+    for blank in ("", "  "):
+        with pytest.raises(ValueError):
+            tts.register_voice("alice", _speechlike(8.0), blank, rec, for_langs=("hi",), engine="indicf5", precompute=False)
+    with pytest.raises(ValueError):
+        tts.register_voice("alice", _speechlike(20.0), "नमस्ते", rec, for_langs=("hi",), engine="indicf5", precompute=False)
+    with pytest.raises(ValueError):  # engine switch is only for hi/ta
+        tts.register_voice("alice", _speechlike(8.0), "x", rec, for_langs=("en",), engine="indicf5", precompute=False)
+    with pytest.raises(ValueError):
+        tts.register_voice("alice", _speechlike(8.0), "x", rec, engine="indicf5", precompute=False)
+    with pytest.raises(ValueError):
+        tts.register_voice("alice", _speechlike(8.0), "x", rec, for_langs=("hi",), engine="nope", precompute=False)
+    assert not consent.VOICES_DIR.exists() or not any(consent.VOICES_DIR.iterdir())
+
+
 def test_ta_worker_crash_restarts_and_retries(fake_ta):
     client, log = fake_ta
     vid = _ta_voice()

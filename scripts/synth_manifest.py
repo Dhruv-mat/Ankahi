@@ -71,8 +71,9 @@ def readme(rows: list[dict]) -> str:
          "Jon, Lea, Gary, Jenna, Mike, Laura). Tamil = AI4Bharat IndicF5 (MIT) cloning public Google FLEURS ta_in TRAIN "
          "speakers (CC-BY-4.0, https://huggingface.co/datasets/google/fleurs; ids in the table below), each with a consent "
          "record (speaker_is_user=False, purpose 'synthetic dataset, public CC-BY licence'), synthesised through ankahi.tts.speak. "
-         "Hindi = pending (planned: Indic Parler-TTS Apache-2.0, ai4bharat/indic-parler-tts, which is gated and was not accessible "
-         "to the token's account; speak() maps hi to XTTS v2, CPML non-commercial, so it was not used). "
+         "Hindi = AI4Bharat IndicF5 (MIT) cloning public Google FLEURS hi_in TRAIN speakers (CC-BY-4.0; ids below), same consent "
+         "path as Tamil: each voice was registered with engine='indicf5' (a per-voice opt-in; default hi in ankahi.tts stays XTTS v2, "
+         "CPML non-commercial, which was NOT used). Indic Parler-TTS (planned for Hindi) is gated and was not accessible to the token's account. "
          "No Sarvam / Bulbul output is used anywhere (Sarvam ToS 10.5(a) forbids ML training/testing use).",
          "- **Noise: DEMAND** (Diverse Environments Multichannel Acoustic Noise Database), Thiemann, Ito & Vincent, 2013, "
          "Zenodo doi:10.5281/zenodo.1227121, https://zenodo.org/records/1227121. Zenodo lists the licence as CC BY 4.0 while "
@@ -88,12 +89,13 @@ def readme(rows: list[dict]) -> str:
          "## Voices (as used)"]
     for lg in LANGS:
         t.append(f"- {lg}: {', '.join(voices[lg]) or 'none yet'}")
-    reg = SYN / "voices_public" / "registry_ta.json"
-    if reg.exists():
-        t += ["", "## Tamil reference voices (public FLEURS ta_in train clips, CC-BY-4.0, attribution: Google FLEURS, Conneau et al. 2022)",
-              "", "| label | gender | FLEURS sentence id | FLEURS audio file |", "|---|---|---|---|"]
-        for i, v in enumerate(json.loads(reg.read_text(encoding="utf-8"))):
-            t.append(f"| FLEURS-ta-{i:02d}-{v['gender']} | {v['gender']} | {v['fleurs_sentence_id']} | {v['fleurs_audio_file']} |")
+    for code, name in (("hi", "Hindi"), ("ta", "Tamil")):
+        reg = SYN / "voices_public" / f"registry_{code}.json"
+        if reg.exists():
+            t += ["", f"## {name} reference voices (public FLEURS {code}_in train clips, CC-BY-4.0, attribution: Google FLEURS, Conneau et al. 2022)",
+                  "", "| label | gender | FLEURS sentence id | FLEURS audio file |", "|---|---|---|---|"]
+            for i, v in enumerate(json.loads(reg.read_text(encoding="utf-8"))):
+                t.append(f"| FLEURS-{code}-{i:02d}-{v['gender']} | {v['gender']} | {v['fleurs_sentence_id']} | {v['fleurs_audio_file']} |")
     t += ["", "## Counts (clips)", "", "| lang | condition | mild | moderate | severe | none |", "|---|---|---|---|---|---|"]
     for lg in LANGS:
         for c in ("clean",) + CONDITIONS:

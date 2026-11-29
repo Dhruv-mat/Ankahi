@@ -5,7 +5,7 @@ Public API (AGENTS.md section 4):
     speak(text, lang, voice_id) -> SpeakResult      (synthetic=True, 24 kHz WAV, base64)
     revoke_voice(voice_id)
 
-Engines: hi/en -> Coqui XTTS v2 (weights CPML: NON-COMMERCIAL only; accepted for a
+Engines: hi/en -> Coqui XTTS v2 (a voice may opt in to IndicF5 for hi via register_voice(engine="indicf5")) (weights CPML: NON-COMMERCIAL only; accepted for a
 non-commercial hackathon demo); ta -> AI4Bharat IndicF5 (gated on HF, MIT on the model card). IndicF5 cannot
 share the main venv (f5_tts pins transformers<4.50, numpy<=1.26.4), so it runs as a persistent worker subprocess
 under `.venv-indicf5` (see indicf5.py / indicf5_worker.py); if that venv or HF_TOKEN is missing, speak(..., "ta")
@@ -254,6 +254,7 @@ def register_voice(
     sr: int | None = None,
     precompute: bool = True,
     for_langs: tuple[str, ...] | None = None,
+    engine: str | None = None,
 ) -> str:
     """Store a consented reference voice and return its voice_id.
 
@@ -262,6 +263,11 @@ def register_voice(
     `consent` matches it; ValueError if the speech is not 6-30 s long.
     `for_langs` (optional) says which languages the voice will speak: "ta" requires `ref_text` (IndicF5 needs the
     exact transcript) and a reference of at most 15 s; a voice for "ta" only skips the XTTS latent precompute.
+    `engine` (optional, default None = the language default in ENGINE_FOR) lets a voice opt in to IndicF5 for Hindi:
+    `engine="indicf5", for_langs=("hi",)` stores the preference in the voice's meta.json and then needs the same
+    things as Tamil (exact `ref_text`, reference of at most 15 s) and skips the XTTS precompute. It goes through the
+    same consent checks as every other voice, and speak() re-checks consent on every call. Normal hi voices
+    (engine=None) keep using XTTS v2. Only hi may be switched this way (en stays XTTS; ta is always IndicF5).
     """
     import librosa
     import soundfile as sf
@@ -271,12 +277,20 @@ def register_voice(
         raise PermissionError("register_voice requires a consent record")
     _require_consent(user_id, consent)
     for_langs = tuple(for_langs) if for_langs is not None else None
+    if engine is not None:
+        if engine not in ("xtts_v2", "indicf5"):
+            raise ValueError(f"unknown engine {engine!r}")
+        if engine == "indicf5" and (not for_langs or any(lg not in ("hi", "ta") for lg in for_langs)):
+            raise ValueError('engine="indicf5" needs for_langs within ("hi", "ta")')
+        if engine == "xtts_v2" and for_langs and "ta" in for_langs:
+            raise ValueError("Tamil is IndicF5 only")
+    indicf5_langs = ("ta",) if engine != "indicf5" else tuple(for_langs or ())
     if for_langs is not None:
         bad = [lg for lg in for_langs if lg not in ENGINE_FOR]
         if bad:
             raise ValueError(f"unsupported lang(s) {bad!r}")
-        if "ta" in for_langs and not (ref_text and ref_text.strip()):
-            raise ValueError("a Tamil (IndicF5) voice needs the exact transcript of the reference clip (ref_text)")
+        if any(lg in indicf5_langs for lg in for_langs) and not (ref_text and ref_text.strip()):
+            raise ValueError("a Tamil / IndicF5 voice needs the exact transcript of the reference clip (ref_text)")
 
     y, in_sr = _load_ref(ref_wav, sr)
     if not np.isfinite(y).all():
@@ -285,8 +299,8 @@ def register_voice(
     dur = len(y) / in_sr
     if not (MIN_REF_S <= dur <= MAX_REF_S):
         raise ValueError(f"reference speech must be {MIN_REF_S:.0f}-{MAX_REF_S:.0f} s, got {dur:.1f} s")
-    if for_langs and "ta" in for_langs and dur > INDICF5_MAX_REF_S:
-        raise ValueError(f"a Tamil (IndicF5) reference must be at most {INDICF5_MAX_REF_S:.0f} s, got {dur:.1f} s")
+    if for_langs and any(lg in indicf5_langs for lg in for_langs) and dur > INDICF5_MAX_REF_S:
+        raise ValueError(f"a Tamil / IndicF5 reference must be at most {INDICF5_MAX_REF_S:.0f} s, got {dur:.1f} s")
     if in_sr != STORE_SR:
         y = librosa.resample(y, orig_sr=in_sr, target_sr=STORE_SR)
     peak = float(np.max(np.abs(y))) or 1.0
@@ -307,6 +321,7 @@ def register_voice(
                 "consent_granted_at": consent.granted_at.isoformat(),
                 "ref_duration_s": round(dur, 2),
                 "for_langs": list(for_langs) if for_langs is not None else None,
+                "engine": engine,
                 "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             },
             ensure_ascii=False,
@@ -314,7 +329,8 @@ def register_voice(
         ),
         encoding="utf-8",
     )
-    if precompute and (for_langs is None or any(lg in ("hi", "en") for lg in for_langs)):
+    xtts_langs = [lg for lg in (for_langs or ("hi", "en")) if lg in ("hi", "en") and not (lg == "hi" and engine == "indicf5")]
+    if precompute and xtts_langs:
         try:
             _xtts_latents(voice_id)
         except Exception:
@@ -338,6 +354,8 @@ def speak(text: str, lang: Lang, voice_id: str, *, seed: int | None = None) -> S
         raise PermissionError(str(e)) from e
     _require_consent(meta["user_id"])
     engine = ENGINE_FOR[lang]
+    if lang == "hi" and meta.get("engine") == "indicf5":  # voice registered for IndicF5 Hindi (consent-checked above)
+        engine = "indicf5"
 
     if engine == "xtts_v2":
         import torch

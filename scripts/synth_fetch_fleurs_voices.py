@@ -1,6 +1,6 @@
 """FALLBACK only: fetch PUBLIC FLEURS reference voices for the SYNTHETIC dataset (never the user's voice).
 
-Used when Indic Parler-TTS is unavailable: Tamil is then rendered with IndicF5 cloning public
+Used when Indic Parler-TTS is unavailable: Tamil and Hindi are then rendered with IndicF5 cloning public
 Google FLEURS (CC-BY-4.0) speakers.  Candidates come from the TRAIN split of {lang}_in; FLEURS has no
 speaker ids, so distinct voices are selected by ECAPA similarity (pairwise cosine < --max-sim),
 alternating gender.  Each voice gets a ConsentRecord (speaker_is_user=False, purpose
@@ -82,7 +82,8 @@ def main() -> None:
         uid = f"synth_{args.lang}_fleurs_{i:02d}"
         rec = grant(user_id=uid, voice_owner_name=f"FLEURS {args.lang}_in speaker ({c['fleurs_audio_file']})",
                     speaker_is_user=False, purpose="synthetic dataset, public CC-BY licence")
-        vid = register_voice(uid, OUT / c["file"], c["ref_text"], rec, for_langs=(args.lang,))
+        # hi is opted in to IndicF5 per voice (default hi -> XTTS, CPML non-commercial); ta is IndicF5 anyway
+        vid = register_voice(uid, OUT / c["file"], c["ref_text"], rec, for_langs=(args.lang,), engine="indicf5")
         c.update(user_id=uid, voice_id=vid)
         (OUT / c["file"]).with_suffix(".json").write_text(json.dumps(c, ensure_ascii=False, indent=1), encoding="utf-8")
         reg.append(c)
