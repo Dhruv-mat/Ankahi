@@ -45,11 +45,11 @@ Correction to the earlier draft: the "base + loop cap 61.5 % / 201.5 %" baseline
 3. **On your acted clips, normal speech is near-perfect and impairment is hard.** Hindi slurred stays ~77 % WER. The right answer is often among our 5 alternatives ("best of 5" beats top-1 almost everywhere), but **the LLM corrector rarely picks it**. Treat 1–2 clip differences as noise: the corrector isn't fully reproducible.
 4. **Sarvam's commercial ASR beats our open models on impaired Hindi** (and English whisper). Ankahi's case is personalisation, your own voice and privacy (fully local), not generic accuracy. IndicWhisper clearly beats plain Whisper large-v3 on Hindi.
 5. **Synthetic pre-training doesn't help; real recordings do.** Pre-training the adapter on 78 minutes of synthetic damaged speech made results *worse* than training on the speaker's real recordings alone (significantly for both speakers), even when only 5 minutes of real audio exist. Pilot-scale (2 speakers, one recipe), but the message is clear: per-user real data beats synthetic volume.
-6. **The "please confirm" safety net is accurate but rarely fires** (SYNTHETIC stress test, 388 clips, en + ta). Every flagged output was really wrong, but only 13 % (English) and 2 % (Tamil) of wrong outputs got flagged. The corrector recovers only 25–31 % of the gap to the best-of-5 answer. Improving the confirm rule matters more than the LLM itself.
+6. **The "please confirm" safety net is accurate but rarely fires** (SYNTHETIC stress test, 576 clips, en + hi + ta). Flagged outputs were almost always really wrong (89–100 %), but only 13 % (English), 9 % (Hindi) and 2 % (Tamil) of wrong outputs got flagged. The corrector recovers only 23–31 % of the gap to the best-of-5 answer. Improving the confirm rule matters more than the LLM itself.
 7. **Latency:** English fits the 3 s budget; Hindi is ~3.1–3.6 s. Skipping the LLM when the 5 alternatives agree would bring it under.
 
 ## Blocked on you
-- **Indic Parler-TTS access**: 403 for the token's Hugging Face account `dhruvxxx`. If you accepted with a different account, accept with `dhruvxxx` (or swap the token). The synthetic dataset uses a fallback meanwhile (English: parler-tts-mini; Tamil: IndicF5 cloning public FLEURS voices; Hindi pending).
+- **Indic Parler-TTS access**: 403 for the token's Hugging Face account `dhruvxxx`. If you accepted with a different account, accept with `dhruvxxx` (or swap the token). The synthetic dataset used a fallback meanwhile (English: parler-tts-mini; Hindi + Tamil: IndicF5 cloning public FLEURS voices, through the consent path).
 - **MCP logins** (Vercel, Cloudflare) for the live link.
 - **Listen checks**: Hindi XTTS and Tamil IndicF5 samples (`data/tts_samples/`).
 - **Consent screen** for your own voice, if the demo should speak as you (samples recorded; nothing cloned yet).
@@ -64,6 +64,7 @@ Correction to the earlier draft: the "base + loop cap 61.5 % / 201.5 %" baseline
 - 29 Nov ~03:00: first draft (pre-guard numbers). Repo pushed to private GitHub after a secret/recordings gate.
 - 29 Nov ~04:20: updated to guarded, re-reviewed numbers (cb9ce5f). TORGO baseline corrected from the post-hoc estimate to the real guarded decoder.
 - 29 Nov ~04:40: safety fix for collapsed stubs (5f72e49).
+- 29 Nov ~06:30: Hindi synthetic data (490 sentences, IndicF5 via consent path) added and included in the stress test (576 clips total).
 - 29 Nov ~05:45: step 4 ablation scored and reviewed: synthetic→real worse than real-only (F03 p=0.002, M01 bootstrap p=0.016).
 - 29 Nov ~05:00: step 3 (synthetic dataset en + ta, M2 stress test) pushed (ef819e9); Hindi synthetic still generating. Step 4 (LoRA ablation) started.
 - 29 Nov ~04:55: evaluator verified the fix: real-clip numbers identical; M01 base 98.5 → 98.9 % (one letter-level loop now wins top-1); all LoRA numbers unchanged.
