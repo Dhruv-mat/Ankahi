@@ -339,3 +339,8 @@
 - Done since last check: item 3 nested check (hi 44.8 % nested vs 39.9 % naive, en 33.8 % both); item 6 UI polish on branch (tests pass); item 5 pre-public checklist + full-history scans clean; item 2/4 harnesses written (branch overnight).
 - In progress: **item 1 TORGO (2 GPU workers): F01 + F03 v1 done, F01 v2 seed 1234 done; F03 v2 s1234 at step ~280/720 (loss 0.69). Stage-1 TORGO_DYS_EN_ALL step 40/372 (loss 3.63). Healthy, not stalled.** Stack CV chained after stage-1.
 - Blockers: none. No "Hello my name is Dhruv Mathur" recording and no consented clone of the user's voice → demo (b)/(c) adapted (see docs/overnight.md item 4).
+
+**30 Nov 02:58 IST**
+- Done since last check: stage-1 TORGO_DYS_EN_ALL (926 s) + TORGO_DYS_HI_ALL (647 s) trained (742 TORGO utts, 39.8 min, 0 overlap with Personalise sentences); item 6 phone check (Edge, 360/414 px: no horizontal overflow, consent screen tidy); Playwright's Chromium download stalled twice → skipped, demo recorder switched to system Edge + DevTools screencast + system ffmpeg.
+- In progress: **item 1 TORGO: F01 + F03 v1 and v2 seeds 1234/1 done, F01 seed 2 done (each ~13 min); stack CV (item 2) started 02:55 (hi seed 1234). 3 GPU jobs, healthy, not stalled.**
+- Blockers: none.
