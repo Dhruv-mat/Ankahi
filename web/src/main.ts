@@ -39,6 +39,14 @@ function setChip(el: HTMLElement, kind: "ok" | "warn" | "bad" | "", icon: keyof 
 }
 
 function showError(msg: string) {
+  // A missing/wrong PIN is not a recognition failure: say so and open the PIN field.
+  // (The PIN lives in localStorage, which is per site address, so a new address needs it once.)
+  if (/\b(401|403)\b|invalid API token|requires ANKAHI_API_TOKEN/i.test(msg)) {
+    msg = "Please enter your PIN (Settings, top right) to continue.";
+    const dlg = $<HTMLDialogElement>("settings");
+    if (!dlg.open) dlg.showModal();
+    $<HTMLInputElement>("api-token").focus();
+  }
   const e = $("error");
   e.hidden = !msg;
   e.innerHTML = msg ? ICON.bad + " " : "";
