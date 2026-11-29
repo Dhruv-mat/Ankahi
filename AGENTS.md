@@ -65,6 +65,8 @@ class Hypothesis(BaseModel):
     score: float                    # mean token log-prob (higher = better); minus nbest.LOOP_PENALTY (3.0)
                                     # when a repetition loop was collapsed (orchestrator-approved 29 Nov)
     rank: int                       # 0 = model's top-1
+    word_conf: list[tuple[str, float]] | None = None   # additive 29 Nov: per word of text.split(): min token prob 0..1; None = not aligned
+    compression_ratio: float | None = None             # additive 29 Nov: gzip ratio of the raw decoded text (Whisper rule, > 2.4 repetitive)
 
 class ASRResult(BaseModel):
     lang: Lang
@@ -73,6 +75,15 @@ class ASRResult(BaseModel):
     model_id: str
     adapter_id: str | None          # LoRA adapter used, None = base
     timing: Timing
+    # additive 29 Nov (hallucination guard, docs/asr-notes.md): fillers / failed Whisper rules are REMOVED from
+    # `hypotheses`. If nothing survives: no_speech=True, reliable=False and `hypotheses` is ONE sentinel
+    # Hypothesis(text="", score=-10, rank=0) (keeps hypotheses[0] valid; never a filler transcript).
+    no_speech: bool = False
+    reliable: bool = True           # False also when the model's own top-1 was rejected but a lower beam survived
+    reject_reason: str | None = None   # "vad"|"no_speech"|"filler"|"compression"|"low_logprob"
+    no_speech_prob: float | None = None
+    speech_span_s: tuple[float, float] | None = None   # VAD-trimmed span kept (seconds in the input clip)
+    prompt_text: str | None = None  # biasing prompt used (vocab + last turn)
 
 class Correction(BaseModel):
     sentence: str
@@ -82,6 +93,7 @@ class Correction(BaseModel):
     needs_confirm: bool             # UI must ask the user before speaking
     backend: Literal["ollama", "sarvam", "openai", "none", "skip"]  # "skip" = n-best agreed, LLM not called
     timing: Timing
+    no_speech: bool = False         # additive 29 Nov: "Didn't catch that" (sentence "", needs_confirm True, backend "none")
 
 class ConsentRecord(BaseModel):
     user_id: str
@@ -110,7 +122,7 @@ Public functions (the only cross-module entry points):
 | Module | Function |
 |---|---|
 | `ankahi.vad` | `lip_activity(frames_or_path) -> VADSegments` |
-| `ankahi.asr` | `transcribe(audio, lang, user_id=None, n_best=5) -> ASRResult` |
+| `ankahi.asr` | `transcribe(audio, lang, user_id=None, n_best=5, *, context=None, vocab=None) -> ASRResult` (`context` = last turn, `vocab` = personal words: bias the decoder prompt only; VAD trim + hallucination guard on by default, `ANKAHI_ASR_GUARD=0` off) |
 | `ankahi.correct` | `correct(asr, history: list[str], vocab: list[str], backend="ollama") -> Correction` |
 | `ankahi.tts` | `register_voice(user_id, ref_wav, ref_text, consent) -> str`, `speak(text, lang, voice_id) -> SpeakResult`, `revoke_voice(voice_id)` (removes ONLY that voice; consent record kept; `ankahi.consent.revoke(user_id)` withdraws consent + deletes all), `voice_info(voice_id)` (label), `speak(..., seed=None, temperature=0.7, verify_lang=False)` |
 | `ankahi.tts.similarity` | `similarity(ref_wav, synth_wav) -> float` |

@@ -19,12 +19,13 @@ import math
 import os
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import torch
 from transformers.generation import GenerationMixin
 
+from ankahi.asr import guard
 from ankahi.asr.metrics import normalize
 
 log = logging.getLogger(__name__)
@@ -146,23 +147,103 @@ def _ws(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+
+
+def no_speech_token_id(tokenizer) -> int | None:
+    """Id of `<|nospeech|>` (large-v3 / turbo) or `<|nocaptions|>` (older multilingual vocab)."""
+    for tok in ("<|nospeech|>", "<|nocaptions|>"):
+        i = tokenizer.convert_tokens_to_ids(tok)
+        if i is not None and i != tokenizer.unk_token_id:
+            return int(i)
+    return None
+
+
+def prefix_ids(tokenizer, prompt_text: str | None) -> list[int]:
+    """`<|startofprev|> prompt tokens` (Whisper's previous-text conditioning), <= guard.MAX_PROMPT_TOKENS tokens."""
+    if not prompt_text:
+        return []
+    ids = [int(i) for i in tokenizer.get_prompt_ids(prompt_text)]  # [<|startofprev|>, tokens...]
+    return ids[: 1 + guard.MAX_PROMPT_TOKENS]
+
+
+def word_confidences(tokenizer, token_ids: list[int], logprobs: list[float], text: str) -> list[tuple[str, float]] | None:
+    """Aggregate per-token probabilities into per-word confidences (min token probability over the word's tokens).
+
+    Words are `text.split()` of the decoded hypothesis; returns None when the token stream cannot be aligned to
+    `text` (e.g. the text was edited after decoding). Handles byte-level tokens that split a character."""
+    if not token_ids or len(token_ids) != len(logprobs) or len(token_ids) > 300:
+        return None
+    limit = tokenizer.eos_token_id  # ids >= <|endoftext|> are special tokens (EOS, language, timestamps ...)
+    owners: list[tuple[int, ...]] = []  # token indices owning each decoded character
+    prev = ""
+    ids: list[int] = []
+    pending: list[int] = []  # tokens that only completed half a UTF-8 character so far
+    for i, tid in enumerate(token_ids):
+        if tid >= limit:
+            continue
+        ids.append(tid)
+        pending.append(i)
+        cur = tokenizer.decode(ids, skip_special_tokens=True).rstrip("�")
+        if not cur.startswith(prev):
+            return None
+        if len(cur) > len(prev):
+            owners.extend([tuple(pending)] * (len(cur) - len(prev)))
+            pending = []
+        prev = cur
+    if len(owners) != len(prev):
+        return None
+    words: list[tuple[str, float]] = []
+    j = 0
+    for w in prev.split():
+        k = prev.index(w, j)
+        toks = {t for o in owners[k : k + len(w)] for t in o}
+        words.append((w, round(math.exp(min(logprobs[t] for t in toks)), 4)))
+        j = k + len(w)
+    return words if [w for w, _ in words] == text.split() else None
+
+
+@dataclass
+class RawHyp:
+    text: str  # after echo strip + loop collapse + whitespace normalisation
+    score: float  # mean token log-prob (minus LOOP_PENALTY when a loop was collapsed)
+    raw_text: str  # as decoded
+    compression_ratio: float  # gzip ratio of raw_text
+    collapsed: bool
+    word_conf: list[tuple[str, float]] | None = None
+
+
+@dataclass
+class NBest:
+    hyps: list[RawHyp] = field(default_factory=list)
+    no_speech_prob: float | None = None  # P(<|nospeech|>) at the <|startoftranscript|> step (Whisper's rule)
+    prompt_text: str = ""
+
+
 @torch.inference_mode()
-def decode_nbest(
+def decode_nbest_ex(
     model,
     processor,
     audio: np.ndarray,
     lang: str,
     n_best: int = 5,
     num_beams: int | None = None,
-) -> list[tuple[str, float]]:
-    """Return up to n_best (text, mean_logprob) pairs, distinct, best first."""
+    prompt_text: str | None = None,
+    with_word_conf: bool = True,
+) -> NBest:
+    """Full decode: n-best with raw text, compression ratio, per-word confidence and the no-speech probability.
+
+    `prompt_text` conditions the decoder (contextual biasing); it is NOT part of the returned text, and an
+    echo of it in the output is stripped (guard.strip_prompt_echo)."""
     if n_best < 1:
         raise ValueError("n_best must be >= 1")
     audio = check_audio(audio)
     num_beams = num_beams or max(8, 2 * n_best)
+    tok = processor.tokenizer
     feats = processor.feature_extractor(audio, sampling_rate=SR, return_tensors="pt").input_features
     feats = feats.to(model.device, dtype=model.dtype)
-    prompt = prompt_ids(processor.tokenizer, lang)
+    base = prompt_ids(tok, lang)
+    prefix = prefix_ids(tok, prompt_text)
+    prompt = prefix + base
     decoder_input_ids = torch.tensor([prompt], device=model.device)
     limit = model.config.max_target_positions - len(prompt)
     g = GUARD
@@ -172,9 +253,19 @@ def decode_nbest(
         extra["no_repeat_ngram_size"] = g.no_repeat_ngram_size
     if g.repetition_penalty != 1.0:
         extra["repetition_penalty"] = g.repetition_penalty
+
+    # One encoder pass shared by the no-speech probe and beam search.
+    enc = model.get_encoder()(input_features=feats)
+    ns_prob = None
+    ns_id = no_speech_token_id(tok)
+    if ns_id is not None:
+        # Whisper's rule: softmax of the logits at the <|startoftranscript|> position (index len(prefix)).
+        logits = model(encoder_outputs=enc, decoder_input_ids=decoder_input_ids).logits[0, len(prefix)]
+        ns_prob = float(torch.softmax(logits.float(), dim=-1)[ns_id])
+
     out = GenerationMixin.generate(
         model,
-        input_features=feats,
+        encoder_outputs=enc,
         decoder_input_ids=decoder_input_ids,
         num_beams=num_beams,
         num_return_sequences=num_beams,  # take all beams, then dedupe down to n_best
@@ -191,19 +282,43 @@ def decode_nbest(
     n_tok = valid.sum(dim=1).clamp(min=1)
     mean_lp = (trans.sum(dim=1) / n_tok).tolist()
 
-    texts = processor.batch_decode(out.sequences[:, len(prompt):], skip_special_tokens=True)
+    gen = out.sequences[:, len(prompt):]
+    texts = processor.batch_decode(gen, skip_special_tokens=True)
     # Dedupe on normalised text: beams that differ only in case/punctuation are the
     # same hypothesis to the corrector. Keep the best-scoring surface form of each.
-    best: dict[str, tuple[str, float]] = {}
-    for raw, score in zip(texts, mean_lp):
-        text = collapse_loops(raw, g.collapse_k)
-        if text != _ws(raw) and g.collapse_k > 0:
-            log.info("collapsed repetition loop (%d -> %d words): %r", len(raw.split()), len(text.split()), _ws(raw)[:120])
+    best: dict[str, tuple[RawHyp, int]] = {}
+    for row, (raw, score) in enumerate(zip(texts, mean_lp)):
+        raw_ws = _ws(raw)
+        cr = guard.compression_ratio(raw_ws)
+        echo_stripped = guard.strip_prompt_echo(raw_ws, prompt_text or "", lang) if prompt_text else raw_ws
+        text = collapse_loops(echo_stripped, g.collapse_k)
+        collapsed = text != _ws(echo_stripped) and g.collapse_k > 0
+        if collapsed:
+            log.info("collapsed repetition loop (%d -> %d words): %r", len(raw.split()), len(text.split()), raw_ws[:120])
             score -= LOOP_PENALTY
         t, key = _ws(text), normalize(text, lang)
-        if key not in best or score > best[key][1]:
-            best[key] = (t, score)
+        if key not in best or score > best[key][0].score:
+            best[key] = (RawHyp(t, score, raw_ws, cr, collapsed), row)
     if len(best) > 1:
         best.pop("", None)  # an empty beam is useless when real text exists
-    ranked = sorted(best.values(), key=lambda ts: ts[1], reverse=True)
-    return ranked[:n_best]
+    ranked = sorted(best.values(), key=lambda hr: hr[0].score, reverse=True)[:n_best]
+    if with_word_conf:
+        for h, row in ranked:
+            if h.collapsed or h.text != h.raw_text:
+                continue  # edited after decoding: no faithful token alignment
+            nt = int(n_tok[row])
+            h.word_conf = word_confidences(tok, gen[row, :nt].tolist(), trans[row, :nt].tolist(), h.text)
+    return NBest([h for h, _ in ranked], ns_prob, prompt_text or "")
+
+
+def decode_nbest(
+    model,
+    processor,
+    audio: np.ndarray,
+    lang: str,
+    n_best: int = 5,
+    num_beams: int | None = None,
+) -> list[tuple[str, float]]:
+    """Return up to n_best (text, mean_logprob) pairs, distinct, best first (no guard, no biasing)."""
+    res = decode_nbest_ex(model, processor, audio, lang, n_best, num_beams, with_word_conf=False)
+    return [(h.text, h.score) for h in res.hyps]

@@ -4,11 +4,13 @@ export type Lang = "hi" | "en" | "ta";
 export type Mode = "local" | "fallback";
 
 export interface Timing { stage: string; ms: number }
-export interface Hypothesis { text: string; score: number; rank: number }
-export interface ASRResult { lang: Lang; hypotheses: Hypothesis[]; model_id: string; adapter_id: string | null; timing: Timing }
+export interface Hypothesis { text: string; score: number; rank: number; word_conf?: [string, number][] | null; compression_ratio?: number | null }
+export interface ASRResult { lang: Lang; hypotheses: Hypothesis[]; model_id: string; adapter_id: string | null; timing: Timing;
+  no_speech?: boolean; reliable?: boolean; reject_reason?: string | null; no_speech_prob?: number | null }
 export interface Correction {
   sentence: string; confidence: number; mode: "select" | "edit" | "fallback_top1";
   source_rank: number | null; needs_confirm: boolean; backend: "ollama" | "sarvam" | "openai" | "skip" | "none"; timing: Timing;
+  no_speech?: boolean; // hallucination guard: nothing intelligible, sentence is "" (show "Didn't catch that")
 }
 export interface SpeakResult {
   wav_b64: string; sample_rate: number; engine: "xtts_v2" | "indicf5" | "sarvam_stock";

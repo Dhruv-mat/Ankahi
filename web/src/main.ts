@@ -354,10 +354,13 @@ async function sendUtterance(blob: Blob) {
 
 // ---------------------------------------------------------------- rendering
 
+const DIDNT_CATCH = "Didn't catch that. Please try again.";
+
 function renderResult(r: UtteranceResponse) {
   const c = r.correction;
-  candidates = r.candidates?.length ? r.candidates : [c.sentence];
+  candidates = c.no_speech ? [] : r.candidates?.length ? r.candidates : [c.sentence];
   picked = 0;
+  $("heard-empty").textContent = c.no_speech ? DIDNT_CATCH : "Nothing yet. Hold the button and speak.";
   renderCandidates();
   renderSentence();
   $("speech-status").textContent = r.speech ? "" : speechStatusText(r.speech_status);
@@ -384,7 +387,7 @@ function renderCandidates() {
 function renderSentence() {
   const r = lastResult;
   const text = candidates[picked] ?? "";
-  $("sentence").textContent = text;
+  $("sentence").textContent = r?.correction.no_speech ? DIDNT_CATCH : text;
   $<HTMLInputElement>("edit").value = text;
   $("edit-box").hidden = !r;
   $<HTMLButtonElement>("speak").disabled = !text;
@@ -393,7 +396,8 @@ function renderSentence() {
   const c = r.correction;
   chip.hidden = false; gauge.hidden = false;
   let kind: "ok" | "warn" | "bad";
-  if (picked !== 0) { setChip(chip, "ok", "ok", "You chose this"); kind = "ok"; }
+  if (c.no_speech) { setChip(chip, "bad", "bad", "Didn't catch that"); kind = "bad"; }
+  else if (picked !== 0) { setChip(chip, "ok", "ok", "You chose this"); kind = "ok"; }
   else if (c.needs_confirm && c.confidence < 0.25) { setChip(chip, "bad", "bad", "Unclear: please try again"); kind = "bad"; }
   else if (c.needs_confirm) { setChip(chip, "warn", "warn", "Please confirm"); kind = "warn"; }
   else { setChip(chip, "ok", "ok", "Confident"); kind = "ok"; }

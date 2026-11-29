@@ -29,7 +29,7 @@ def wav_bytes(seconds: float, sr: int = 16000, freq: float = 220.0) -> bytes:
     return buf.getvalue()
 
 
-def fake_asr(audio, lang, user_id=None):
+def fake_asr(audio, lang, user_id=None, context=None, vocab=None):
     assert audio.dtype == np.float32 and audio.ndim == 1
     return ASRResult(
         lang=lang,

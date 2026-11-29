@@ -39,8 +39,11 @@ def _tts():
 # ---------------------------------------------------------------- local pipeline
 
 
-def transcribe(audio: np.ndarray, lang: str, user_id: str | None = None) -> ASRResult:
-    return _import("ankahi.asr").transcribe(audio, lang, user_id=user_id)
+def transcribe(
+    audio: np.ndarray, lang: str, user_id: str | None = None, context: str | None = None, vocab: list[str] | None = None
+) -> ASRResult:
+    """`context` = the last spoken turn, `vocab` = personal words: both only bias the decoder prompt."""
+    return _import("ankahi.asr").transcribe(audio, lang, user_id=user_id, context=context, vocab=vocab)
 
 
 def correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str = "ollama") -> Correction:

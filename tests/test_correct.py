@@ -365,9 +365,10 @@ def test_apply_vocab(sentence, vocab, expected, changed):
 # --- low ASR score -> always confirm (guard-collapsed loop stubs land here) ---
 
 def test_low_asr_score_forces_confirm_even_if_llm_is_confident(fake):
-    # Like the real collapsed stubs: every beam looped, collapsed to "hmm", penalised below log(0.1).
-    asr = mk("en", [("hmm", -3.17), ("hmm hmm", -3.4), ("um", -3.5)])
-    fake({"sentence": "hmm", "confidence": 0.97, "mode": "select", "source_rank": 0})
+    # Like the real collapsed stubs: a loop collapsed to a word, penalised below log(0.1). (A bare filler stub
+    # would now be "Didn't catch that": see the guard tests at the end of this file.)
+    asr = mk("en", [("water", -3.17), ("water please", -3.4), ("wait", -3.5)])
+    fake({"sentence": "water", "confidence": 0.97, "mode": "select", "source_rank": 0})
     c = correct(asr, [], [])
     assert c.mode == "select" and c.needs_confirm, c
 
@@ -638,7 +639,7 @@ def test_skip_still_snaps_vocab(skip_on, monkeypatch):
 def test_no_skip_when_disagree_low_score_or_loop(skip_on):
     assert not corr.should_skip(GARBAGE["en"])
     assert not corr.should_skip(mk("en", [("I need some water", -0.9), ("I need some water", -1.0)]))  # score floor
-    assert not corr.should_skip(mk("en", [("hmm", -3.17), ("hmm", -3.2)]))  # penalised loop stub
+    assert not corr.should_skip(mk("en", [("water", -3.17), ("water", -3.2)]))  # penalised loop stub
     assert not corr.should_skip(mk("en", [("I want water", -0.1), ("send the nurse", -0.12), ("call my son now", -0.15)]))
 
 
@@ -706,3 +707,51 @@ def test_ollama_failure_without_cloud_falls_back_to_top1(monkeypatch):
     monkeypatch.setattr(corr, "get_backend", lambda backend, top1: Down())
     c = correct(mk("en", [("I need some water", -0.3)]), [], [], skip=False)
     assert c.mode == "fallback_top1" and c.needs_confirm
+
+
+# ---- hallucination guard: "Didn't catch that" ---------------------------------------------------
+
+
+def _flagged(lang="en", reason="vad", **kw) -> ASRResult:
+    return ASRResult(
+        lang=lang, hypotheses=[Hypothesis(text="", score=-10.0, rank=0)], model_id="canned", timing=Timing(stage="asr", ms=0.0),
+        no_speech=True, reliable=False, reject_reason=reason, **kw,
+    )
+
+
+@pytest.mark.parametrize("lang", ["en", "hi", "ta"])
+def test_no_speech_result_is_didnt_catch(skip_on, monkeypatch, lang):
+    monkeypatch.setattr(corr, "get_backend", lambda b, t: Boom())  # the LLM must never be consulted
+    c = correct(_flagged(lang))
+    assert c.no_speech and c.sentence == "" and c.needs_confirm and c.confidence == 0.0 and c.backend == "none"
+    assert top_candidates(_flagged(lang), c) == []
+
+
+@pytest.mark.parametrize("lang,filler", [("en", "uh-huh uh-huh"), ("en", "Hmm."), ("en", "Thanks for watching!"), ("hi", "हम्म"), ("ta", "ம்ம்")])
+def test_filler_top1_never_passes_even_when_nbest_agree(skip_on, monkeypatch, lang, filler):
+    """The exact bug: all beams agree on a filler with a good score; the skip rule used to pass it as confident."""
+    monkeypatch.setattr(corr, "get_backend", lambda b, t: Boom())
+    asr = mk(lang, [(filler, -0.1), (filler, -0.12), (filler, -0.15)])  # a legacy/foreign ASRResult without guard flags
+    assert not corr.should_skip(asr)
+    c = correct(asr)
+    assert c.no_speech and c.sentence == "" and c.needs_confirm
+
+
+def test_unreliable_top1_never_skips_and_forces_confirm(skip_on, fake):
+    asr = AGREE["en"].model_copy(update={"reliable": False, "reject_reason": "low_logprob"})
+    assert not corr.should_skip(asr)
+    fb = fake({"choice": 0, "edit": None, "confidence": 0.99})
+    c = correct(asr)
+    assert len(fb.calls) == 1 and c.needs_confirm and not c.no_speech
+
+
+def test_llm_filler_reply_becomes_didnt_catch(fake):
+    fake({"choice": 0, "edit": None, "confidence": 0.9})
+    c = correct(mk("en", [("uh-huh uh-huh", -0.2), ("I want water", -0.3)]), skip=False)  # LLM picks the filler
+    assert c.no_speech and c.sentence == ""
+
+
+def test_real_sentence_unaffected_by_guard(skip_on, monkeypatch):
+    monkeypatch.setattr(corr, "get_backend", lambda b, t: Boom())
+    c = correct(AGREE["en"])
+    assert not c.no_speech and c.sentence and c.backend == "skip"

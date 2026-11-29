@@ -203,3 +203,49 @@ every <= 4.5 min and at each val eval) are deleted on success; the best-val adap
 check still applies; `ASRResult.adapter_id` reports what was used). Alternative that ignores meta entirely:
 `scripts/asr_torgo_eval.decode_split(df, adapters.adapter_path(name), name)`. SYN itself is a general en adapter (no speaker): evaluate it zero-shot on the
 TORGO test splits as the "synthetic only" row. Tests: `tests/test_asr_lora.py::test_force_override_is_opt_in`.
+
+## Hallucination guard + contextual biasing (2026-11-29)
+
+Trigger: the user's real mumbled English ("Hello my name is Dhruv Mathur") came out as "uh-huh uh-huh" on the local path, all 5 beams agreed, and the
+corrector's skip rule passed it as confident. Code: `ankahi/asr/{vad,guard,nbest,__init__}.py`; corrector wiring in `ankahi/correct/__init__.py`
+(`didnt_catch`, `should_skip`). Master switch `ANKAHI_ASR_GUARD=0` restores the old behaviour (also `ANKAHI_ASR_VAD`, `ANKAHI_ASR_BIAS`, `ANKAHI_ASR_LP_MIN`, ...).
+
+Pipeline in `transcribe`: energy VAD trim (no model/dependency; nothing left -> sentinel without loading the model) -> biased n-best decode (one shared
+encoder pass; no-speech probe at the `<|startoftranscript|>` step) -> per-hypothesis screening -> `ASRResult`.
+
+**Result contract (additive fields).** Failing hypotheses are removed. If none survive: `no_speech=True, reliable=False, reject_reason` and `hypotheses` = ONE
+sentinel `Hypothesis(text="", score=-10)` (an empty list would break `hypotheses[0]` in every consumer; the sentinel can never be mistaken for a transcript).
+If the model's own top-1 was rejected but a lower beam survives: `reliable=False` (the corrector never skips the LLM and forces `needs_confirm`).
+`correct()` returns `Correction(sentence="", needs_confirm=True, backend="none", no_speech=True)` for no_speech results AND for any ASRResult whose top-1 is
+empty/filler (covers the Sarvam fallback and old results), and also if the LLM's final sentence is a filler. The UI shows "Didn't catch that. Please try again."
+
+**Rules and thresholds** (`guard.Policy`):
+- Whisper rules per hypothesis: compression ratio of the RAW text > 2.4 (en) / **3.2 (hi, ta)**; mean log-prob < **-1.25**; no_speech > 0.6 and log-prob < -1.0.
+  The Indic ratio is a calibration result: a clean 14 s Tamil FLEURS clip has ratio 2.45 (3 UTF-8 bytes/letter, repetitive aksharas), reference texts p95 hi 1.99 / ta 2.23 / en 1.16,
+  so Whisper's 2.4 rejected correct Tamil (caught by `tests/test_asr.py`). Loops sit far above (en min 3.5) and are also collapsed + penalised by `LOOP_PENALTY`.
+- Log-prob -1.25 instead of Whisper's -1.0 (en dev sweep, `logs/asr_guard_hallu_report.json`): false rejects of TORGO train/val dysarthric words 15.6% at -1.0, 4.7% at -1.25, 0% at -1.5;
+  clean 0% throughout; degraded synthetic 3.3% -> 2.8%; bait accepted unchanged (16.7% = 1 of 6 clips, n tiny).
+- no_speech probe: with turbo it is ~0 on every dev clip including pure noise (p95 0.0 on clean/degraded/TORGO/bait), the known weakness of large-v3-family `<|nospeech|>`.
+  It is computed and exposed (`ASRResult.no_speech_prob`) and the rules above use it, but the VAD and the filler list do the real work here.
+- Fillers: hard (non-lexical `uh/um/hmm/mm/uh-huh/mhm`, hi `हम्म/हूँ/उह`, ta `ம்ம்`, bracketed `[Music]`, boilerplate "Subtitles by", "Thanks for watching", "Amara.org", hi/ta equivalents) are always dropped.
+  Soft backchannels (ok/yes/no/thank you/bye, hi `हाँ/जी/ठीक है/धन्यवाद`, ta `ஆம்/சரி/நன்றி`) are legitimate AAC answers, so they are dropped only when log-prob < -0.35 or no_speech > 0.3.
+- VAD (`vad.py`): 20 ms frames; speech iff peak(p95) - floor(p10) >= 9 dB and peak >= -64 dBFS; frame active above max(floor+7 dB, peak-35 dB); runs < 60 ms ignored; **1.0 s padding**.
+  Padding is a measured choice (`scripts/asr_guard_trim_ab.py`, en, WER %, trimmed+guard): clean FLEURS n=20 6.81 / 5.80 / 4.83 and played-twice n=10 36.4 / 26.6 / 21.8 for pad 0.3 / 0.6 / 1.0 s
+  (untrimmed 4.8 / 21.8); TORGO n=64 53.4 / 51.9 / 51.0 (untrimmed 51.4). Whisper needs margin. Trimming mainly removes long silences; it never touches pauses inside the utterance.
+
+**Biasing.** `transcribe(..., vocab=[...], context="last turn")` -> `<|startofprev|> vocab, ... . last-turn-tail` before the 4 control tokens, <= 40 tokens (last turn <= 16, the END of it kept), entries in another
+script than the language are skipped (a Roman name would push hi/ta output to Roman), deduped. The prompt is not part of the generated ids; if the decoder re-generates it (prefix/suffix/whole output) it is stripped
+(`guard.strip_prompt_echo`; a lone vocab word is legitimate). Utterances with < 1.5 s of speech get no prompt. The API passes `vocab` and the last history turn.
+Dev evidence (en, irrelevant distractor names + previous clip as last turn, no oracle; WER %): clean 7.19 -> 6.49, degraded 19.11 -> 18.69, bait top-1 non-empty 16.7% -> 0%, no echo, **but dysarthric single words (TORGO
+train/val n=64) 53.4 -> 57.7 (vocab only 57.3, last turn only 57.6)**: hence the 1.5 s rule (untested on TORGO after the rule; single words are mostly below it). Oracle probe: rare reference words (162) recovered 66.0% -> 75.3% with a vocab prompt.
+
+**Word confidence.** `Hypothesis.word_conf = [(word, p), ...]`, aligned 1:1 with `text.split()`; p = min token probability over the word's tokens (byte-split characters handled); None when the text was edited after decoding
+(loop collapse / echo strip). On en dev top-1: mean 0.891 for words that are in the reference (n=2936) vs 0.504 for words that are not (n=430).
+
+**Before / after (dev only, en n = 362 clips, `scripts/asr_guard_hallu.py`; pad 0.3 s decodes, so the "after" WER is pessimistic vs the shipped 1.0 s pad).** Hallucination bait (silence, 3 s noise, speech-shaped noise, breath, hum; n=6): top-1 non-empty 100% -> 16.7%,
+filler 66.7% -> 0%. VAD: 0% of clean, 0.9% of degraded, 0% of TORGO clips judged no-speech; 66.7% of bait. Rejections of real speech after the guard: clean 0%, degraded 3.3%, TORGO 15.6% (at -1.0; 4.7% at the shipped -1.25).
+Clean WER 6.63 -> 7.19 at pad 0.3 (+0.56), recovered with pad 1.0 (4.83 vs untrimmed 4.8 on the 20-clip subset). TORGO top-1 filler rate 7.8% -> 0%. hi/ta: see `logs/asr_guard_hallu_report.json` (decode of hi/ta dev material was still running at handoff; hi/ta covered by the
+smoke clips and unit tests only). Not a headline result; the evaluator grades.
+
+Tests: `tests/test_asr_guard.py` (fillers hi/en/ta, Whisper rules on synthetic stats, screen/soft rule, prompt build/echo strip, word_conf incl. split multibyte, VAD, stubbed `transcribe`, GPU: noise/silence -> "Didn't catch that" through `correct()`, real-decode word_conf, TORGO loop clips),
+`tests/test_correct.py` (didn't-catch path, filler can never skip, unreliable forces confirm).

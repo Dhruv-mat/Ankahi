@@ -117,7 +117,10 @@ def test_nbest_en_distinct(smoke):
     # Clean read speech may have only one lexical reading; degraded speech must not.
     rng = np.random.default_rng(0)
     degraded = (audio * 0.15 + rng.normal(0, 0.02, audio.shape)).astype(np.float32)
-    res = transcribe(degraded, "en", n_best=5)
+    from ankahi.asr.guard import Policy
+
+    # n-best structure test: guard off (the guard may legitimately reject unreliable degraded hypotheses)
+    res = transcribe(degraded, "en", n_best=5, policy=Policy(enabled=False))
     assert len(res.hypotheses) > 1, "degraded audio must yield >1 lexically distinct hypothesis"
 
 

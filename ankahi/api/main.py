@@ -249,7 +249,7 @@ def utterance(
     speech, speech_status, voice_id = None, "ok", None
     try:
         if m == "local":
-            asr = clock.run("asr", stages.transcribe, y, lang, user_id or None)
+            asr = clock.run("asr", stages.transcribe, y, lang, user_id or None, hist[-1] if hist else None, voc)
             correction = clock.run("correct", stages.correct, asr, hist, voc, "ollama")
         else:
             asr, mocked["stt"] = clock.run("asr", stages.fallback_stt, y, lang)

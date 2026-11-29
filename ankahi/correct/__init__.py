@@ -23,6 +23,7 @@ from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 
 from ankahi import config
+from ankahi.asr.guard import is_filler
 from ankahi.asr.metrics import normalize
 from ankahi.correct import backends
 from ankahi.correct.backends import BackendError, MockBackend, get_backend, ollama_warmup
@@ -125,8 +126,25 @@ def apply_vocab(sentence: str, vocab: list[str]) -> tuple[str, bool]:
     return " ".join(out), changed
 
 
+def didnt_catch(asr: ASRResult) -> bool:
+    """True when there is nothing to correct: the ASR flagged no speech / unreliable-empty, or its top-1 is empty
+    or only a filler ("uh-huh", "hmm", hallucinated "Thank you for watching"). Also covers ASRResults built
+    elsewhere (the Sarvam fallback), so a filler can never be passed on as a confident transcript."""
+    top = asr.hypotheses[0].text
+    return asr.no_speech or is_filler(top, asr.lang)
+
+
+def _didnt_catch(asr: ASRResult) -> dict:
+    log.info("didn't catch that (reject_reason=%s, no_speech_prob=%s)", asr.reject_reason, asr.no_speech_prob)
+    return dict(sentence="", confidence=0.0, mode="fallback_top1", source_rank=None, needs_confirm=True, backend="none", no_speech=True)
+
+
 def should_skip(asr: ASRResult) -> bool:
-    """True when the n-best strongly agree and top-1 decoded cleanly: the LLM adds latency, not accuracy."""
+    """True when the n-best strongly agree and top-1 decoded cleanly: the LLM adds latency, not accuracy.
+
+    Never for a no-speech / unreliable result or a filler top-1 (the guard's absolute rule)."""
+    if not asr.reliable or didnt_catch(asr):
+        return False
     top = asr.hypotheses[0]
     if top.score < SKIP_MIN_SCORE or top.score < LOW_ASR_SCORE:  # includes loop-collapsed (penalised) tops
         return False
@@ -154,6 +172,8 @@ CLOUD_RETRY = os.getenv("ANKAHI_CLOUD_RETRY", "1") != "0"
 
 
 def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str, prompt_version: str, skip: bool = True) -> dict:
+    if didnt_catch(asr):
+        return _didnt_catch(asr)
     hyps = asr.hypotheses
     weights = hypothesis_weights([h.score for h in hyps])
     be = get_backend(backend, hyps[0].text.strip())
@@ -246,6 +266,11 @@ def correct(
     vocab = list(vocab or [])
     with timed("correct") as t:
         fields = _correct(asr, history, vocab, backend, prompt_version, skip)
+        if not fields.get("no_speech"):
+            if is_filler(fields["sentence"], asr.lang):  # e.g. the LLM echoed a filler: never speak it
+                fields = _didnt_catch(asr)
+            elif not asr.reliable:  # the model's own top-1 was rejected: a promoted beam always needs a confirm
+                fields["needs_confirm"] = True
     return Correction(**fields, timing=t.timing)
 
 

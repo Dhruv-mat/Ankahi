@@ -24,6 +24,9 @@ class Hypothesis(BaseModel):
     text: str
     score: float  # mean token log-prob, higher is better
     rank: int  # 0 = model's top-1
+    # additive (29 Nov, hallucination guard)
+    word_conf: list[tuple[str, float]] | None = None  # per word of `text.split()`: min token prob (0..1); None = not aligned
+    compression_ratio: float | None = None  # gzip ratio of the raw decoded text (Whisper rule, > 2.4 = repetitive)
 
 
 class ASRResult(BaseModel):
@@ -32,6 +35,15 @@ class ASRResult(BaseModel):
     model_id: str
     adapter_id: str | None = None
     timing: Timing
+    # additive (29 Nov, hallucination guard). `no_speech` => nothing intelligible: hypotheses holds ONE
+    # sentinel (text "", score -10) and the corrector answers "Didn't catch that". `reliable=False` also
+    # when hypotheses exist but the model's own top-1 was rejected (filler / failed Whisper rules).
+    no_speech: bool = False
+    reliable: bool = True
+    reject_reason: str | None = None  # "vad" | "no_speech" | "filler" | "compression" | "low_logprob" | None
+    no_speech_prob: float | None = None  # P(<|nospeech|>) at the first decoding step
+    speech_span_s: tuple[float, float] | None = None  # (start, end) kept by VAD trimming, None = no trimming/no speech
+    prompt_text: str | None = None  # biasing prompt used (vocab + last turn), None = none
 
 
 class Correction(BaseModel):
@@ -42,6 +54,7 @@ class Correction(BaseModel):
     needs_confirm: bool
     backend: Literal["ollama", "sarvam", "openai", "none", "skip"]  # "skip": n-best agreed, no LLM call
     timing: Timing
+    no_speech: bool = False  # additive (29 Nov): "Didn't catch that" (sentence is "", needs_confirm True)
 
 
 class ConsentRecord(BaseModel):
