@@ -1,0 +1,31 @@
+id,lang,text,roman,meaning
+pb01,hi,मुझे दर्द हो रहा है।,Mujhe dard ho raha hai.,I am in pain.
+pb02,en,Turn on the fan.,Turn on the fan.,
+pb03,hi,मुझे पानी चाहिए।,Mujhe paani chahiye.,I need water.
+pb04,en,Call {F1}.,Call {F1}.,
+pb05,hi,मुझे बाथरूम जाना है।,Mujhe bathroom jaana hai.,I need to go to the bathroom.
+pb06,en,{N} is tired.,{N} is tired.,
+pb07,hi,पंखा चला दो।,Pankha chala do.,Turn on the fan.
+pb08,en,I need some water.,I need some water.,
+pb09,hi,मुझे नींद आ रही है।,Mujhe neend aa rahi hai.,I am feeling sleepy.
+pb10,en,Please call the nurse.,Please call the nurse.,
+pb11,hi,डॉक्टर को बुलाओ।,Doctor ko bulao.,Call the doctor.
+pb12,en,I am in pain.,I am in pain.,
+pb13,hi,मुझे भूख लगी है।,Mujhe bhookh lagi hai.,I am hungry.
+pb14,en,I need to use the toilet.,I need to use the toilet.,
+pb15,hi,मेरी दवा कहाँ है?,Meri dawa kahaan hai?,Where is my medicine?
+pb16,en,I'm feeling cold.,I'm feeling cold.,
+pb17,hi,{N} थक गया है।,{N} thak gaya hai.,{N} is tired.
+pb18,en,Please turn off the light.,Please turn off the light.,
+pb19,hi,थोड़ा धीरे बोलिए।,Thoda dheere boliye.,Please speak a little slower.
+pb20,en,Can you help me sit up?,Can you help me sit up?,
+pb21,hi,मुझे ठंड लग रही है।,Mujhe thand lag rahi hai.,I am feeling cold.
+pb22,en,I'm hungry.,I'm hungry.,
+pb23,hi,{F2} को बुलाओ।,{F2} ko bulao.,Call {F2}.
+pb24,en,Thank you very much.,Thank you very much.,
+pb25,hi,मेरी साँस फूल रही है।,Meri saans phool rahi hai.,I am out of breath.
+pb26,en,Where is my medicine?,Where is my medicine?,
+pb27,hi,"धन्यवाद, बहुत शुक्रिया।","Dhanyavaad, bahut shukriya.","Thank you, many thanks."
+pb28,en,Tell {F2} I'm okay.,Tell {F2} I'm okay.,
+pb29,hi,"{F1}, मेरे पास बैठो।","{F1}, mere paas baitho.","{F1}, sit with me."
+pb30,en,I can't breathe properly.,I can't breathe properly.,

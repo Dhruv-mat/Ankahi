@@ -39,3 +39,7 @@ Thumbs.db
 
 # eval manifest holds personal vocab (names, medicines); stays local
 eval/manifest.csv
+
+# personalise / phrase-bank manifests hold names and family names; stay local
+eval/personal_manifest.csv
+eval/phrasebank_manifest.csv

@@ -3,6 +3,7 @@
 
 import { PRIMARY_BASE, TOKEN_KEY } from "./api";
 import { Endpointer, estimateFloor, trimRange, FLOOR_WINDOW_S, MAX_TAKE_S } from "./endpoint";
+import { FramingGuide } from "./framing";
 
 interface PlanTake { lang: string; condition: string; prompt_id: string; text: string; roman: string; meaning: string }
 interface Para { lang: string; roman: string; text: string; meaning: string }
@@ -10,13 +11,29 @@ interface Plan { takes: PlanTake[]; paragraphs: Para[] }
 interface Job {
   key: string; label: string; kind: "take" | "voice";
   wav: Blob; video?: Blob; fields: Record<string, string>;
+  url?: string; // personalise / phrase bank: one request with audio + video; absent = the original two-step eval upload
 }
+type Mode = "eval" | "personal" | "phrase";
+/** One take of any session type. `fields` go to the server verbatim (reference = Devanagari/English, never the Roman display form). */
+interface Item { key: string; lang: string; instr: string; sentence: string; meaning: string; fields: Record<string, string>; url?: string }
+interface PersonalTake { n: number; lang: string; text: string; roman: string; meaning: string; sentence_id: string }
+interface PhraseTake { phrase_id: string; style: string; lang: string; text: string; roman: string; meaning: string }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const BASE = PRIMARY_BASE;
 const DEV_KEY = "ankahi.recdev";
 const delay = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const show = (id: string) => ["check", "welcome", "takes", "voice", "end"].forEach((s) => ($(s).hidden = s !== id));
+let currentScreen = "check";
+const show = (id: string) => {
+  currentScreen = id;
+  ["check", "welcome", "takes", "voice", "end"].forEach((s) => ($(s).hidden = s !== id));
+  syncCam();
+};
+function syncCam(): void {
+  const wrap = $("camwrap");
+  wrap.hidden = !(camOn && ["check", "welcome", "takes"].includes(currentScreen));
+  wrap.classList.toggle("small", currentScreen === "takes");
+}
 
 // ------------------------------------------------------------------ api
 const auth = (): Record<string, string> => {
@@ -208,6 +225,11 @@ async function send(j: Job): Promise<void> {
   const fd = new FormData();
   fd.append("audio", j.wav, "take.wav");
   for (const [k, v] of Object.entries(j.fields)) fd.append(k, v);
+  if (j.url) {
+    if (j.video) fd.append("video", j.video, `take.${j.video.type.includes("mp4") ? "mp4" : "webm"}`);
+    await apiJson(j.url, { method: "POST", body: fd });
+    return;
+  }
   await apiJson(j.kind === "take" ? "/record/take" : "/record/voice_ref", { method: "POST", body: fd });
   if (j.kind === "take" && j.video) {
     const vf = new FormData();
@@ -254,13 +276,19 @@ function renderSave(): void {
     }));
   }
   const n = (p: string) => [...savedKeys].filter((k) => k.startsWith(p)).length;
-  $("end-count").textContent = `${n("t:")} takes and ${n("v:")} voice paragraphs saved.`;
+  $("end-count").textContent = `${n("t:") + n("p:") + n("b:")} takes and ${n("v:")} voice paragraphs saved.`;
 }
 
 // ------------------------------------------------------------------ check screen
 let tokenOk = false;
 let camOn = false;
 let camTried = false;
+const guide = new FramingGuide($<HTMLVideoElement>("preview"), $<HTMLCanvasElement>("framing"));
+guide.onChange = (s, msg) => {
+  const m = $("frame-msg");
+  m.textContent = msg;
+  m.className = s === "ok" ? "ok" : "";
+};
 const tokenEl = $<HTMLInputElement>("token");
 tokenEl.value = localStorage.getItem(TOKEN_KEY) ?? "";
 
@@ -308,7 +336,9 @@ async function openMic(video: boolean): Promise<void> {
       $("cam-note").textContent = "";
       const pv = $<HTMLVideoElement>("preview");
       pv.srcObject = mic.stream; void pv.play();
-    }
+      void guide.start();
+    } else guide.stop();
+    syncCam();
     await refreshDevices();
     checkProcessing();
   } catch {
@@ -342,6 +372,10 @@ $("test").addEventListener("click", async () => {
 
 // ------------------------------------------------------------------ session
 let plan: Plan = { takes: [], paragraphs: [] };
+let mode: Mode = "eval";
+let items: Item[] = [];
+const durs = new Map<string, number>(); // key -> seconds of speech recorded (personalise progress)
+const MIN_TARGET = [15, 20];
 let paused = false;
 let abort = false;
 let redoReq = false;
@@ -360,20 +394,84 @@ const INSTR: Record<string, string> = {
   whisper: "Now WHISPER it:",
   slurred: "Now say it SLURRED: lazy tongue, barely move your jaw, a bit quiet:",
 };
+const MUMBLE = "Say it the way it comes out when you're tired: lazy tongue, barely move your jaw, quieter:";
+const STYLE_INSTR: Record<string, string> = { normal: "Say this normally:", whisper: "Now WHISPER it, no voice:", mumbled: MUMBLE };
 const keyOf = (t: PlanTake) => `t:${t.lang}/${t.condition}/${parseInt(t.prompt_id, 10)}`;
 
+// ---- setup fields (stored here, sent with each take)
+const SETUP_KEY = "ankahi.setup", SESSION_KEY = "ankahi.session";
+interface Setup { name: string; family: string; mix: string }
+function loadSetup(): Setup {
+  try { return { name: "Dhruv Mathur", family: "", mix: "Hindi + English", ...JSON.parse(localStorage.getItem(SETUP_KEY) ?? "{}") }; }
+  catch { return { name: "Dhruv Mathur", family: "", mix: "Hindi + English" }; }
+}
+function readSetup(): Setup {
+  const s = { name: $<HTMLInputElement>("s-name").value.trim(), family: $<HTMLInputElement>("s-family").value.trim(), mix: $<HTMLInputElement>("s-mix").value.trim() };
+  localStorage.setItem(SETUP_KEY, JSON.stringify(s));
+  return s;
+}
+{
+  const s = loadSetup();
+  $<HTMLInputElement>("s-name").value = s.name;
+  $<HTMLInputElement>("s-family").value = s.family;
+  $<HTMLInputElement>("s-mix").value = s.mix;
+}
+const DESC: Record<Mode, string> = {
+  eval: "10 Hindi + 10 English sentences, each normal, whispered and slurred, then a voice paragraph.",
+  personal: "About 200 everyday sentences (Hindi shown in Roman letters), all mumbled. Aim for 15-20 minutes of speech in total.",
+  phrase: "30 short phrases, each 3 times: normal, whisper, mumbled.",
+};
+const sessionEl = $<HTMLSelectElement>("session");
+sessionEl.value = localStorage.getItem(SESSION_KEY) ?? "eval";
+if (!sessionEl.value) sessionEl.value = "eval";
+function syncSession(): void {
+  mode = sessionEl.value as Mode;
+  localStorage.setItem(SESSION_KEY, mode);
+  $("session-desc").textContent = DESC[mode];
+  $("setup").hidden = mode === "eval";
+  $<HTMLButtonElement>("start").textContent = mode === "eval" ? "Start session" : mode === "personal" ? "Start Personalise" : "Start Phrase bank";
+}
+sessionEl.addEventListener("change", syncSession);
+syncSession();
+
+const minutesDone = () => [...durs.values()].reduce((a, b) => a + b, 0) / 60;
 function renderTake(): void {
-  const t = plan.takes[idx];
-  $("progress").textContent = `Take ${idx + 1} of ${plan.takes.length}`;
-  $("t-instr").textContent = INSTR[t.condition];
-  $("t-sentence").textContent = t.roman;
+  const t = items[idx];
+  const n = items.length;
+  $("progress").textContent = mode === "phrase"
+    ? `Take ${idx + 1} of ${n} (phrase ${Math.floor(idx / 3) + 1} of ${n / 3})`
+    : mode === "personal" ? `Take ${idx + 1} of ~${n}` : `Take ${idx + 1} of ${n}`;
+  $("minutes").textContent = mode === "personal"
+    ? `About ${minutesDone().toFixed(1)} min of speech recorded so far (target ${MIN_TARGET[0]}-${MIN_TARGET[1]} min)`
+    : "";
+  $("t-instr").textContent = t.instr;
+  $("t-sentence").textContent = t.sentence;
   $("t-meaning").textContent = t.meaning;
+}
+
+/** Hold the countdown until the face is found and the mouth is in frame (or the user taps Record anyway). */
+async function waitFraming(): Promise<boolean> {
+  if (mode === "eval" || !camOn || !guide.available) return true;
+  const btn = $<HTMLButtonElement>("anyway");
+  let skip = false;
+  btn.hidden = false;
+  btn.onclick = () => { skip = true; };
+  try {
+    while (!guide.ok && !skip) {
+      if (abort) return false;
+      setStatus(guide.available ? guide.message : "");
+      await delay(100);
+      if (!guide.available) break;
+    }
+  } finally { btn.hidden = true; }
+  return !abort;
 }
 
 type TakeResult = "ok" | "saved_unsure" | "abort" | "silent" | "nosound";
 let missesOnTake = 0; // consecutive "didn't catch that" on the current take
-async function recordOne(t: PlanTake): Promise<TakeResult> {
+async function recordOne(t: Item): Promise<TakeResult> {
   phase = "take";
+  if (!(await waitFraming())) return "abort";
   for (const n of [3, 2, 1]) {
     setStatus(String(n));
     if (!(await sleep(1000))) return "abort";
@@ -390,6 +488,7 @@ async function recordOne(t: PlanTake): Promise<TakeResult> {
     const s = ep.push(rms, dt);
     if (s === "done" || s === "timeout") done();
   };
+  guide.beginTake();
   const pre = mic.begin(true);
   setStatus("● Speak now");
   const guard = window.setInterval(() => { if (abort) done(); }, 50);
@@ -398,16 +497,20 @@ async function recordOne(t: PlanTake): Promise<TakeResult> {
   clearInterval(guard); clearTimeout(stall);
   frameHook = null;
   const { pcm, video } = await mic.finish();
+  const face = guide.endTake();
   if (abort) return "abort";
   if (mic.framesSeen === framesAtStart) return "nosound";
-  const fields = { lang: t.lang, condition: t.condition, prompt_id: String(parseInt(t.prompt_id, 10)), reference: t.text };
+  const fields: Record<string, string> = { ...t.fields };
+  if (t.url && face !== null) fields.face_ratio = String(face);
+  const job = (wav: Blob): Job => ({ key: t.key, label: `take ${idx + 1}`, kind: "take", wav, video, fields, url: t.url });
   if (ep.state !== "done") {
     // Never trap the user in a retry loop: if there was some sound, or this is the second miss,
     // keep the whole take (<= 8.5 s) and let them use "Redo last" if it was wrong.
     if (peak > floor * 1.5 || missesOnTake >= 1) {
       missesOnTake = 0;
       const n = Math.min(pcm.length, Math.round(mic.sr * (MAX_TAKE_S + 0.5)));
-      enqueue({ key: keyOf(t), label: `take ${idx + 1}`, kind: "take", wav: encodeWav(pcm.slice(0, n), mic.sr), video, fields });
+      durs.set(t.key, n / mic.sr);
+      enqueue(job(encodeWav(pcm.slice(0, n), mic.sr)));
       return "saved_unsure";
     }
     missesOnTake++;
@@ -415,12 +518,13 @@ async function recordOne(t: PlanTake): Promise<TakeResult> {
   }
   missesOnTake = 0;
   const [a, b] = trimRange(ep, pre, pcm.length, mic.sr);
-  enqueue({ key: keyOf(t), label: `take ${idx + 1}`, kind: "take", wav: encodeWav(pcm.slice(a, b), mic.sr), video, fields });
+  durs.set(t.key, (b - a) / mic.sr);
+  enqueue(job(encodeWav(pcm.slice(a, b), mic.sr)));
   return "ok";
 }
 
 async function runTakes(): Promise<void> {
-  while (idx < plan.takes.length) {
+  while (idx < items.length) {
     if (redoReq) {
       redoReq = false;
       if (phase !== "take") idx = Math.max(0, idx - 1);
@@ -429,7 +533,7 @@ async function runTakes(): Promise<void> {
     while (paused) { await delay(100); if (redoReq) { redoReq = false; idx = Math.max(0, idx - 1); } }
     abort = false;
     renderTake();
-    const r = await recordOne(plan.takes[idx]);
+    const r = await recordOne(items[idx]);
     if (r === "ok" || r === "saved_unsure") {
       phase = "gotit";
       idx++;
@@ -445,7 +549,14 @@ async function runTakes(): Promise<void> {
     } else if (paused) setStatus("Paused");
   }
   phase = "idle";
-  void runVoice();
+  if (mode === "eval") void runVoice();
+  else {
+    mic.close();
+    guide.stop();
+    camOn = false;
+    show("end");
+    renderSave();
+  }
 }
 
 function setPaused(p: boolean): void {
@@ -510,26 +621,62 @@ async function runVoice(): Promise<void> {
 
 // ------------------------------------------------------------------ start / resume
 function firstMissing(): number {
-  const i = plan.takes.findIndex((t) => !savedKeys.has(keyOf(t)));
-  return i < 0 ? plan.takes.length : i;
+  const i = items.findIndex((t) => !savedKeys.has(t.key));
+  return i < 0 ? items.length : i;
 }
 function begin(): void {
   show("takes");
   void runTakes();
 }
-$("start").addEventListener("click", async () => {
-  const btn = $<HTMLButtonElement>("start");
-  btn.disabled = true;
-  try {
-    await mic.ctx?.resume();
-    if (!camOn && !camTried) { camTried = true; await openMic(true); }
+const evalItems = (): Item[] => plan.takes.map((t) => ({
+  key: keyOf(t), lang: t.lang, instr: INSTR[t.condition], sentence: t.roman, meaning: t.meaning,
+  fields: { lang: t.lang, condition: t.condition, prompt_id: String(parseInt(t.prompt_id, 10)), reference: t.text },
+}));
+
+async function loadSession(): Promise<void> {
+  savedKeys.clear(); durs.clear();
+  if (mode === "eval") {
     plan = await apiJson<Plan>("/record/session");
+    items = evalItems();
     for (const lang of ["hi", "en"]) {
       for (const cond of ["normal", "whisper", "slurred"]) {
         const j = await apiJson<{ saved: { id: string }[] }>(`/record/status?lang=${lang}&condition=${cond}`);
         j.saved.forEach((s) => savedKeys.add(`t:${lang}/${cond}/${parseInt(s.id, 10)}`));
       }
     }
+    return;
+  }
+  const s = readSetup();
+  const q = new URLSearchParams({ name: s.name, family: s.family, mix: s.mix }).toString();
+  const who = { name: s.name, family: s.family, mix: s.mix };
+  if (mode === "personal") {
+    const j = await apiJson<{ takes: PersonalTake[] }>(`/record/personal/session?${q}`);
+    items = j.takes.map((t) => ({
+      key: `p:${t.n}`, lang: t.lang, instr: MUMBLE, sentence: t.roman, meaning: t.lang === "hi" ? t.meaning : "",
+      url: "/record/personal/take",
+      fields: { lang: t.lang, n: String(t.n), reference: t.text, roman: t.roman, ...who },
+    }));
+    const st = await apiJson<{ saved: { key: string; duration_s: number | null }[] }>("/record/personal/status");
+    st.saved.forEach((x) => { savedKeys.add(x.key); durs.set(x.key, x.duration_s ?? 0); });
+  } else {
+    const j = await apiJson<{ takes: PhraseTake[] }>(`/record/phrasebank/session?${q}`);
+    items = j.takes.map((t) => ({
+      key: `b:${t.phrase_id}/${t.style}`, lang: t.lang, instr: STYLE_INSTR[t.style], sentence: t.roman, meaning: t.lang === "hi" ? t.meaning : "",
+      url: "/record/phrasebank/take",
+      fields: { lang: t.lang, phrase_id: t.phrase_id, style: t.style, reference: t.text, roman: t.roman, ...who },
+    }));
+    const st = await apiJson<{ saved: { key: string }[] }>("/record/phrasebank/status");
+    st.saved.forEach((x) => savedKeys.add(x.key));
+  }
+}
+
+$("start").addEventListener("click", async () => {
+  const btn = $<HTMLButtonElement>("start");
+  btn.disabled = true;
+  try {
+    await mic.ctx?.resume();
+    if (!camOn && !camTried) { camTried = true; await openMic(true); }
+    await loadSession();
   } catch {
     $("mic-note").textContent = "Couldn't reach the server. Check the PIN and try again.";
     updateStart();
@@ -537,12 +684,12 @@ $("start").addEventListener("click", async () => {
   }
   const n = firstMissing();
   if (n === 0) { idx = 0; begin(); return; }
-  $("welcome-text").textContent = n >= plan.takes.length
-    ? `Welcome back: all ${plan.takes.length} takes are saved. One last step to go.`
-    : `Welcome back: continuing from take ${n + 1} of ${plan.takes.length}`;
+  $("welcome-text").textContent = n >= items.length
+    ? `Welcome back: all ${items.length} takes are saved.${mode === "eval" ? " One last step to go." : ""}`
+    : `Welcome back: continuing from take ${n + 1} of ${items.length}`;
   show("welcome");
   $("continue").onclick = () => { idx = n; begin(); };
-  $("restart").onclick = () => { savedKeys.clear(); idx = 0; begin(); };
+  $("restart").onclick = () => { savedKeys.clear(); durs.clear(); idx = 0; begin(); };
 });
 
 // ------------------------------------------------------------------ init

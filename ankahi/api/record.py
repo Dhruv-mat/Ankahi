@@ -6,6 +6,7 @@ Browser uploads lossless 16-bit WAV at the mic's native rate; the server downmix
     data/clips/{lang}/{condition}/NNN.wav + references.txt   (+ eval/manifest.csv upsert)
     data/voice_ref/{lang}_{ts}.wav (16k), {lang}_{ts}_24k.wav, {lang}_{ts}.txt
     data/video/{lang}/{condition}/NNN.{webm|mp4} + NNN.wav + references.txt
+    personalise / phrase-bank sessions: see record_sessions.py (included at the bottom of this file)
 Every save is logged to logs/record.jsonl. Reference voices stay on this machine (data/ is gitignored).
 """
 
@@ -53,6 +54,10 @@ PROMPTS_CSV: Path = config.ROOT / "eval" / "prompts.csv"
 PARAGRAPHS_JSON: Path = config.ROOT / "eval" / "voice_paragraphs.json"
 MANIFEST: Path = ROOT / "eval" / "manifest.csv"
 LOG: Path = ROOT / "logs" / "record.jsonl"
+PERSONAL_CSV: Path = config.ROOT / "eval" / "personal_sentences.csv"
+PHRASE_CSV: Path = config.ROOT / "eval" / "phrase_bank.csv"
+PERSONAL_MANIFEST: Path = ROOT / "eval" / "personal_manifest.csv"
+PHRASE_MANIFEST: Path = ROOT / "eval" / "phrasebank_manifest.csv"
 SPEAKER = "dhruv"
 _lock = threading.Lock()
 
@@ -181,18 +186,22 @@ def _sync_references(folder: Path, key: str, reference: str) -> None:
 MANIFEST_FIELDS = ["path", "lang", "speaker", "condition", "simulated", "reference"]
 
 
-def _upsert_manifest(row: dict) -> None:
+def _upsert_csv(path: Path, fields: list[str], row: dict) -> None:
     rows: dict[str, dict] = {}
-    if MANIFEST.exists():
-        with MANIFEST.open(encoding="utf-8", newline="") as f:
+    if path.exists():
+        with path.open(encoding="utf-8", newline="") as f:
             rows = {r["path"]: r for r in csv.DictReader(f)}
     rows[row["path"]] = row
     buf = io.StringIO()
-    w = csv.DictWriter(buf, fieldnames=MANIFEST_FIELDS, lineterminator="\n")
+    w = csv.DictWriter(buf, fieldnames=fields, lineterminator="\n")
     w.writeheader()
     for k in sorted(rows):
-        w.writerow({f: rows[k].get(f, "") for f in MANIFEST_FIELDS})
-    _atomic_write(MANIFEST, buf.getvalue())
+        w.writerow({f: rows[k].get(f, "") for f in fields})
+    _atomic_write(path, buf.getvalue())
+
+
+def _upsert_manifest(row: dict) -> None:
+    _upsert_csv(MANIFEST, MANIFEST_FIELDS, row)
 
 
 def _prompt_rows(lang: str) -> list[dict]:
@@ -373,3 +382,9 @@ def video(
         res |= {"audio_path": _rel(folder / f"{key}.wav"), **_stats(_resample(y, sr_in, SR), sr_in)}
     _log("video", lang=lang, condition=condition, **res)
     return res
+
+
+# personalise + phrase-bank sessions (defined in record_sessions.py, which imports this module)
+from ankahi.api import record_sessions  # noqa: E402
+
+router.include_router(record_sessions.router)

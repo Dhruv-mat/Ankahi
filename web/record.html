@@ -18,18 +18,47 @@
       .bar > div { height: 100%; width: 0; background: #2e9d4f; }
       .row { margin: 18px 0; }
       #save-state { font-size: 14px; color: #666; }
-      video { width: 280px; background: #000; }
+      #camwrap { position: fixed; top: 8px; right: 8px; z-index: 5; width: 280px; background: #fff; border: 1px solid #bbb; padding: 4px; }
+      #camwrap.small { width: 200px; }
+      #camwrap .vid { position: relative; line-height: 0; }
+      #camwrap video, #camwrap canvas { width: 100%; background: #000; }
+      #camwrap canvas { position: absolute; left: 0; top: 0; height: 100%; background: transparent; }
+      #frame-msg { font-size: 15px; font-weight: bold; padding-top: 4px; color: #b00020; }
+      #frame-msg.ok { color: #2e9d4f; }
+      fieldset { margin: 14px 0; }
+      fieldset label { display: block; margin: 6px 0; font-size: 18px; }
+      fieldset input { width: 100%; box-sizing: border-box; }
+      .small-note { font-size: 15px; color: #666; }
+      #minutes { font-size: 16px; color: #555; }
     </style>
   </head>
   <body>
     <h1>Ankahi recording</h1>
 
+    <div id="camwrap" hidden>
+      <div class="vid"><video id="preview" muted playsinline></video><canvas id="framing"></canvas></div>
+      <div id="frame-msg"></div>
+    </div>
+
     <section id="check">
+      <div class="row">Session:
+        <select id="session">
+          <option value="eval">Evaluation clips</option>
+          <option value="personal">Personalise</option>
+          <option value="phrase">Phrase bank</option>
+        </select>
+        <div id="session-desc" class="small-note"></div>
+      </div>
+      <fieldset id="setup" hidden>
+        <legend>About you (saved on this computer, sent with each take)</legend>
+        <label>Your name <input id="s-name" autocomplete="off" /></label>
+        <label>Family names (comma-separated, Roman script) <input id="s-family" autocomplete="off" placeholder="Mummy, Papa, Priya" /></label>
+        <label>Language mix <input id="s-mix" autocomplete="off" /></label>
+      </fieldset>
       <div class="row">PIN: <input id="token" type="password" inputmode="numeric" maxlength="12" size="6" autocomplete="off" /> <span id="token-state"></span></div>
       <div class="row">Pick your mic: <select id="device"></select></div>
       <div class="row">
         <button id="cam" type="button">Allow camera</button>
-        <div><video id="preview" muted playsinline></video></div>
         <div id="cam-note"></div>
       </div>
       <div class="row">
@@ -50,6 +79,7 @@
 
     <section id="takes" hidden>
       <div id="progress"></div>
+      <div id="minutes"></div>
       <div id="t-instr" class="instr"></div>
       <div id="t-sentence" class="sentence"></div>
       <div id="t-meaning" class="meaning"></div>
@@ -58,6 +88,7 @@
       <div class="row">
         <button id="redo" type="button">Redo last</button>
         <button id="pause" type="button">Pause</button>
+        <button id="anyway" type="button" hidden>Record anyway</button>
         <span id="save-state"></span>
       </div>
       <div id="failed"></div>
