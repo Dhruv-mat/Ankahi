@@ -199,3 +199,8 @@
 - Done since last check: nothing new (all Sunday decisions implemented; see previous entry).
 - In progress: nothing running; app live at the same tunnel URL (HTTP 200). No LoRA training (all runs DONE, last 05:26).
 - Blockers: go/no-go on MediaPipe lip VAD (est. $4–6); Vercel/Cloudflare logins + domain; user's own voice via the consent screen.
+
+**29 Nov, 13:18 IST**
+- Done since last check: real lip VAD (6f00770); Vercel frontend live at https://ankahi.dhruvtoocool.in (647c4c6); PIN-missing UX fix; Gemma→OpenAI cloud retry (a7e6fff). Confirmed the user's "uh-huh" came from the LOCAL path (turbo, en; LLM skipped because all beams agreed on the filler).
+- In progress: (1) Personalise + Phrase-bank recording sessions with framing guide; (2) Vaani licence/download/stage-1 LoRA in the background; (3) Ubuntu install in WSL2 for Auto-AVSR. LoRA: latest log line "2026-11-29 05:26:45 ABLATION DRIVER FINISHED".
+- Blockers: user to record once the sessions are ready; possible Vaani terms to accept; spend tracking (user to check the console; $230 threshold).
