@@ -45,9 +45,15 @@ Stop after each milestone, show results, ask questions.
 
 **VRAM plan (decided):** per-language lazy loading. Gemma-3-12B stays resident; only the session language's ASR + TTS are on the GPU (~13-14 GB peak). Switching language reloads them (~5-10 s).
 
+## Budget rules (from 29 Nov, ~$50 left)
+- Subagents on Sonnet (haiku for trivial checks); only the orchestrator on Opus. ONE subagent at a time. Max one retry; on a 2nd failure, log in docs/blocked.md and move on.
+- Don't re-read large files/logs; use the docs/ summaries. Short replies. Estimate cost before anything expensive.
+- Never use the Anthropic/Claude API in the product or experiments.
+
 ## User decisions log
 - 29 Nov: **Sarvam ToS v2.0 §10.5(a)** forbids using any Sarvam output to develop/train/test/fine-tune ML without written permission, so **no Sarvam output may be used as training or eval data**. Synthetic TTS = **Indic Parler-TTS** (Apache-2.0) instead of Bulbul. Sarvam STT stays only as an informal comparison column with a caveat footnote; never used to train/tune/select our models. §17.5: Sarvam may train on inputs/outputs, so this is a privacy note for cloud fallback.
 - 29 Nov: Synthetic damaged-speech dataset approved: ~1,500 sentences hi/en/ta, several Bulbul voices, whisper/slurred/noisy-ward at varied severity, in data/synthetic/. Uses: M2 stress test, stage-1 LoRA (synthetic) → stage-2 (real), Tamil coverage. Rule 7 added.
+- 29 Nov (Sun): priorities = (1) corrector comparison on real clips: Gemma 12B vs a cheap OpenAI model vs Sarvam-105B, best becomes default, Gemma = offline fallback; (2) patient-pick mode (top-3 candidates); (3) real-data charts in the UI palette; (4) UI redesign: warm/calm/premium, medical-grade; (5) deploy after the user's logins.
 - 29 Nov: Access code replaced by a short PIN (in .env only, never committed) + brute-force lockout, at the user's request.
 - 29 Nov: Keys (SARVAM_API_KEY, HF_TOKEN) to be added by the user; then test IndicF5 in its own venv. **Tamil eval recordings skipped**: record hi + en only; Tamil = stretch (cloning/TTS demo only, if IndicF5 works). MCP (Vercel, Cloudflare) set up on the morning of 29 Nov with the user's logins, not before. No Supabase. Before going public / recording the demo: rotate ANKAHI_API_TOKEN; no token or tunnel URL committed or shown in the UI (scripts/check_public.py).
 - 28 Nov: MIT licence. Recording mode via /record page + Cloudflare quick tunnel (user records remotely from a MacBook). IndicF5 test approved once HF_TOKEN works.
