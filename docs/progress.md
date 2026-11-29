@@ -324,3 +324,8 @@
 - Done since last check: **v2 promoted and live** for user "dhruv" (f445519, tag models-v2): DHRUV_HI_V2 / DHRUV_EN_V2 = 3-seed exact averages, CV top-1 WER hi 52.5 → 39.9 %, en 48.1 → 33.8 % (best-of-3 43.2 → 38.2 %, 37.6 → 26.2 %). Held-out sanity (n=7/8) does not confirm (hi tie, en slightly worse), disclosed in docs/asr-sweep.md. Registry live=v2, v1 frozen for rollback, backend restarted (healthy), latency hi 615 → 756 ms, en ~130 ms.
 - In progress: no LoRA training running (last job train_v2_personal finished 00:42, no stall/crash). Overnight push complete; nothing scheduled.
 - Blockers: none. User-side: deck go-ahead, demo video, PIN rotation + flipping repo public (deadline today 23:59 IST).
+
+**30 Nov 01:41 IST**
+- Done since last check: nothing new (idle since 01:11; v2 live, backend healthy, all work pushed).
+- In progress: no LoRA training running (last job finished 00:42, no stall/crash).
+- Blockers: none technical. Waiting on user: deck go-ahead, demo video, PIN rotation + flipping repo public (deadline today 23:59 IST).
