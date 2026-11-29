@@ -2,7 +2,7 @@
 
 import "./style.css";
 import { Api, CLOUD_BASE, PRIMARY_BASE, TOKEN_KEY, type ConsentRecord, type Lang, type SpeakResult, type Timing, type UtteranceResponse } from "./api";
-import { getVisualVadState, startVad, stopVad, cameraActive, cameraAvailable, setLipCheck, beginActivity, endActivity } from "./vad";
+import { getVisualVadState, startVad, stopVad, cameraActive, cameraAvailable, videoStream, setLipCheck, beginActivity, endActivity } from "./vad";
 
 const MAX_SECONDS = 30;
 const HOLD_MS = 350; // a press shorter than this is a tap (toggle mode)
@@ -289,9 +289,29 @@ async function startRecording() {
   const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
   const chunks: Blob[] = [];
   const gated = lipOn && cameraActive();
+  // Short webcam clip for visual phrase-bank matching (only while the camera is on; the backend ignores it
+  // unless the user has an enrolled phrase bank). Any failure here just means audio-only matching.
+  const vchunks: Blob[] = [];
+  let vrec: MediaRecorder | null = null;
+  const vs = videoStream();
+  if (vs && vs.getVideoTracks().length) {
+    try {
+      const vm = ["video/webm;codecs=vp8", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
+      vrec = new MediaRecorder(new MediaStream(vs.getVideoTracks()), vm ? { mimeType: vm, videoBitsPerSecond: 600_000 } : undefined);
+      vrec.ondataavailable = (e) => { if (e.data.size) vchunks.push(e.data); };
+      vrec.start(500);
+    } catch { vrec = null; }
+  }
+  const stopVideo = (): Promise<Blob | null> => new Promise((resolve) => {
+    if (!vrec || vrec.state === "inactive") { resolve(null); return; }
+    const t = vrec.mimeType || "video/webm";
+    vrec.onstop = () => resolve(vchunks.length ? new Blob(vchunks, { type: t }) : null);
+    try { vrec.stop(); } catch { resolve(null); }
+  });
   rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
   rec.onstop = async () => {
     stream.getTracks().forEach((t) => t.stop());
+    const videoBlob = await stopVideo();
     stopMeter();
     window.clearTimeout(stopTimer);
     setMicUi(false);
@@ -305,7 +325,7 @@ async function startRecording() {
       }
       out = await trimAudio(out, act.start - actStart, act.end - actStart);
     }
-    await sendUtterance(out);
+    await sendUtterance(out, videoBlob);
   };
   rec.start(250);
   const actStart = gated ? beginActivity() : 0;
@@ -339,10 +359,10 @@ function release() {
   if (recorder && Date.now() - pressedAt >= HOLD_MS) stopRecording(); // short press = tap: keep recording
 }
 
-async function sendUtterance(blob: Blob) {
+async function sendUtterance(blob: Blob, video: Blob | null = null) {
   $("rec-status").textContent = "Working it out...";
   try {
-    const r = await api.utterance(blob, lang(), userId(), getHistory(), vocab());
+    const r = await api.utterance(blob, lang(), userId(), getHistory(), vocab(), video);
     lastResult = r;
     renderResult(r);
     $("rec-status").textContent = "";
@@ -420,8 +440,19 @@ function updateSpeakButton() {
   if (api.mode !== "fallback" && getVoiceId() && thirdParty() && voiceLabel) $("speak").textContent = `Speak in my voice (Speaking as: ${voiceLabel})`;
 }
 
+const TIER_LABEL: Record<string, string> = {
+  asr: "ASR", "phrasebank+correct": "Phrase bank + corrector", correct: "Corrector", none: "Didn't catch that",
+};
+
 function renderDev(r: UtteranceResponse) {
   const c = r.correction;
+  $("dev-tier").textContent = `Answered by: ${TIER_LABEL[r.tier ?? "correct"] ?? r.tier}`;
+  $("dev-match").replaceChildren(...(r.match ?? []).map((h) => {
+    const li = document.createElement("li");
+    li.textContent = `${h.text}  (fused ${h.score.toFixed(2)}${h.audio != null ? `, audio ${h.audio.toFixed(2)}` : ""}${h.visual != null ? `, visual ${h.visual.toFixed(2)}` : ""}${h.w_v != null ? `, visual weight ${h.w_v.toFixed(2)}` : ""})`;
+    return li;
+  }));
+  $("dev-match-h").hidden = !(r.match && r.match.length);
   $("dev-meta").textContent = `mode ${r.mode} | corrector ${c.backend === "skip" ? "skip: Answered without LLM (guesses agreed)" : c.backend}/${c.mode} | confidence ${c.confidence.toFixed(2)} | asr ${r.asr.model_id}${r.mock ? " | MOCK" : ""}`;
   renderTimings(r.timings);
   $("dev-nbest").replaceChildren(...r.asr.hypotheses.map((h) => {

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import math
 from difflib import SequenceMatcher
 
@@ -117,6 +118,30 @@ def edit_ok(edit: str, hyp: str, lang: str) -> bool:
     return word_edit_distance(a, b) <= limit and script_ok(edit, hyp, lang)
 
 
+def protected_ok(edit: str, hyp, lang: str, thr: float = 0.5) -> bool:
+    """v3 guard: an edit may only change low-confidence words of the chosen hypothesis (arXiv:2509.25048).
+
+    Word-aligns `edit` against `hyp.text`; True unless a word whose ASR confidence is >= thr is replaced
+    or deleted. Without per-word confidence nothing is protected (True). Insertions are allowed (the
+    20 % edit-distance guard bounds them).
+    """
+    wc = hyp.word_conf
+    words = hyp.text.split()
+    if not wc or [w for w, _ in wc] != words:
+        return True
+    a, conf = [], []
+    for w, (_, p) in zip(words, wc):
+        n = normalize(w, lang)
+        if n:
+            a.append(n)
+            conf.append(p)
+    b = [n for n in (normalize(w, lang) for w in edit.split()) if n]
+    for op, i1, i2, _, _ in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op in ("replace", "delete") and any(conf[i] >= thr for i in range(i1, i2)):
+            return False
+    return True
+
+
 def validate_reply(obj: dict) -> LLMReply:
     """Raises pydantic.ValidationError on a bad reply."""
     return LLMReply.model_validate(obj)
@@ -190,6 +215,7 @@ __all__ = [
     "validate_pick",
     "PickReply",
     "edit_ok",
+    "protected_ok",
     "word_edit_distance",
     "script_ok",
     "agreement",

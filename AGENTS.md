@@ -141,6 +141,8 @@ Auth: every endpoint except `/health` requires `Authorization: Bearer $ANKAHI_AP
 
 Additive fields (orchestrator-approved after the M4 review): `/utterance` also accepts `vocab` (json list) and returns `mode`, `mock`, `mocked`, `speech_status`, `voice_id`, `candidates` (list[str], up to 3, from `ankahi.correct.top_candidates`, corrector's choice first); `/speak` accepts an optional `user_id` (looks up the user's voice when `voice_id` is omitted). `?mode=fallback` or the `X-Ankahi-Mode` header selects fallback mode per request. Fallback provider errors return 502.
 
+Router fields (orchestrator-approved 29 Nov): `/utterance` accepts an optional `video` (webcam clip of the hold, used for phrase-bank matching, deleted after use) and returns `tier` (asr | phrasebank+correct | correct | none) and `match` (top phrase-bank hits with fused/audio/visual scores).
+
 Visual VAD runs in the browser; the frontend uploads only lip-active audio. The Python VAD is used for offline eval and demo videos.
 
 ## 6. Definition of done (every task)

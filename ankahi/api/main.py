@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Literal
 
 import hmac
+import tempfile
 
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -29,7 +30,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
-from ankahi import config
+from ankahi import config, router as tier_router
 from ankahi.api import audio, record, stages, voices
 from ankahi.api.stages import StageUnavailable
 from ankahi.fallback.sarvam import SarvamError
@@ -225,6 +226,22 @@ def health(mode: str | None = Query(None), x_ankahi_mode: str | None = Header(No
     }
 
 
+MAX_VIDEO_BYTES = 20 * 1024 * 1024
+
+
+def _save_video(video: UploadFile | None) -> str | None:
+    """Spool the optional webcam clip to a temp file for visual phrase matching (deleted after the request)."""
+    if video is None or not video.filename:
+        return None
+    data = video.file.read(MAX_VIDEO_BYTES + 1)
+    if not data or len(data) > MAX_VIDEO_BYTES:
+        return None  # empty or oversized: match on audio alone
+    suffix = ".mp4" if "mp4" in (video.content_type or "") or (video.filename or "").endswith(".mp4") else ".webm"
+    with tempfile.NamedTemporaryFile(prefix="ankahi_vid_", suffix=suffix, delete=False) as f:
+        f.write(data)
+        return f.name
+
+
 @protected.post("/utterance")
 def utterance(
     audio_file: UploadFile = File(..., alias="audio"),
@@ -232,6 +249,7 @@ def utterance(
     user_id: str = Form(""),
     history: str = Form("[]"),
     vocab: str = Form("[]"),
+    video: UploadFile | None = File(None),
     mode: str | None = Query(None),
     x_ankahi_mode: str | None = Header(None),
 ):
@@ -247,20 +265,29 @@ def utterance(
 
     mocked = {"stt": False, "correct": False, "tts": False}
     speech, speech_status, voice_id = None, "ok", None
+    tier, match_hits, route_candidates = "correct", [], None
+    video_path = None
     try:
         if m == "local":
-            asr = clock.run("asr", stages.transcribe, y, lang, user_id or None, hist[-1] if hist else None, voc)
-            correction = clock.run("correct", stages.correct, asr, hist, voc, "ollama")
+            video_path = _save_video(video)
+            rr = clock.run("route", tier_router.route, y, lang, user_id or None, hist, voc, video_path, "ollama")
+            asr, correction, tier, match_hits, route_candidates = rr.asr, rr.correction, rr.tier, rr.match, rr.candidates
+            clock.timings.pop()  # the wall-clock "route" total is replaced by the router's own stage timings
+            clock.timings.extend(rr.timings)
         else:
             asr, mocked["stt"] = clock.run("asr", stages.fallback_stt, y, lang)
             correction = clock.run("correct", stages.correct, asr, hist, voc, "sarvam")
             mocked["correct"] = stages.fallback_mocked()["correct"]
+            tier = "none" if correction.no_speech else "correct"
     except StageUnavailable as e:
         raise HTTPException(503, str(e)) from e
     except SarvamError as e:
         raise HTTPException(502, f"fallback speech service failed: {e}") from e
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
+    finally:
+        if video_path:
+            Path(video_path).unlink(missing_ok=True)
 
     if correction.needs_confirm:
         speech_status = "needs_confirm"
@@ -285,14 +312,16 @@ def utterance(
                 log.warning("tts failed: %s", e)
                 speech_status = f"tts_error: {type(e).__name__}: {e}"
 
-    candidates = stages.candidates(asr, correction)
+    candidates = route_candidates if route_candidates is not None else stages.candidates(asr, correction)
     timings = clock.finish()
     log_timings("utterance", m, timings, lang=lang, needs_confirm=correction.needs_confirm,
-                speech=speech is not None)
+                speech=speech is not None, tier=tier, match_top=round(match_hits[0]["score"], 3) if match_hits else None)
     return {
         "asr": asr.model_dump(mode="json"),
         "correction": correction.model_dump(mode="json"),
         "candidates": candidates,
+        "tier": tier,
+        "match": match_hits,
         "speech": speech.model_dump(mode="json") if speech else None,
         "timings": [t.model_dump() for t in timings],
         "mode": m,

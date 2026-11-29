@@ -2,7 +2,7 @@
 
     data/personal/{lang}/NNN.wav (16 kHz mono) + NNN_native.wav + NNN.{webm|mp4} + references.txt
         + eval/personal_manifest.csv   (path, video_path, lang, sentence_id, reference, has_name, ...)
-    data/phrasebank/{phrase_id}/take{1,2,3}.wav + take{k}_native.wav + take{k}.{webm|mp4} + references.txt
+    data/phrasebank/{phrase_id}/take{1,2}.wav + take{k}_native.wav + take{k}.{webm|mp4} + references.txt
         + eval/phrasebank_manifest.csv
 Both manifests and data/ are gitignored (they hold names and family names).
 The reference is the Devanagari (hi) or English text; the Roman form is display-only (manifest column `roman`).
@@ -25,7 +25,7 @@ router = APIRouter()
 
 PERSONAL_STYLE = "mumbled"
 PHRASE_STYLE = "mumbled"
-PHRASE_TAKES = (1, 2, 3)  # stored as take1/take2/take3
+PHRASE_TAKES = (1, 2)  # stored as take1/take2 (user chose 2 takes per phrase, 29 Nov)
 PERSONAL_TARGET_MIN = (10, 15)
 DEFAULT_FAMILY = ("Mummy", "Papa")
 DEVA_NAMES = {  # Roman name -> Devanagari, so Hindi references stay in one script. Unknown names stay Roman.
@@ -108,7 +108,7 @@ def personal_session(name: str = Query(""), family: str = Query(""), mix: str = 
 
 @router.get("/phrasebank/session")
 def phrasebank_session(name: str = Query(""), family: str = Query(""), mix: str = Query("")):
-    """30 phrases x 3 mumbled takes (with real lip movement), the three takes of one phrase back to back."""
+    """30 phrases x 2 mumbled takes (with real lip movement), the takes of one phrase back to back."""
     takes = [{**p, "style": PHRASE_STYLE, "take": k} for p in phrase_rows(setup_names(name, family)) for k in PHRASE_TAKES]
     return {"takes": takes, "styles": [PHRASE_STYLE], "phrases": len({t["phrase_id"] for t in takes})}
 
@@ -250,12 +250,12 @@ def phrasebank_take(
     name: str = Form(""),
     family: str = Form(""),
 ):
-    """One mumbled take (1-3) of one phrase-bank phrase."""
+    """One mumbled take (1-2) of one phrase-bank phrase."""
     rec._lang(lang)
     if style != PHRASE_STYLE:
         raise HTTPException(400, f"style must be {PHRASE_STYLE!r}")
     if take not in PHRASE_TAKES:
-        raise HTTPException(400, "take must be 1, 2 or 3")
+        raise HTTPException(400, "take must be 1 or 2")
     pid = (phrase_id or "").strip()
     if not _PHRASE_ID.match(pid):
         raise HTTPException(400, "phrase_id must look like pb01")

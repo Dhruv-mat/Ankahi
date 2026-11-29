@@ -58,6 +58,43 @@ def candidates(asr: ASRResult, correction: Correction, k: int = 3) -> list[str]:
         return [correction.sentence]
 
 
+def should_skip(asr: ASRResult) -> bool:
+    """True when the ASR is confident enough to answer without the corrector (reliable, n-best agree, clean decode)."""
+    return bool(_import("ankahi.correct").should_skip(asr))
+
+
+_banks: dict = {}
+
+
+def phrase_match(
+    audio: np.ndarray, user_id: str | None = None, video_path: str | None = None, k: int = 3,
+    asr_logprob: float | None = None, no_speech_prob: float | None = None,
+) -> tuple[list[dict], int]:
+    """Audio(-visual) phrase-bank hits for this take: ([{phrase_id, text, score, audio, visual, w_v, ...}], bank size).
+
+    ([], 0) when the user has no enrolled bank (checked on disk before anything heavy loads) or matching
+    fails: a take is never lost because of the bank. Bank root: data/phrasebank_index/<user_id>/ if present,
+    else the shared data/phrasebank_index/ (ANKAHI_PHRASEBANK_DIR)."""
+    try:
+        from ankahi.match import bank as bank_mod
+
+        root = bank_mod.ROOT
+        user_root = root / user_id if user_id else None
+        use = user_root if user_root is not None and (user_root / "meta.json").exists() else root
+        if not (use / "meta.json").exists():
+            return [], 0
+        bank = _banks.get(str(use))
+        if bank is None:
+            bank = _banks[str(use)] = bank_mod.PhraseBank(use)
+        if not bank.examples:
+            return [], 0
+        hits = bank.match(audio, 16000, video_path, k, asr_logprob=asr_logprob, no_speech_prob=no_speech_prob)
+        return [{"phrase_id": pid, "text": text, "score": score, **per} for pid, text, score, per in hits], len(bank.phrases)
+    except Exception as e:  # noqa: BLE001 - never fail an utterance over the phrase bank
+        log.warning("phrase-bank match failed: %s: %s", type(e).__name__, e)
+        return [], 0
+
+
 def warmup() -> bool:
     try:
         ok = bool(_import("ankahi.correct").warmup())

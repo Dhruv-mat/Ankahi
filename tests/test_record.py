@@ -257,8 +257,8 @@ def test_name_templates_filled(client):
 
 def test_phrasebank_session_shape(client):
     j = client.get(f"{R}/phrasebank/session", headers=H, params={"name": "Dhruv", "family": "Mummy,Papa"}).json()
-    assert len(j["takes"]) == 90 and j["phrases"] == 30
-    assert [(t["phrase_id"], t["take"]) for t in j["takes"][:4]] == [("pb01", 1), ("pb01", 2), ("pb01", 3), ("pb02", 1)]
+    assert len(j["takes"]) == 60 and j["phrases"] == 30
+    assert [(t["phrase_id"], t["take"]) for t in j["takes"][:4]] == [("pb01", 1), ("pb01", 2), ("pb02", 1), ("pb02", 2)]
     assert {t["style"] for t in j["takes"]} == {"mumbled"}
     assert {t["lang"] for t in j["takes"]} == {"hi", "en"}
     texts = {t["text"] for t in j["takes"]}
@@ -320,20 +320,20 @@ def test_personal_take_validation(client):
     assert client.post(url, headers=H, data={"lang": "en", "n": str(en["n"])}, files=bad).status_code == 400
 
 
-def test_phrasebank_take_three_takes(client, tmp_path):
+def test_phrasebank_take_two_takes(client, tmp_path):
     base = {"lang": "en", "phrase_id": "pb21", "style": "mumbled", "name": "Dhruv", "family": "Mummy,Papa"}
-    for take in (1, 2, 3):
+    for take in (1, 2):
         r = client.post(f"{R}/phrasebank/take", headers=H, data=base | {"take": str(take), "face_ratio": "0.5"},
                         files={"audio": ("a.wav", wav(2), "audio/wav"), "video": ("t.webm", WEBM, "video/webm")})
         assert r.status_code == 200, r.text
         assert r.json()["path"] == f"data/phrasebank/pb21/take{take}.wav"
         assert (tmp_path / "data" / "phrasebank" / "pb21" / f"take{take}.webm").exists()
     rows = _rows(tmp_path / "eval" / "phrasebank_manifest.csv")
-    assert sorted(r["take"] for r in rows) == ["1", "2", "3"] and {r["style"] for r in rows} == {"mumbled"}
+    assert sorted(r["take"] for r in rows) == ["1", "2"] and {r["style"] for r in rows} == {"mumbled"}
     assert all(r["reference"] == "Turn on the fan" and r["phrase_id"] == "pb21" and r["face_in_frame"] == "0.500" for r in rows)
     assert {r["simulated"] for r in rows} == {"yes"}
     saved = client.get(f"{R}/phrasebank/status", headers=H).json()["saved"]
-    assert {s["key"] for s in saved} == {"b:pb21/take1", "b:pb21/take2", "b:pb21/take3"}
+    assert {s["key"] for s in saved} == {"b:pb21/take1", "b:pb21/take2"}
 
 
 def test_phrasebank_take_validation(client):
@@ -341,7 +341,7 @@ def test_phrasebank_take_validation(client):
     ok = {"lang": "en", "phrase_id": "pb21", "style": "mumbled", "take": "1"}
     url = f"{R}/phrasebank/take"
     assert client.post(url, headers=H, data=ok | {"style": "slurred"}, files=f).status_code == 400
-    assert client.post(url, headers=H, data=ok | {"take": "4"}, files=f).status_code == 400
+    assert client.post(url, headers=H, data=ok | {"take": "3"}, files=f).status_code == 400
     assert client.post(url, headers=H, data=ok | {"phrase_id": "../x"}, files=f).status_code == 400
     assert client.post(url, headers=H, data=ok | {"phrase_id": "pb99"}, files=f).status_code == 400
     assert client.post(url, headers=H, data=ok | {"lang": "hi"}, files=f).status_code == 400  # pb21 is English
@@ -373,8 +373,8 @@ def test_personal_csvs_consistent():
     assert all(r["lang"] == "en" or not r["text"].isascii() for r in pb)
 
 
-def test_combined_flow_is_240_unique_takes(client):
+def test_combined_flow_is_210_unique_takes(client):
     p = _plan(client)["takes"]
     b = client.get(f"{R}/phrasebank/session", headers=H).json()["takes"]
     keys = [f"p:{t['n']}" for t in p] + [f"b:{t['phrase_id']}/take{t['take']}" for t in b]
-    assert len(keys) == 240 and len(set(keys)) == 240 and keys[0] == "p:1" and keys[150] == "b:pb01/take1" and keys[-1] == "b:pb30/take3"
+    assert len(keys) == 210 and len(set(keys)) == 210 and keys[0] == "p:1" and keys[150] == "b:pb01/take1" and keys[-1] == "b:pb30/take2"

@@ -399,7 +399,7 @@ const MUMBLE_LIPS = "Say this MUMBLED, but move your lips";
 const keyOf = (t: PlanTake) => `t:${t.lang}/${t.condition}/${parseInt(t.prompt_id, 10)}`;
 
 // ---- setup fields (stored here, sent with each take)
-const SETUP_KEY = "ankahi.setup", SESSION_KEY = "ankahi.session2";
+const SETUP_KEY = "ankahi.setup", SESSION_KEY = "ankahi.session3";
 interface Setup { name: string; family: string; mix: string }
 function loadSetup(): Setup {
   try { return { name: "Dhruv Mathur", family: "", mix: "Hindi + English", ...JSON.parse(localStorage.getItem(SETUP_KEY) ?? "{}") }; }
@@ -417,10 +417,10 @@ function readSetup(): Setup {
   $<HTMLInputElement>("s-mix").value = s.mix;
 }
 const DESC: Record<Mode, string> = {
-  all: "Default: 150 everyday sentences, then 30 short phrases x 3 takes = 240 takes, all MUMBLED. Resumes where you left off.",
+  all: "150 everyday sentences, then 30 short phrases x 2 takes = 210 takes, all MUMBLED. Resumes where you left off.",
   eval: "10 Hindi + 10 English sentences, each normal, whispered and slurred, then a voice paragraph.",
   personal: "Only the 150 everyday sentences (Hindi shown in Roman letters), all mumbled.",
-  phrase: "Only the 30 short phrases, each 3 times, mumbled with real lip movement.",
+  phrase: "Default now: the 30 short phrases, each 2 times, mumbled with real lip movement.",
 };
 const sessionEl = $<HTMLSelectElement>("session");
 sessionEl.value = localStorage.getItem(SESSION_KEY) ?? "all";
@@ -430,7 +430,7 @@ function syncSession(): void {
   localStorage.setItem(SESSION_KEY, mode);
   $("session-desc").textContent = DESC[mode];
   $("setup").hidden = mode === "eval";
-  $<HTMLButtonElement>("start").textContent = mode === "eval" ? "Start session" : mode === "all" ? "Start recording (240 takes)" : mode === "personal" ? "Start Personalise" : "Start Phrase bank";
+  $<HTMLButtonElement>("start").textContent = mode === "eval" ? "Start session" : mode === "all" ? "Start recording (210 takes)" : mode === "personal" ? "Start Personalise" : "Start Phrase bank";
 }
 sessionEl.addEventListener("change", syncSession);
 syncSession();

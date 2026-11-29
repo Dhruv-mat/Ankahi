@@ -27,7 +27,14 @@ from ankahi.asr.guard import is_filler
 from ankahi.asr.metrics import normalize
 from ankahi.correct import backends
 from ankahi.correct.backends import BackendError, MockBackend, get_backend, ollama_warmup
-from ankahi.correct.prompt import DEFAULT_PROMPT_VERSION, build_messages, hypothesis_weights, schema_for
+from ankahi.correct.prompt import (
+    DEFAULT_PROMPT_VERSION,
+    LOW_WORD_CONF,
+    PICK_VERSIONS,
+    build_messages,
+    hypothesis_weights,
+    schema_for,
+)
 from ankahi.correct.scoring import (
     SUPPORT_MIN,
     ValidationError,
@@ -35,6 +42,7 @@ from ankahi.correct.scoring import (
     asr_quality,
     blend,
     edit_ok,
+    protected_ok,
     script_ok,
     support,
     validate_pick,
@@ -185,12 +193,15 @@ def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str,
     chosen = None  # v2: the hypothesis the LLM pointed at
     try:
         raw = be.chat(messages)
-        if prompt_version == "v2" and "choice" in raw:
+        if prompt_version in PICK_VERSIONS and "choice" in raw:
             pick = validate_pick(raw, len(hyps))
             chosen = hyps[pick.choice]
             sentence, llm_conf = chosen.text.strip(), pick.confidence
             if pick.edit and edit_ok(pick.edit, chosen.text, asr.lang):
-                sentence = pick.edit
+                if prompt_version == "v3" and not protected_ok(pick.edit, chosen, asr.lang, LOW_WORD_CONF):
+                    log.info("v3 guard: edit changed a high-confidence word, keeping %r (edit %r)", sentence[:60], pick.edit[:60])
+                else:
+                    sentence = pick.edit
             elif pick.edit:
                 log.info("minimal-edit guard rejected %r (chosen %r)", pick.edit[:60], sentence[:60])
         else:  # v1 shape (also accepted under v2 so older canned/mock replies keep working)
@@ -259,7 +270,7 @@ def correct(
 ) -> Correction:
     """Turn an ASR n-best list into the intended sentence. Never raises for backend failures.
 
-    backend: "ollama" | "sarvam" | "openai". prompt_version: "v2" (constrained pick, default) or "v1".
+    backend: "ollama" | "sarvam" | "openai". prompt_version: "v2" (constrained pick), "v3" (v2 + word-confidence marks; low-confidence words only editable) or "v1".
     skip: when the n-best strongly agree (should_skip) return top-1 with no LLM call (backend "skip").
     """
     history = list(history or [])

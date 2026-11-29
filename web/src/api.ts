@@ -16,7 +16,10 @@ export interface SpeakResult {
   wav_b64: string; sample_rate: number; engine: "xtts_v2" | "indicf5" | "sarvam_stock";
   voice_id: string | null; synthetic: true; timing: Timing; mock?: boolean; mode?: Mode; timings?: Timing[];
 }
+export type Tier = "asr" | "phrasebank+correct" | "correct" | "none";
+export interface MatchHit { phrase_id: string; text: string; score: number; audio?: number | null; visual?: number | null; w_v?: number; q_a?: number; r_v?: number; match_ms?: number }
 export interface UtteranceResponse {
+  tier?: Tier; match?: MatchHit[];
   asr: ASRResult; correction: Correction; candidates?: string[]; speech: SpeakResult | null; timings: Timing[];
   mode: Mode; mock: boolean; mocked: Record<string, boolean>; speech_status: string; voice_id: string | null;
 }
@@ -67,7 +70,7 @@ export class Api {
     return this.json<Health>(res);
   }
 
-  async utterance(audio: Blob, lang: Lang, userId: string, history: string[], vocab: string[]): Promise<UtteranceResponse> {
+  async utterance(audio: Blob, lang: Lang, userId: string, history: string[], vocab: string[], video?: Blob | null): Promise<UtteranceResponse> {
     const fd = new FormData();
     const ext = audio.type.includes("ogg") ? "ogg" : audio.type.includes("mp4") ? "mp4" : "webm";
     fd.append("audio", audio, `utterance.${ext}`);
@@ -75,6 +78,7 @@ export class Api {
     fd.append("user_id", userId);
     fd.append("history", JSON.stringify(history));
     fd.append("vocab", JSON.stringify(vocab));
+    if (video && video.size > 0 && !this.cloud) fd.append("video", video, `take.${video.type.includes("mp4") ? "mp4" : "webm"}`);
     return this.json(await fetch(this.url("/utterance"), { method: "POST", body: fd, headers: authHeaders() }));
   }
 

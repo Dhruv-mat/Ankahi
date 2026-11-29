@@ -10,8 +10,12 @@ from pathlib import Path
 from ankahi.config import ROOT
 from ankahi.types import ASRResult
 
-DEFAULT_PROMPT_VERSION = "v2"  # v2 = constrained pick {choice, edit, confidence}; v1 = free {sentence, ...}
-PROMPT_PATHS = {v: ROOT / "prompts" / f"correct_{v}.md" for v in ("v1", "v2")}
+# v3 = v2 + word-level confidence: low-confidence words are marked and only they may be edited
+# (arXiv:2509.25048). Same JSON reply shape as v2. v2 = constrained pick {choice, edit, confidence}; v1 = free.
+DEFAULT_PROMPT_VERSION = "v2"
+PROMPT_PATHS = {v: ROOT / "prompts" / f"correct_{v}.md" for v in ("v1", "v2", "v3")}
+PICK_VERSIONS = ("v2", "v3")  # versions whose reply is {choice, edit, confidence}
+LOW_WORD_CONF = 0.5  # a word whose min token probability is below this is "low confidence" (v3)
 PROMPT_PATH = PROMPT_PATHS["v1"]
 
 LANG_INFO = {
@@ -53,7 +57,16 @@ SCHEMA = {
 
 
 def schema_for(version: str) -> dict:
-    return SCHEMA_V2 if version == "v2" else SCHEMA
+    return SCHEMA_V2 if version in PICK_VERSIONS else SCHEMA
+
+
+def mark_low_conf(h, thr: float = LOW_WORD_CONF) -> str:
+    """Hypothesis text with each low-confidence word wrapped as [[word]]; plain text if word_conf is absent/misaligned."""
+    text = h.text.strip()
+    wc = h.word_conf
+    if not wc or [w for w, _ in wc] != text.split():
+        return text
+    return " ".join(f"[[{w}]]" if p < thr else w for w, p in wc)
 
 
 @lru_cache(maxsize=4)
@@ -88,8 +101,9 @@ def build_messages(
     system, user = load_template(PROMPT_PATHS[version])
     language, script = LANG_INFO[asr.lang]
     weights = hypothesis_weights([h.score for h in asr.hypotheses])
+    show = mark_low_conf if version == "v3" else (lambda h: h.text.strip())
     hyp_lines = "\n".join(
-        f"{i if version == 'v2' else h.rank}. [{w:.2f}, {h.score:.2f}] {h.text.strip()}"
+        f"{i if version in PICK_VERSIONS else h.rank}. [{w:.2f}, {h.score:.2f}] {show(h)}"
         for i, (h, w) in enumerate(zip(asr.hypotheses, weights))
     )
     hist = [t.strip() for t in history if t and t.strip()][-MAX_HISTORY:]

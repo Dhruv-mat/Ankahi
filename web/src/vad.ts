@@ -47,6 +47,9 @@ export async function startVad(s: MediaStream): Promise<boolean> {
   } catch { stopVad(); return false; }
 }
 
+/** The live camera stream (video-only) while lip check runs, for the short clip sent with each take. */
+export function videoStream(): MediaStream | null { return running ? stream : null; }
+
 export function stopVad() {
   running = false;
   stream?.getTracks().forEach((t) => t.stop());
