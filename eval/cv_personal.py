@@ -61,6 +61,7 @@ SEED = 20261129
 B = 10000
 LANGS = ("hi", "en")
 METRICS = ("wer_strict", "wer_indic", "wer_translit", "cer_strict", "cer_indic", "cer_translit")
+KINDS = ("top1", "best3", "best5")
 HEADLINE = ("wer_strict", "wer_translit", "cer_strict", "cer_translit")
 
 # Recipes: row name -> language, base model registry key, train flags. v1 = exactly the frozen v1 meta.json files
@@ -97,12 +98,17 @@ def _h(*parts) -> str:
     return hashlib.sha1(":".join(str(p) for p in parts).encode()).hexdigest()
 
 
+TAKES_ONLY: set[str] | None = None  # cv_sweep.py freezes the take list during a sweep so every config sees the same takes
+
+
 def load_takes() -> pd.DataFrame:
     m = pd.read_csv(MANIFEST, keep_default_na=False)
     s = pd.read_csv(SENTENCES, keep_default_na=False)[["id", "category"]].rename(columns={"id": "sentence_id"})
     d = m.merge(s, on="sentence_id", how="left")
     d["category"] = d["category"].replace("", np.nan).fillna("other")
     d = d[d["lang"].isin(LANGS)].copy()
+    if TAKES_ONLY is not None:
+        d = d[d["path"].isin(TAKES_ONLY)].copy()
     ok = [(ROOT / p).exists() for p in d["path"]]
     if not all(ok):
         print(f"WARNING: {len(ok) - sum(ok)} takes without a wav file are skipped", file=sys.stderr)
@@ -186,6 +192,7 @@ def clip_metrics(ref: str, hyps: list[str], lang: str) -> dict:
     return {
         "lens": _lens(ref, lang),
         "top1": {m: round(sc[0][m], 6) for m in METRICS},
+        "best3": {m: round(min(s[m] for s in sc[:3]), 6) for m in METRICS},
         "best5": {m: round(min(s[m] for s in sc), 6) for m in METRICS},
         "n_hyps": len(hyps), "empty": not (hyps[0] or "").strip(),
     }
@@ -195,7 +202,7 @@ def _arrays(recs: list[dict], sids: list[str]):
     """Per-sentence summed errors / ref lengths: E[kind][s, m], L[s, m] (kind top1/best5)."""
     uniq = sorted(set(sids))
     pos = {s: i for i, s in enumerate(uniq)}
-    E = {k: np.zeros((len(uniq), len(METRICS))) for k in ("top1", "best5")}
+    E = {k: np.zeros((len(uniq), len(METRICS))) for k in KINDS}
     L = np.zeros((len(uniq), len(METRICS)))
     for r, s in zip(recs, sids):
         for j, m in enumerate(METRICS):
@@ -223,7 +230,7 @@ def summarize_rows(rows: dict[str, tuple[list[dict], list[str]]], pairs: list[tu
         E, L = arr[n]
         bidx = boots[:, : E["top1"].shape[0]] if E["top1"].shape[0] == n_s else rng.integers(0, E["top1"].shape[0], (B, E["top1"].shape[0]))
         d = {"n_takes": len(recs), "n_sentences": int(L.shape[0]), "n_empty_top1": int(sum(r["empty"] for r in recs))}
-        for kind in ("top1", "best5"):
+        for kind in KINDS:
             rate = _rate(E[kind], L)
             d[kind] = {m: round(float(rate[j]), 4) for j, m in enumerate(METRICS)}
         bt = _rate(E["top1"], L, bidx)
@@ -241,7 +248,7 @@ def summarize_rows(rows: dict[str, tuple[list[dict], list[str]]], pairs: list[tu
         ns = La.shape[0]
         bidx = boots if ns == n_s else rng.integers(0, ns, (B, ns))
         res: dict = {"n_takes": len(ra)}
-        for kind in ("top1", "best5"):
+        for kind in KINDS:
             delta = _rate(Ea[kind], La) - _rate(Eb[kind], Lb)
             bd = _rate(Ea[kind], La, bidx) - _rate(Eb[kind], Lb, bidx)
             res[kind] = {
@@ -249,6 +256,7 @@ def summarize_rows(rows: dict[str, tuple[list[dict], list[str]]], pairs: list[tu
                 "ci95": {m: [round(float(np.percentile(bd[:, j], 2.5)), 4), round(float(np.percentile(bd[:, j], 97.5)), 4)]
                          for j, m in enumerate(METRICS)},
             }
+        res["ci_excludes_zero_best3"] = {m: not (res["best3"]["ci95"][m][0] <= 0 <= res["best3"]["ci95"][m][1]) for m in HEADLINE}
         res["ci_excludes_zero_top1"] = {m: not (res["top1"]["ci95"][m][0] <= 0 <= res["top1"]["ci95"][m][1]) for m in HEADLINE}
         bws = {}
         for m in ("wer_strict", "wer_translit", "cer_strict", "cer_translit"):
@@ -302,7 +310,7 @@ def decode_clips(rows: pd.DataFrame, lang: str, model_key: str, user_for_row=Non
     for r in rows.itertuples():
         sig = f"{_refh(r.reference)}:{sig_for_row(r) if sig_for_row else ''}"
         c = cache.get(r.path)
-        if c and c.get("sig") == sig:
+        if c and c.get("sig") == sig and "best3" in c:
             continue
         res = transcribe(load_audio(r.path), lang, user_id=user_for_row(r) if user_for_row else None, n_best=5, model=model_key)
         m = clip_metrics(r.reference, [h.text for h in res.hypotheses], lang)
@@ -359,6 +367,14 @@ def train_fold(config_name: str, row: str, spec: dict, fold: int, train: pd.Data
         print(f"  [{row} fold{fold}] cached adapter", flush=True)
         return json.loads((out / "meta.json").read_text(encoding="utf-8"))
     out.mkdir(parents=True, exist_ok=True)
+    if spec.get("average_of"):
+        from eval.lora_avg import average_adapters
+
+        srcs = [CV_ADAPTERS / c / r / f"fold{fold}" for c, r in spec["average_of"]]
+        meta = average_adapters(srcs, out)
+        sigf.write_text(sig)
+        print(f"  [{row} fold{fold}] averaged {len(srcs)} adapters (exact mean of LoRA deltas, rank {meta['rank']})", flush=True)
+        return meta
     mdir = CV_ADAPTERS / "_manifests"
     mdir.mkdir(parents=True, exist_ok=True)
     mf = mdir / f"{config_name}_{row}_fold{fold}.csv"
@@ -371,6 +387,8 @@ def train_fold(config_name: str, row: str, spec: dict, fold: int, train: pd.Data
            "--seed", str(spec["seed"]), "--wer-n", "2", "--max-minutes", "30", "--min-free-gb", "2.3", "--log-every", "6"]
     if spec.get("init"):
         cmd += ["--init-adapter", spec["init"]]
+    if spec.get("augment"):
+        cmd += ["--augment"]
     t0 = time.time()
     r = subprocess.run(cmd, cwd=ROOT, env={**os.environ, "PYTHONIOENCODING": "utf-8"}, capture_output=True, text=True, encoding="utf-8")
     (ROOT / "logs").mkdir(exist_ok=True)
@@ -512,6 +530,7 @@ def run(args) -> dict:
             pairs.append(("hi_vaani_personal", "hi_personal"))
         if "hi_xl_personal" in rows_lang and "hi_vaani_personal" in rows_lang:
             pairs.append(("hi_xl_personal", "hi_vaani_personal"))
+        pairs += [(x, y) for x, y in cfg.get("pairs", []) if x in rows_lang and y in rows_lang]
         summ = summarize_rows(rows_lang, pairs)
         out["langs"][lang].update(summ)
         out["langs"][lang]["adapter_runs"] = {

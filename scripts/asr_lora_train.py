@@ -111,8 +111,27 @@ def wait_for_vram(name: str, need_gb: float, max_wait_min: float = 45, poll_s: i
 # ------------------------------------------------------------------ data
 
 
+def augment_audio(audio: list[np.ndarray], texts: list[str], seed: int = 0) -> tuple[list[np.ndarray], list[str]]:
+    """Offline train-set augmentation on REAL takes: speed perturbation 0.9/1.0/1.1 (resampling, pitch moves too,
+    Kaldi-style) x light white noise (SNR U(20, 35) dB) on half of the copies. 3x the utterances."""
+    from scipy.signal import resample_poly
+
+    rng = np.random.default_rng(seed)
+    out_a, out_t = [], []
+    for a, t in zip(audio, texts):
+        for up, down in ((1, 1), (10, 9), (10, 11)):  # 1.0, 0.9x (slower, longer), 1.1x (faster)
+            b = a if up == down else resample_poly(a, up, down).astype(np.float32)
+            if rng.random() < 0.5:
+                p = float(np.mean(b ** 2)) + 1e-10
+                snr = rng.uniform(20, 35)
+                b = (b + rng.standard_normal(len(b)).astype(np.float32) * np.sqrt(p / 10 ** (snr / 10))).astype(np.float32)
+            out_a.append(np.clip(b[: 30 * 16000], -1, 1))
+            out_t.append(t)
+    return out_a, out_t
+
+
 class Data:
-    def __init__(self, df, processor, lang="en"):
+    def __init__(self, df, processor, lang="en", augment=False, seed=0):
         self.texts = df["transcription"].tolist()
         if "wav" in df.columns:  # synthetic manifest rows
             import soundfile as sf
@@ -120,6 +139,8 @@ class Data:
             audio = [np.ascontiguousarray(sf.read(w, dtype="float32")[0], dtype=np.float32) for w in df["wav"]]
         else:
             audio = load_audio(df)
+        if augment:
+            audio, self.texts = augment_audio(audio, self.texts, seed)
         self.frames = [min(3000, int(len(a) / 160) + 1) for a in audio]
         fe = processor.feature_extractor
         self.feats = np.stack(
@@ -331,7 +352,7 @@ def train(a) -> None:
             raise RuntimeError("synthetic/TORGO test prompt overlap")
     else:
         tr_df, va_df = read_split(a.speaker, a.train_split), read_split(a.speaker, "val")
-    tr = Data(tr_df, processor, lang)
+    tr = Data(tr_df, processor, lang, augment=a.augment, seed=a.seed)
     va = Data(va_df, processor, lang)
     progress(f"{name}: train {len(tr)} utts ({tr.minutes:.1f} min), val {len(va)} utts ({va.minutes:.1f} min), bs {bs}")
 
@@ -527,6 +548,7 @@ def train(a) -> None:
         "batch_size": bs, "lr": a.lr, "rank": a.rank, "alpha": 2 * a.rank, "dropout": a.dropout,
         "epochs_max": a.epochs, "eval_every": a.eval_every, "patience": a.patience, "max_minutes": max_minutes,
         "target_modules": targets_desc, "spec_augment": "2x freq<=15, 2x time<=40 (speech region), p=0.8",
+        "augment": "speed 0.9/1.0/1.1 + white noise SNR 20-35 dB on 50 %" if a.augment else None,
         "wall_s": round(wall, 1), "peak_vram_gb": round(peak, 2),
         "resumed": bool(ck),
         "created": datetime.now().isoformat(timespec="seconds"),
@@ -565,6 +587,7 @@ def main() -> None:
     ap.add_argument("--chunk-minutes", type=float, default=0, help="pause (ckpt kept, exit 0) after this many minutes this run; --resume continues; --max-minutes becomes the cumulative cap")
     ap.add_argument("--min-free-gb", type=float, default=9.0)
     ap.add_argument("--seed", type=int, default=1234)
+    ap.add_argument("--augment", action="store_true", help="3x train set: speed 0.9/1.0/1.1 + light noise (train split only)")
     a = ap.parse_args()
     if a.vaani or a.manifest:
         if not a.name:
