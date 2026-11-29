@@ -289,3 +289,8 @@
 - Done since last check: overnight accuracy-push harness committed (665f40c: --augment speed 0.9/1.0/1.1 + light noise, best-of-3 scoring, staged sweep, 3-seed exact LoRA averaging) and launched detached (stop 10:45). First Hindi results on the v1 5-fold CV (35 real takes): v1 52.5 % top-1 / 43.2 % best-of-3; XL init 50.3 / 47.0 % (n.s.); **XL + augmentation 43.7 % top-1 / 38.3 % best-of-3, Δ −8.7 pts vs v1, CI [−16.2, −2.7] (excludes 0)**. Selection-on-CV caveat applies; seeds + final phase still to confirm.
 - In progress: **sweep config hi lr_half, fold 3: step 30/144, loss 1.094 (21:41:15). Healthy, not stalled, 0 sweep crashes.** Then hi lr_x2, from-base rank/layers branch, en stages, seeds + averaging, final phase with any new takes.
 - Blockers: none. User-side: optional new Personalise takes before ~03:00; deck go-ahead, demo video, PIN rotation + repo public.
+
+**29 Nov 22:11 IST**
+- Done since last check: Hindi sweep (35 real takes, v1 = 52.5 % top-1 / 43.2 % best-of-3): **best so far XL init + augmentation + lr 2e-4 = 42.1 % top-1 / 38.3 % best-of-3, Δ −10.4 pts vs v1, CI [−18.2, −3.7]**; lr 5e-5 49.2 % (n.s.); from-base branch with aug r8 53.0, r16 53.0, r32 49.7 % (all n.s., worse than the XL branch).
+- In progress: **hi from-base r32 layers-6 config, fold 1: step 24/136, loss 0.982 (22:11:17). Healthy, not stalled, 0 sweep crashes.** Next: r32 layers 24, then English stages, seeds + averaging, final phase.
+- Blockers: none. User-side: optional new Personalise takes before ~03:00; deck go-ahead, demo video, PIN rotation + repo public.
