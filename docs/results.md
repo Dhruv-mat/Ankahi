@@ -7,7 +7,7 @@
 > dysarthric, post-stroke or whispering users. Sections 1-2 are synthetic; section 3 is the author's own
 > real recordings (60 clips, one speaker, whisper/slurred acted); section 4 is real dysarthric speech (TORGO).
 
-Generated 2026-11-29 04:50 by `uv run python -m eval.run_all` from `logs/synth_nbest.jsonl`.
+Generated 2026-11-29 05:32 by `uv run python -m eval.run_all` from `logs/synth_nbest.jsonl`.
 Clips: 375 (64 FLEURS utterances x 5 conditions). Corrector: ok (ankahi.correct, backend=ollama, history=[], vocab=[]).
 
 ## Milestone sign-off (independent evaluator review, 2026-11-27; M2, M4, M5 updated 2026-11-28; M1, M2 real-clip evidence 2026-11-29; **post-guard re-evaluation of M1, M2, M5 on 2026-11-29; post-safety-fix check 2026-11-29**)
@@ -378,6 +378,26 @@ Pre-guard = decode before commit ea50ccf (max_new_tokens 444, no collapse; archi
 | M01 | 154 | 2019.1 -> 98.9 | 46.0 -> 46.0 | 1684.2 -> 62.5 | 25.8 -> 25.8 | 35 -> 18 | 0 -> 0 | 13.6 -> 13.6 | 37.0 -> 37.0 |
 | F03_5min | 194 | 697.6 -> 29.3 | 25.3 -> 25.3 | 581.3 -> 17.0 | 88.8 -> 14.8 | 22 -> 10 | 4 -> 4 | 42.8 -> 45.9 | 50.5 -> 50.5 |
 
+## Ablation: real-only vs synthetic→real LoRA (scored on real TORGO test, unseen prompts)
+
+**Synthetic data was used ONLY to pre-train the LoRA (Parler-TTS clips, 78 min, 0 prompt overlap with TORGO); every score below is on REAL TORGO test speech, unseen prompts only.** Rates in %, corpus WER/CER (total edits / total reference words or characters), top-1, guarded decoder, beam 10, n_best 5, same normalisation as section 4. 'Exact' = share of utterances matching the prompt exactly. Only 2 dysarthric speakers (F03 mild, M01 severe), so this is a pilot, not a population result.
+
+| speaker / adapters | N | base WER / CER / exact | SYN zero-shot WER / CER / exact | real-only WER / CER / exact | SYN->real WER / CER / exact |
+|---|---:|---|---|---|---|
+| F03: F03 vs SYN_F03 | 194 | 29.3 / 17.0 / 45.9 | 39.4 / 22.4 / 38.1 | 22.2 / 11.1 / 58.8 | 28.2 / 14.8 / 49.0 |
+| M01: M01 vs SYN_M01 | 154 | 98.9 / 62.5 / 13.6 | 95.6 / 63.8 / 11.7 | 46.0 / 25.8 / 37.0 | 52.9 / 30.6 / 31.8 |
+| F03: F03_5min vs SYN_F03_5min | 194 | 29.3 / 17.0 / 45.9 | 39.4 / 22.4 / 38.1 | 25.3 / 14.8 / 50.5 | 28.6 / 13.6 / 49.0 |
+
+Paired per-utterance comparison, real-only vs SYN->real (word edits per utterance; 'better' = SYN->real has fewer edits). Sign test: exact two-sided, ties dropped. Bootstrap: 10 000 resamples of utterances, corpus-WER difference SYN->real minus real-only (positive = SYN->real worse), 95% CI, two-sided p.
+
+| speaker / adapters | N | better | worse | same | sign-test p | WER diff (pts) [95% CI] | bootstrap p | insertion share real-only / SYN->real | S / D / I real-only | S / D / I SYN->real |
+|---|---:|---:|---:|---:|---:|---|---:|---|---|---|
+| F03: F03 vs SYN_F03 | 194 | 16 | 40 | 138 | 0.002 | +6.0 [+1.9, +10.3] | 0.005 | 13.9 / 16.4 | 86 / 1 / 14 | 106 / 1 / 21 |
+| M01: M01 vs SYN_M01 | 154 | 12 | 23 | 119 | 0.089 | +7.0 [+1.5, +12.4] | 0.016 | 1.6 / 2.8 | 118 / 5 / 2 | 134 / 6 / 4 |
+| F03: F03_5min vs SYN_F03_5min | 194 | 20 | 29 | 145 | 0.253 | +3.3 [-0.8, +7.4] | 0.126 | 12.2 / 16.9 | 101 / 0 / 14 | 108 / 0 / 22 |
+
+Checks: seen-prompt bucket N = SYN_F03 0 (5-min subset view 0), SYN_M01 0 (5-min subset view 0), SYN_F03_5min 0 (5-min subset view 0); every LoRA decode asserted `ASRResult.adapter_id` == requested adapter (recorded: F03 {'SYN': ['SYN'], 'SYN_F03': ['SYN_F03']}; M01 {'SYN': ['SYN'], 'SYN_M01': ['SYN_M01']}; F03 {'SYN': ['SYN'], 'SYN_F03_5min': ['SYN_F03_5min']}). SYN_F03_5min was applied through `ANKAHI_ASR_FORCE_ADAPTERS=1`; its own fallback rule says `use_adapter=False` (val WER 0.202 base vs 0.214), so in production it would run the base model. Best real-val loss, real-only -> SYN->real: F03 0.6949 -> 0.7969; M01 0.9989 -> 1.1643; F03_5min 0.755 -> 0.9123.
+
 ## 5. Voice: ECAPA speaker similarity (reference vs synthesised)
 
 XTTS v2 cloning of two **public test voices** (LJSpeech en, FLEURS hi), not the user's voice.
@@ -400,7 +420,7 @@ Source: logs/timings.jsonl (per-stage records pooled over all runs so far: bench
 
 | stage | N | p50 ms | p95 ms |
 |---|---:|---:|---:|
-| asr | 4801 | 171 | 4213 |
+| asr | 5731 | 149 | 4061 |
 | correct | 2203 | 1222 | 3079 |
 | tts | 859 | 3774 | 6726 |
 

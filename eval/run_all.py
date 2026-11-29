@@ -494,6 +494,10 @@ def write_md(results: dict) -> None:
         L += ["", "### 4e. Pre-guard vs guarded decoder (unseen prompts)", "",
               "Pre-guard = decode before commit ea50ccf (max_new_tokens 444, no collapse; archived `logs/pre_guard/torgo_audit.json`); "
               "guarded = the same test clips re-decoded with the guarded decoder (headline tables above). Rates in %.", ""] + gc.torgo_table(gct)
+    ab = results.get("ablation")
+    if ab:
+        from eval import ablation as _ab
+        L += ["", "## Ablation: real-only vs synthetic→real LoRA (scored on real TORGO test, unseen prompts)", ""] + _ab.md(ab)
     L += ["", "## 5. Voice: ECAPA speaker similarity (reference vs synthesised)", ""]
     v = results["voice"]
     if v:
@@ -651,6 +655,12 @@ def main() -> None:
     results["latency"], results["meta"]["latency_source"] = load_latency()
     results["torgo"] = load_torgo()
     results["torgo_audit"] = load_torgo_audit()
+    try:  # M6 ablation: scored from logs/ablation_hyps.json (decode with `python -m eval.ablation`)
+        from eval import ablation as _abl
+        results["ablation"] = _abl.build(decode=False)
+    except Exception as e:  # noqa: BLE001
+        results["ablation"] = {}
+        print(f"ablation failed: {type(e).__name__}: {e}", flush=True)
     results["pending"] = ([] if results["real_asr"] else ["real_clips"]) + [k for k, v in (("torgo_lora", results["torgo"]), ("voice_similarity",
                           results["voice"]), ("latency", results["latency"])) if not v]
     OUT_JSON.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")

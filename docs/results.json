@@ -3,7 +3,7 @@
   "label": "Synthetic, preliminary (FLEURS + simulated degradation; not real impaired speech)",
   "synthetic": true,
   "preliminary": true,
-  "generated": "2026-11-29 04:50",
+  "generated": "2026-11-29 05:32",
   "sarvam_caveat": "Sarvam saaras:v4 is shown as an informal comparison only. Sarvam's Terms of Service (v2.0, §10.5(a)) restrict using its outputs to develop, train or test ML systems without written permission; we use Sarvam outputs solely to compare against Sarvam itself and never to train, tune or select our models.",
   "manifest": "eval/synth_manifest.csv",
   "cache": "logs/synth_nbest.jsonl",
@@ -3583,9 +3583,9 @@
  "latency": [
   {
    "stage": "asr",
-   "p50_ms": 171.4,
-   "p95_ms": 4213.3,
-   "n": 4801
+   "p50_ms": 149.1,
+   "p95_ms": 4061.3,
+   "n": 5731
   },
   {
    "stage": "correct",
@@ -5914,6 +5914,418 @@
     }
    }
   }
+ },
+ "ablation": {
+  "rows": [
+   {
+    "speaker": "F03",
+    "real_only_adapter": "F03",
+    "syn_real_adapter": "SYN_F03",
+    "n": 194,
+    "seen_bucket_n": 0,
+    "seen_bucket_n_5min_subset": 0,
+    "base": {
+     "n": 194,
+     "ref_words": 454,
+     "char_loop_n": 0,
+     "cer_excl_char_loops": 0.1704,
+     "wer_numerals_spelled": 0.2907,
+     "hyp_with_digits_n": 2,
+     "ref_numeral_words_n": 6,
+     "wer": 0.293,
+     "cer": 0.1704,
+     "mean_utt_wer_cap1": 0.4839,
+     "exact": 0.4588,
+     "S": 112,
+     "D": 3,
+     "I": 18,
+     "insertion_share": 0.1353,
+     "halluc_n": 88,
+     "halluc_length_n": 10,
+     "halluc_no_overlap_n": 87,
+     "halluc_share": 0.4536,
+     "halluc_length_share": 0.0515,
+     "empty_hyp_n": 0,
+     "max_hyp_words": 12
+    },
+    "syn_zero_shot": {
+     "n": 194,
+     "ref_words": 454,
+     "char_loop_n": 0,
+     "cer_excl_char_loops": 0.2235,
+     "wer_numerals_spelled": 0.3943,
+     "hyp_with_digits_n": 0,
+     "ref_numeral_words_n": 6,
+     "wer": 0.3943,
+     "cer": 0.2235,
+     "mean_utt_wer_cap1": 0.5513,
+     "exact": 0.3814,
+     "S": 135,
+     "D": 1,
+     "I": 43,
+     "insertion_share": 0.2402,
+     "halluc_n": 99,
+     "halluc_length_n": 19,
+     "halluc_no_overlap_n": 95,
+     "halluc_share": 0.5103,
+     "halluc_length_share": 0.0979,
+     "empty_hyp_n": 0,
+     "max_hyp_words": 12
+    },
+    "real_only": {
+     "n": 194,
+     "ref_words": 454,
+     "char_loop_n": 0,
+     "cer_excl_char_loops": 0.1109,
+     "wer_numerals_spelled": 0.2225,
+     "hyp_with_digits_n": 0,
+     "ref_numeral_words_n": 6,
+     "wer": 0.2225,
+     "cer": 0.1109,
+     "mean_utt_wer_cap1": 0.3726,
+     "exact": 0.5876,
+     "S": 86,
+     "D": 1,
+     "I": 14,
+     "insertion_share": 0.1386,
+     "halluc_n": 68,
+     "halluc_length_n": 3,
+     "halluc_no_overlap_n": 65,
+     "halluc_share": 0.3505,
+     "halluc_length_share": 0.0155,
+     "empty_hyp_n": 0,
+     "max_hyp_words": 12
+    },
+    "syn_real": {
+     "n": 194,
+     "ref_words": 454,
+     "char_loop_n": 0,
+     "cer_excl_char_loops": 0.1484,
+     "wer_numerals_spelled": 0.2819,
+     "hyp_with_digits_n": 0,
+     "ref_numeral_words_n": 6,
+     "wer": 0.2819,
+     "cer": 0.1484,
+     "mean_utt_wer_cap1": 0.4687,
+     "exact": 0.4897,
+     "S": 106,
+     "D": 1,
+     "I": 21,
+     "insertion_share": 0.1641,
+     "halluc_n": 88,
+     "halluc_length_n": 11,
+     "halluc_no_overlap_n": 83,
+     "halluc_share": 0.4536,
+     "halluc_length_share": 0.0567,
+     "empty_hyp_n": 0,
+     "max_hyp_words": 12
+    },
+    "paired": {
+     "n": 194,
+     "syn_real_better": 16,
+     "syn_real_worse": 40,
+     "same": 138,
+     "sign_test_p": 0.0018,
+     "wer_diff_pts": 5.95,
+     "wer_diff_ci95_pts": [
+      1.87,
+      10.3
+     ],
+     "bootstrap_p": 0.0052
+    },
+    "adapter_ids": {
+     "SYN": [
+      "SYN"
+     ],
+     "SYN_F03": [
+      "SYN_F03"
+     ]
+    },
+    "rule": {
+     "syn_real_use_adapter": true,
+     "syn_real_val_wer": [
+      0.2022,
+      0.191
+     ],
+     "real_only_use_adapter": true,
+     "real_only_best_val_loss": 0.6949,
+     "syn_real_best_val_loss": 0.7969
+    }
+   },
+   {
+    "speaker": "M01",
+    "real_only_adapter": "M01",
+    "syn_real_adapter": "SYN_M01",
+    "n": 154,
+    "seen_bucket_n": 0,
+    "seen_bucket_n_5min_subset": 0,
+    "base": {
+     "n": 154,
+     "ref_words": 272,
+     "char_loop_n": 1,
+     "cer_excl_char_loops": 0.5719,
+     "wer_numerals_spelled": 0.9853,
+     "hyp_with_digits_n": 1,
+     "ref_numeral_words_n": 8,
+     "wer": 0.989,
+     "cer": 0.6252,
+     "mean_utt_wer_cap1": 0.8077,
+     "exact": 0.1364,
+     "S": 173,
+     "D": 6,
+     "I": 90,
+     "insertion_share": 0.3346,
+     "halluc_n": 114,
+     "halluc_length_n": 18,
+     "halluc_no_overlap_n": 114,
+     "halluc_share": 0.7403,
+     "halluc_length_share": 0.1169,
+     "empty_hyp_n": 0,
+     "max_hyp_words": 19
+    },
+    "syn_zero_shot": {
+     "n": 154,
+     "ref_words": 272,
+     "char_loop_n": 0,
+     "cer_excl_char_loops": 0.6378,
+     "wer_numerals_spelled": 0.9559,
+     "hyp_with_digits_n": 0,
+     "ref_numeral_words_n": 8,
+     "wer": 0.9559,
+     "cer": 0.6378,
+     "mean_utt_wer_cap1": 0.8524,
+     "exact": 0.1169,
+     "S": 195,
+     "D": 4,
+     "I": 61,
+     "insertion_share": 0.2346,
+     "halluc_n": 121,
+     "halluc_length_n": 27,
+     "halluc_no_overlap_n": 118,
+     "halluc_share": 0.7857,
+     "halluc_length_share": 0.1753,
+     "empty_hyp_n": 0,
+     "max_hyp_words": 13
+    },
+    "real_only": {
+     "n": 154,
+     "ref_words": 272,
+     "char_loop_n": 0,
+     "cer_excl_char_loops": 0.2575,
+     "wer_numerals_spelled": 0.4596,
+     "hyp_with_digits_n": 0,
+     "ref_numeral_words_n": 8,
+     "wer": 0.4596,
+     "cer": 0.2575,
+     "mean_utt_wer_cap1": 0.5782,
+     "exact": 0.3701,
+     "S": 118,
+     "D": 5,
+     "I": 2,
+     "insertion_share": 0.016,
+     "halluc_n": 83,
+     "halluc_length_n": 0,
+     "halluc_no_overlap_n": 83,
+     "halluc_share": 0.539,
+     "halluc_length_share": 0.0,
+     "empty_hyp_n": 0,
+     "max_hyp_words": 10
+    },
+    "syn_real": {
+     "n": 154,
+     "ref_words": 272,
+     "char_loop_n": 0,
+     "cer_excl_char_loops": 0.3055,
+     "wer_numerals_spelled": 0.5294,
+     "hyp_with_digits_n": 0,
+     "ref_numeral_words_n": 8,
+     "wer": 0.5294,
+     "cer": 0.3055,
+     "mean_utt_wer_cap1": 0.6152,
+     "exact": 0.3182,
+     "S": 134,
+     "D": 6,
+     "I": 4,
+     "insertion_share": 0.0278,
+     "halluc_n": 87,
+     "halluc_length_n": 2,
+     "halluc_no_overlap_n": 87,
+     "halluc_share": 0.5649,
+     "halluc_length_share": 0.013,
+     "empty_hyp_n": 0,
+     "max_hyp_words": 9
+    },
+    "paired": {
+     "n": 154,
+     "syn_real_better": 12,
+     "syn_real_worse": 23,
+     "same": 119,
+     "sign_test_p": 0.0895,
+     "wer_diff_pts": 6.99,
+     "wer_diff_ci95_pts": [
+      1.48,
+      12.4
+     ],
+     "bootstrap_p": 0.0156
+    },
+    "adapter_ids": {
+     "SYN": [
+      "SYN"
+     ],
+     "SYN_M01": [
+      "SYN_M01"
+     ]
+    },
+    "rule": {
+     "syn_real_use_adapter": true,
+     "syn_real_val_wer": [
+      0.9688,
+      0.4297
+     ],
+     "real_only_use_adapter": true,
+     "real_only_best_val_loss": 0.9989,
+     "syn_real_best_val_loss": 1.1643
+    }
+   },
+   {
+    "speaker": "F03",
+    "real_only_adapter": "F03_5min",
+    "syn_real_adapter": "SYN_F03_5min",
+    "n": 194,
+    "seen_bucket_n": 0,
+    "seen_bucket_n_5min_subset": 0,
+    "base": {
+     "n": 194,
+     "ref_words": 454,
+     "char_loop_n": 0,
+     "cer_excl_char_loops": 0.1704,
+     "wer_numerals_spelled": 0.2907,
+     "hyp_with_digits_n": 2,
+     "ref_numeral_words_n": 6,
+     "wer": 0.293,
+     "cer": 0.1704,
+     "mean_utt_wer_cap1": 0.4839,
+     "exact": 0.4588,
+     "S": 112,
+     "D": 3,
+     "I": 18,
+     "insertion_share": 0.1353,
+     "halluc_n": 88,
+     "halluc_length_n": 10,
+     "halluc_no_overlap_n": 87,
+     "halluc_share": 0.4536,
+     "halluc_length_share": 0.0515,
+     "empty_hyp_n": 0,
+     "max_hyp_words": 12
+    },
+    "syn_zero_shot": {
+     "n": 194,
+     "ref_words": 454,
+     "char_loop_n": 0,
+     "cer_excl_char_loops": 0.2235,
+     "wer_numerals_spelled": 0.3943,
+     "hyp_with_digits_n": 0,
+     "ref_numeral_words_n": 6,
+     "wer": 0.3943,
+     "cer": 0.2235,
+     "mean_utt_wer_cap1": 0.5513,
+     "exact": 0.3814,
+     "S": 135,
+     "D": 1,
+     "I": 43,
+     "insertion_share": 0.2402,
+     "halluc_n": 99,
+     "halluc_length_n": 19,
+     "halluc_no_overlap_n": 95,
+     "halluc_share": 0.5103,
+     "halluc_length_share": 0.0979,
+     "empty_hyp_n": 0,
+     "max_hyp_words": 12
+    },
+    "real_only": {
+     "n": 194,
+     "ref_words": 454,
+     "char_loop_n": 1,
+     "cer_excl_char_loops": 0.1244,
+     "wer_numerals_spelled": 0.2533,
+     "hyp_with_digits_n": 0,
+     "ref_numeral_words_n": 6,
+     "wer": 0.2533,
+     "cer": 0.148,
+     "mean_utt_wer_cap1": 0.4391,
+     "exact": 0.5052,
+     "S": 101,
+     "D": 0,
+     "I": 14,
+     "insertion_share": 0.1217,
+     "halluc_n": 82,
+     "halluc_length_n": 4,
+     "halluc_no_overlap_n": 80,
+     "halluc_share": 0.4227,
+     "halluc_length_share": 0.0206,
+     "empty_hyp_n": 0,
+     "max_hyp_words": 12
+    },
+    "syn_real": {
+     "n": 194,
+     "ref_words": 454,
+     "char_loop_n": 0,
+     "cer_excl_char_loops": 0.1359,
+     "wer_numerals_spelled": 0.2863,
+     "hyp_with_digits_n": 0,
+     "ref_numeral_words_n": 6,
+     "wer": 0.2863,
+     "cer": 0.1359,
+     "mean_utt_wer_cap1": 0.4483,
+     "exact": 0.4897,
+     "S": 108,
+     "D": 0,
+     "I": 22,
+     "insertion_share": 0.1692,
+     "halluc_n": 82,
+     "halluc_length_n": 8,
+     "halluc_no_overlap_n": 80,
+     "halluc_share": 0.4227,
+     "halluc_length_share": 0.0412,
+     "empty_hyp_n": 0,
+     "max_hyp_words": 12
+    },
+    "paired": {
+     "n": 194,
+     "syn_real_better": 20,
+     "syn_real_worse": 29,
+     "same": 145,
+     "sign_test_p": 0.2529,
+     "wer_diff_pts": 3.3,
+     "wer_diff_ci95_pts": [
+      -0.82,
+      7.39
+     ],
+     "bootstrap_p": 0.1264
+    },
+    "adapter_ids": {
+     "SYN": [
+      "SYN"
+     ],
+     "SYN_F03_5min": [
+      "SYN_F03_5min"
+     ]
+    },
+    "rule": {
+     "syn_real_use_adapter": false,
+     "syn_real_val_wer": [
+      0.2022,
+      0.2135
+     ],
+     "real_only_use_adapter": true,
+     "real_only_best_val_loss": 0.755,
+     "syn_real_best_val_loss": 0.9123
+    }
+   }
+  ],
+  "label": "synthetic data used only for LoRA pre-training; all scores on REAL TORGO test speech, unseen prompts",
+  "decoder": "ankahi.asr.transcribe(audio,'en',user_id=...) top-1, guarded decoder (post-penalty), ANKAHI_ASR_FORCE_ADAPTERS=1 for SYN_* rows",
+  "generated": "2026-11-29 05:33"
  },
  "pending": []
 }
