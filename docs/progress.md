@@ -244,3 +244,8 @@
 - Done since last check: handoff to the subscription account (CLAUDE.md §9, 125c370).
 - In progress: **VAANI_HI_XL: 17:10:12 VAANI_HI_XL: step 1820/3412 ep 1.07 loss 0.2305 val None best 0.1750 2955s (best val falling, healthy, not stalled).** **5-fold CV harness: 17:11:13 cv_v1_hi_personal_f2: step 12/48 ep 2.00 loss 1.2657 val 1.0313 best 1.0313 17s (running).** Hindi base comparison runs inside the CV job.
 - Blockers: none for the running jobs; optional IndicVoices click; ~30 more Hindi Personalise sentences.
+
+**29 Nov, 17:41 IST**
+- Done since last check: 5-fold CV harness committed (66eafaf): fixed sentence-disjoint folds, 35 hi + 35 en takes, 7 per fold.
+- In progress: **VAANI_HI_XL: 17:41:01 VAANI_HI_XL: step 2040/3412 ep 1.20 loss 0.1812 val None best 0.1750 4805s.** **CV run: 17:34:06 DONE cv_v1_en_personal_f4.** Both healthy, neither stalled. Results land in logs/cv_personal.json + the registry.
+- Blockers: none for the running jobs.
