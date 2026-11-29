@@ -299,3 +299,8 @@
 - Done since last check: hi from-base layers sweep: r32 L6 56.8 % (worse), **r32 L24 43.2 % top-1 / 37.2 % best-of-3 (CI excludes 0)**, still behind the hi leader XL+aug+lr 2e-4 (42.1 / 38.3 %). **English: v1 48.1 % top-1 / 37.6 % best-of-3 → aug 35.2 % / 29.1 %, Δ −12.9 pts, CI [−22.9, −3.8].** Found and fixed a naming bug (hi and en configs with the same label shared adapter dirs/result keys; en aug overwrote hi aug's fold adapters); en configs now carry the language in their name; sweep restarted 22:42, cached configs replay instantly, ~20 min lost.
 - In progress: **sweep replaying cached hi configs, then re-running hi aug and en aug, then en r8/r32/lr/layers; healthy, 0 sweep crashes.** Then seeds + averaging, final phase.
 - Blockers: none. User-side: optional new Personalise takes before ~03:00; deck go-ahead, demo video, PIN rotation + repo public.
+
+**29 Nov 23:11 IST**
+- Done since last check: restarted sweep replayed all cached hi configs (identical numbers); hi leader unchanged: XL + aug + lr 2e-4, 42.1 % top-1 / 38.3 % best-of-3. **English re-run of aug: 34.3 % top-1 / 28.1 % best-of-3 (v1 48.1 / 37.6 %), Δ −13.8 pts, CI [−23.1, −4.8]: first config under the 35 % target** (same recipe ran 35.2 % before the restart: ~1 pt run-to-run noise). en r8 + aug: 38.6 / 28.6 % (worse top-1).
+- In progress: **en r32 + aug config, fold 0 just started (23:11:17, step 0 val_loss 2.441). Healthy, not stalled, 0 sweep crashes.** Then en lr ×0.5/×2, layers 8/32, seeds + averaging, final phase. No new Personalise takes yet (70).
+- Blockers: none. User-side: optional new Personalise takes before ~03:00; deck go-ahead, demo video, PIN rotation + repo public.
