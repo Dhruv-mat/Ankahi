@@ -26,6 +26,14 @@ Built for the Scaler x Wispr **"India Runs on Voice"** hackathon, Round 2, theme
 
 Research verification for every paper and repo used: [docs/research.md](docs/research.md).
 
+## Run with Docker (one command, no keys needed)
+
+```bash
+docker compose up --build        # then open http://localhost:3000
+```
+
+This starts the full web app (Talk screen at `/`, recorder at `/record`) on port 3000. It needs no `.env` file and no secret keys. Without keys the container runs in **fallback mode**: speech recognition, correction and stock-voice TTS return clearly labelled placeholders, and the app shows a "Key not set" banner. To enable real cloud speech (Sarvam STT + stock TTS), copy `.env.example` to `.env`, set `SARVAM_API_KEY`, and restart. The image is CPU-only and does not include model weights, so the GPU models (IndicWhisper, Gemma, XTTS voice cloning, personal adapters) need the full setup below.
+
 ## Quick start (Windows, NVIDIA GPU)
 
 ```powershell

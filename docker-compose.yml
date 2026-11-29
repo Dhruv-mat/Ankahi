@@ -1,0 +1,12 @@
+services:
+  ankahi:
+    build: .
+    image: ankahi:demo
+    ports:
+      - "3000:3000"
+    # Optional: copy .env.example to .env and add keys to enable real cloud speech services.
+    # The app starts and shows its main screen without any keys or .env file.
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped

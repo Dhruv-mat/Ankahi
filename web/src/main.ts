@@ -140,7 +140,7 @@ function setModeUi(mode: string, mock: boolean) {
   b.hidden = mode !== "fallback" && !mock;
   const parts: string[] = [];
   if (mode === "fallback") parts.push(offline ? "Cloud fallback: stock voice, no cloning. Your audio goes to Sarvam, which may use it to train its models." : "Fallback mode: stock voice, not your voice.");
-  if (mock) parts.push("Placeholder results (no cloud key configured).");
+  if (mock) parts.push("Key not set: SARVAM_API_KEY is empty, so results are placeholders. Add it to .env to enable real speech services.");
   b.textContent = parts.join(" ");
   $("dev-meta").dataset.mode = mode;
 }
