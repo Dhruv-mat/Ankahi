@@ -319,3 +319,8 @@
 - Done since last check: **overnight sweep FINISHED 00:32** (docs/asr-sweep.md, logs/cv_sweep.json); no new takes, so no final phase. 3-seed exact averages on the v1 5-fold CV (35 real takes/lang): **hi 39.9 % top-1 / 38.2 % best-of-3 (v1 52.5 / 43.2 %, Δ −12.6, CI [−19.9, −6.2]); en 33.8 % / 26.2 % (v1 48.1 / 37.6 %, Δ −14.3, CI [−23.9, −5.7])**. Both reliably better → promote the averages (not the lucky best en seed, 30.9 %; seeds span 30.9-41.9 %). en meets the 35 % target, hi does not.
 - In progress: **v2 production adapters (same train/dev split as v1, 3 seeds + average): hi seeds done (best val_loss 0.785 / 0.815 / 0.742), en seeds 1234 + 1 done; en seed 2 at step 68/136, loss 1.165 (00:41:13). Healthy, not stalled, no crashes.** Then held-out sanity check, switch "dhruv" alias to v2 (v1 frozen for rollback), registry + tag models-v2, backend restart.
 - Blockers: none. User-side: deck go-ahead, demo video, PIN rotation + repo public.
+
+**30 Nov 01:11 IST**
+- Done since last check: **v2 promoted and live** for user "dhruv" (f445519, tag models-v2): DHRUV_HI_V2 / DHRUV_EN_V2 = 3-seed exact averages, CV top-1 WER hi 52.5 → 39.9 %, en 48.1 → 33.8 % (best-of-3 43.2 → 38.2 %, 37.6 → 26.2 %). Held-out sanity (n=7/8) does not confirm (hi tie, en slightly worse), disclosed in docs/asr-sweep.md. Registry live=v2, v1 frozen for rollback, backend restarted (healthy), latency hi 615 → 756 ms, en ~130 ms.
+- In progress: no LoRA training running (last job train_v2_personal finished 00:42, no stall/crash). Overnight push complete; nothing scheduled.
+- Blockers: none. User-side: deck go-ahead, demo video, PIN rotation + flipping repo public (deadline today 23:59 IST).
