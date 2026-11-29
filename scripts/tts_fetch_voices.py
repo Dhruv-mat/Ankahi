@@ -119,6 +119,8 @@ def main() -> None:
             voice_owner_name=m["speaker"] if "speaker" in m else f"FLEURS hi_in speaker ({m['fleurs_audio_file']})",
             speaker_is_user=False,
             purpose="test voice, public licence",
+            consent_given_by="voice_owner",
+            relationship="public dataset speaker (CC-BY / public-domain licence)",
         )
         print(json.dumps(m))
 

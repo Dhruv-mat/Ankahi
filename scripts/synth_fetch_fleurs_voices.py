@@ -81,7 +81,8 @@ def main() -> None:
     for i, c in enumerate(chosen):
         uid = f"synth_{args.lang}_fleurs_{i:02d}"
         rec = grant(user_id=uid, voice_owner_name=f"FLEURS {args.lang}_in speaker ({c['fleurs_audio_file']})",
-                    speaker_is_user=False, purpose="synthetic dataset, public CC-BY licence")
+                    speaker_is_user=False, purpose="synthetic dataset, public CC-BY licence",
+                    consent_given_by="voice_owner", relationship="public dataset speaker (CC-BY / public-domain licence)")
         # hi is opted in to IndicF5 per voice (default hi -> XTTS, CPML non-commercial); ta is IndicF5 anyway
         vid = register_voice(uid, OUT / c["file"], c["ref_text"], rec, for_langs=(args.lang,), engine="indicf5")
         c.update(user_id=uid, voice_id=vid)

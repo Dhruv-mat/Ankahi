@@ -96,6 +96,8 @@ def grant_consent(consent: ConsentRecord) -> ConsentRecord:
         consent.speaker_is_user,
         consent.purpose,
         granted_at=consent.granted_at,
+        consent_given_by=consent.consent_given_by,
+        relationship=consent.relationship,
     )
 
 

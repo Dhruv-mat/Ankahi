@@ -81,7 +81,7 @@ def main() -> None:
         other = next(n for n in VOICES if n != name)
         tts.speak("Warm up.", "en", vid, seed=0)  # warm-up, not counted
         for i, (lang, pid, text) in enumerate(items):
-            r = tts.speak(text, lang, vid, seed=i)
+            r = tts.speak(text, lang, vid, seed=i, verify_lang=True)  # language-ID check + retries
             y, sr = tts.decode_wav(r)
             path = OUT / f"{name}_{lang}_{pid}.wav"
             path.write_bytes(__import__("base64").b64decode(r.wav_b64))  # keeps synthetic INFO tags

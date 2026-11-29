@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 Lang = Literal["hi", "en", "ta"]
 
@@ -51,6 +51,32 @@ class ConsentRecord(BaseModel):
     purpose: str
     granted_at: datetime
     revoked_at: datetime | None = None
+    # additive (30 Nov): who gave consent. A voice that is not the user's own needs consent from its
+    # owner or a guardian, plus the owner's name.
+    consent_given_by: Literal["self", "voice_owner", "guardian"] = "self"
+    relationship: str | None = None     # e.g. "mother", "public FLEURS speaker"
+
+    @model_validator(mode="after")
+    def _check_consent_source(self):
+        if self.speaker_is_user:
+            if self.consent_given_by != "self":
+                raise ValueError("consent_given_by must be 'self' when the voice is the user's own")
+        else:
+            if self.consent_given_by not in ("voice_owner", "guardian"):
+                raise ValueError("cloning someone else's voice needs consent from the voice owner or a guardian")
+            if not self.voice_owner_name or not self.voice_owner_name.strip():
+                raise ValueError("voice_owner_name is required when the voice is not the user's own")
+        return self
+
+    @property
+    def label(self) -> str:
+        """Human-readable provenance shown in the UI next to the voice."""
+        who = self.voice_owner_name.strip()
+        if self.speaker_is_user:
+            return f"Own voice of {who}, consent by self"
+        rel = f" ({self.relationship.strip()})" if self.relationship and self.relationship.strip() else ""
+        by = "the voice owner" if self.consent_given_by == "voice_owner" else "guardian"
+        return f"Voice of {who}{rel}, consent by {by}"
 
 
 class SpeakResult(BaseModel):

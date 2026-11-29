@@ -82,6 +82,8 @@ def main() -> None:
         voice_owner_name=f"FLEURS ta_in speaker ({got['ta_fleurs_ref']['fleurs_audio_file']})",
         speaker_is_user=False,
         purpose="test voice, public licence",
+        consent_given_by="voice_owner",
+        relationship="public dataset speaker (CC-BY / public-domain licence)",
     )
 
 

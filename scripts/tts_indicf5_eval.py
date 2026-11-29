@@ -48,7 +48,8 @@ def main() -> None:
     texts = ta_prompts()
     peaks: list[float] = []
 
-    rec = consent.grant("public_ta_fleurs_ref", f"FLEURS ta_in speaker ({meta['fleurs_audio_file']})", False, "test voice, public licence")
+    rec = consent.grant("public_ta_fleurs_ref", f"FLEURS ta_in speaker ({meta['fleurs_audio_file']})", False, "test voice, public licence",
+                        consent_given_by="voice_owner", relationship="public dataset speaker (CC-BY / public-domain licence)")
     vid = tts.register_voice("public_ta_fleurs_ref", ref, meta["ref_text"], rec, for_langs=("ta",))
 
     # cold start: subprocess spawn + model load

@@ -10,6 +10,7 @@ import base64
 import io
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -100,7 +101,7 @@ def test_register_then_revoke_deletes_files_and_blocks_speak():
 
     tts.revoke_voice(vid)
     assert not d.exists()
-    assert consent.get("alice").revoked_at is not None
+    assert consent.get("alice").revoked_at is None  # revoking ONE voice leaves the consent record alone
     with pytest.raises(PermissionError):
         tts.speak("hello", "en", vid)
 
@@ -124,6 +125,62 @@ def test_revoke_user_deletes_all_their_voices_only():
     consent.revoke("alice")
     assert all(not (consent.VOICES_DIR / v).exists() for v in va)
     assert (consent.VOICES_DIR / vb).exists() and consent.is_valid("bob")
+
+
+def test_revoke_voice_removes_only_that_voice():
+    ra = _grant("alice")
+    v1 = tts.register_voice("alice", _speechlike(seed=1), "x", ra, precompute=False)
+    v2 = tts.register_voice("alice", _speechlike(seed=2), "x", ra, precompute=False)
+    for v in (v1, v2):
+        (consent.VOICES_DIR / v / "xtts_latents.pt").write_bytes(b"fake embedding")
+    assert tts.revoke_voice(v1) is True
+    assert not (consent.VOICES_DIR / v1).exists()
+    assert (consent.VOICES_DIR / v2 / "ref.wav").exists() and (consent.VOICES_DIR / v2 / "xtts_latents.pt").exists()
+    assert consent.is_valid("alice") and consent.voices_of("alice") == [v2]
+    assert tts.revoke_voice(v1) is True  # idempotent
+    # revoking the user's consent still removes everything that is left
+    consent.revoke("alice")
+    assert not (consent.VOICES_DIR / v2).exists()
+
+
+def test_consent_source_rules():
+    from pydantic import ValidationError
+
+    from ankahi.types import ConsentRecord
+
+    now = datetime.now(timezone.utc)
+    base = dict(user_id="u", purpose="p", granted_at=now)
+    own = ConsentRecord(voice_owner_name="Alice", speaker_is_user=True, **base)
+    assert own.consent_given_by == "self" and "Alice" in own.label
+    with pytest.raises(ValidationError):  # someone else's voice, consent only "self"
+        ConsentRecord(voice_owner_name="Mum", speaker_is_user=False, **base)
+    with pytest.raises(ValidationError):  # own voice cannot be 'guardian' consent
+        ConsentRecord(voice_owner_name="Alice", speaker_is_user=True, consent_given_by="guardian", **base)
+    with pytest.raises(ValidationError):  # owner name required
+        ConsentRecord(voice_owner_name="  ", speaker_is_user=False, consent_given_by="guardian", **base)
+    g = ConsentRecord(voice_owner_name="Asha", speaker_is_user=False, consent_given_by="guardian",
+                      relationship="mother", **base)
+    assert g.label == "Voice of Asha (mother), consent by guardian"
+    o = ConsentRecord(voice_owner_name="Ravi", speaker_is_user=False, consent_given_by="voice_owner", **base)
+    assert o.label == "Voice of Ravi, consent by the voice owner"
+    # legacy JSON (no new fields) for the user's own voice still loads
+    legacy = '{"user_id":"u","voice_owner_name":"A","speaker_is_user":true,"purpose":"p","granted_at":"2026-01-01T00:00:00Z"}'
+    assert ConsentRecord.model_validate_json(legacy).consent_given_by == "self"
+    with pytest.raises(ValueError):
+        consent.grant("mum_user", "Mum", False, "speak with mum's voice")  # default consent_given_by=self
+
+
+def test_third_party_voice_label_in_metadata():
+    rec = consent.grant("alice", "Asha", False, "speak in my mother's voice",
+                        consent_given_by="guardian", relationship="mother")
+    vid = tts.register_voice("alice", _speechlike(), "x", rec, precompute=False)
+    meta = json.loads((consent.VOICES_DIR / vid / "meta.json").read_text(encoding="utf-8"))
+    assert meta["label"] == "Voice of Asha (mother), consent by guardian"
+    assert meta["consent_given_by"] == "guardian" and meta["synthetic"] is True
+    assert tts.voice_info(vid)["label"] == meta["label"] and consent.voice_label(vid) == meta["label"]
+    # a stored record by a different consenter does not validate a supplied one
+    forged = rec.model_copy(update={"consent_given_by": "voice_owner"})
+    assert not consent.is_valid("alice", forged)
 
 
 def test_reference_length_validated():
@@ -197,7 +254,8 @@ def test_similarity_real_voices():
 def test_xtts_smoke_en_hi():
     from ankahi.tts.similarity import similarity
 
-    rec = consent.grant("smoke_lj", "LJSpeech reader (public domain)", False, "test voice, public licence")
+    rec = consent.grant("smoke_lj", "LJSpeech reader (public domain)", False, "test voice, public licence",
+                        consent_given_by="voice_owner", relationship="public dataset speaker (CC-BY / public-domain licence)")
     vid = tts.register_voice("smoke_lj", EN_REF, "", rec)
     assert (consent.VOICES_DIR / vid / "xtts_latents.pt").exists()
     for text, lang in [("I need some water, please.", "en"), ("मुझे पानी चाहिए।", "hi")]:
@@ -510,7 +568,8 @@ def test_indicf5_real_tamil_clone_smoke():
     from ankahi.tts.similarity import similarity
 
     meta = json.loads((PV / "ta_fleurs_ref.json").read_text(encoding="utf-8"))
-    rec = consent.grant("smoke_ta", f"FLEURS ta_in speaker ({meta['fleurs_audio_file']})", False, "test voice, public licence")
+    rec = consent.grant("smoke_ta", f"FLEURS ta_in speaker ({meta['fleurs_audio_file']})", False, "test voice, public licence",
+                        consent_given_by="voice_owner", relationship="public dataset speaker (CC-BY / public-domain licence)")
     vid = tts.register_voice("smoke_ta", TA_REF, meta["ref_text"], rec, for_langs=("ta",))
     try:
         r = tts.speak("எனக்கு தண்ணீர் வேண்டும்.", "ta", vid)

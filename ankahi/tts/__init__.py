@@ -1,6 +1,6 @@
 """Voice-cloning TTS with mandatory consent.
 
-Public API (AGENTS.md section 4):
+Public API (AGENTS.md section 4); also voice_info(voice_id) -> dict with the UI "label":
     register_voice(user_id, ref_wav, ref_text, consent) -> voice_id
     speak(text, lang, voice_id) -> SpeakResult      (synthetic=True, 24 kHz WAV, base64)
     revoke_voice(voice_id)
@@ -52,7 +52,7 @@ _engine: dict = {"name": None, "obj": None}
 last_worker_info: dict = {}  # IndicF5 worker stats of the most recent ta synthesis (synth_ms, peak_vram_mb, ...)
 _latents: dict[str, tuple] = {}  # voice_id -> (gpt_cond_latent, speaker_embedding) on device
 
-__all__ = ["register_voice", "speak", "revoke_voice", "decode_wav", "unload", "ENGINE_FOR", "SYNTHETIC_LABEL"]
+__all__ = ["register_voice", "speak", "revoke_voice", "voice_info", "decode_wav", "unload", "ENGINE_FOR", "SYNTHETIC_LABEL"]
 
 
 # ------------------------------------------------------------------ helpers
@@ -117,6 +117,11 @@ def _require_consent(user_id: str, consent: ConsentRecord | None = None) -> None
         raise PermissionError(
             f"No valid voice-cloning consent for user {user_id!r} (missing, revoked, or not for this user)."
         )
+
+
+def _forget_voice(voice_id: str) -> None:
+    with _lock:
+        _latents.pop(voice_id, None)
 
 
 def _forget_user(user_id: str) -> None:
@@ -319,6 +324,10 @@ def register_voice(
                 "voice_owner_name": consent.voice_owner_name,
                 "speaker_is_user": consent.speaker_is_user,
                 "consent_granted_at": consent.granted_at.isoformat(),
+                "consent_given_by": consent.consent_given_by,
+                "relationship": consent.relationship,
+                "label": consent.label,
+                "synthetic": True,
                 "ref_duration_s": round(dur, 2),
                 "for_langs": list(for_langs) if for_langs is not None else None,
                 "engine": engine,
@@ -342,8 +351,39 @@ def register_voice(
     return voice_id
 
 
-def speak(text: str, lang: Lang, voice_id: str, *, seed: int | None = None) -> SpeakResult:
-    """Synthesize `text` in the registered voice. Consent is re-checked on every call."""
+def speak(
+    text: str, lang: Lang, voice_id: str, *, seed: int | None = None, temperature: float = 0.7, verify_lang: bool = False
+) -> SpeakResult:
+    """Synthesize `text` in the registered voice. Consent is re-checked on every call.
+
+    `verify_lang` (default off: it adds a Whisper pass, ~0.2-1 s): run the language-ID check on the output and
+    retry up to 3 more times with other seeds (and temperature 0.5 for hi) if it speaks the wrong language.
+    If every attempt fails, the last result is returned (never silently: a warning is logged).
+    """
+    if verify_lang:
+        return _speak_verified(text, lang, voice_id, seed=seed, temperature=temperature)
+    return _speak_once(text, lang, voice_id, seed=seed, temperature=temperature)
+
+
+def _speak_verified(text, lang, voice_id, *, seed, temperature) -> SpeakResult:
+    import logging
+
+    from ankahi.tts import langcheck
+
+    base = 0 if seed is None else seed
+    res = None
+    for attempt in range(4):
+        temp = 0.5 if (lang == "hi" and attempt >= 2) else temperature
+        res = _speak_once(text, lang, voice_id, seed=base + attempt * 7919 if (seed is not None or attempt) else None,
+                          temperature=temp)
+        y, sr = decode_wav(res)
+        if langcheck.check(y, sr, lang):
+            return res
+    logging.getLogger(__name__).warning("language check failed 4x for lang=%s voice=%s", lang, voice_id)
+    return res
+
+
+def _speak_once(text: str, lang: Lang, voice_id: str, *, seed: int | None = None, temperature: float = 0.7) -> SpeakResult:
     if not text or not text.strip():
         raise ValueError("text is empty")
     if lang not in ENGINE_FOR:
@@ -362,11 +402,15 @@ def speak(text: str, lang: Lang, voice_id: str, *, seed: int | None = None) -> S
 
         gpt, spk = _xtts_latents(voice_id)
         model = _get_engine("xtts_v2").synthesizer.tts_model
+        if lang == "hi":
+            # A trailing danda makes XTTS drift into English in ~50% of seeds on some sentences
+            # (probe, 30 Nov: 4/8 wrong -> 1/8 without it); a full stop is spoken the same way.
+            text = text.replace("।", " ").strip() or text
         if seed is not None:
             torch.manual_seed(seed)
         with timed("tts") as t, torch.inference_mode():
             out = model.inference(
-                text.strip(), lang, gpt, spk, temperature=0.7, enable_text_splitting=len(text) > 150
+                text.strip(), lang, gpt, spk, temperature=temperature, enable_text_splitting=len(text) > 150
             )
             wav = out["wav"]
             wav = wav.cpu().numpy() if hasattr(wav, "cpu") else np.asarray(wav)
@@ -401,21 +445,18 @@ def speak(text: str, lang: Lang, voice_id: str, *, seed: int | None = None) -> S
 
 
 def revoke_voice(voice_id: str) -> bool:
-    """Revoke the owner's consent and delete ALL their reference audio + embeddings.
+    """Delete ONE voice: its reference audio, transcript, cached XTTS latents and IndicF5 reference.
 
-    Revocation is per user (consent is per user), so every voice of that user is deleted.
+    Other voices of the same user and the user's consent record are left alone (use
+    ankahi.consent.revoke(user_id) to withdraw consent and delete everything). Idempotent.
     """
-    try:
-        user_id = _meta(voice_id)["user_id"]
-    except KeyError:
-        # already gone; make sure nothing is left on disk or in memory
-        import shutil
-
-        shutil.rmtree(_voice_dir(voice_id), ignore_errors=True)
-        with _lock:
-            _latents.pop(voice_id, None)
-        return True
-    consent_store.revoke(user_id)
-    with _lock:
-        _latents.pop(voice_id, None)
+    consent_store.delete_voice(voice_id)
+    _forget_voice(voice_id)
     return True
+
+
+def voice_info(voice_id: str) -> dict:
+    """Public metadata of a voice for the UI: label (who / relationship / consent by), engine, synthetic."""
+    m = _meta(voice_id)
+    return {k: m.get(k) for k in ("voice_id", "voice_owner_name", "speaker_is_user", "consent_given_by",
+                                  "relationship", "label", "engine", "for_langs")} | {"synthetic": True}

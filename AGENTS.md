@@ -90,6 +90,11 @@ class ConsentRecord(BaseModel):
     purpose: str                    # "speak on my behalf in Ankahi"
     granted_at: datetime
     revoked_at: datetime | None = None
+    consent_given_by: Literal["self", "voice_owner", "guardian"] = "self"   # additive, 30 Nov
+    relationship: str | None = None          # e.g. "mother"; shown in the voice label
+    # validated: speaker_is_user=False requires consent_given_by in {voice_owner, guardian} and a
+    # non-empty voice_owner_name; speaker_is_user=True requires "self". `.label` gives the UI text,
+    # e.g. "Voice of Asha (mother), consent by guardian" (also stored in the voice's meta.json).
 
 class SpeakResult(BaseModel):
     wav_b64: str
@@ -107,7 +112,7 @@ Public functions (the only cross-module entry points):
 | `ankahi.vad` | `lip_activity(frames_or_path) -> VADSegments` |
 | `ankahi.asr` | `transcribe(audio, lang, user_id=None, n_best=5) -> ASRResult` |
 | `ankahi.correct` | `correct(asr, history: list[str], vocab: list[str], backend="ollama") -> Correction` |
-| `ankahi.tts` | `register_voice(user_id, ref_wav, ref_text, consent) -> str`, `speak(text, lang, voice_id) -> SpeakResult`, `revoke_voice(voice_id)` |
+| `ankahi.tts` | `register_voice(user_id, ref_wav, ref_text, consent) -> str`, `speak(text, lang, voice_id) -> SpeakResult`, `revoke_voice(voice_id)` (removes ONLY that voice; consent record kept; `ankahi.consent.revoke(user_id)` withdraws consent + deletes all), `voice_info(voice_id)` (label), `speak(..., seed=None, temperature=0.7, verify_lang=False)` |
 | `ankahi.tts.similarity` | `similarity(ref_wav, synth_wav) -> float` |
 
 ## 5. HTTP API contract (`/api/v1`)

@@ -28,6 +28,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from synth_common import SR, SYN, clean_path, load_sentences  # noqa: E402
 from synth_tts_parler import check_clip, trim  # noqa: E402
 
+from ankahi.tts import langcheck  # noqa: E402
+
 ENGINE_MODEL = "ai4bharat/IndicF5 (voice cloning of public CC-BY FLEURS speakers)"
 
 
@@ -58,6 +60,8 @@ def main() -> None:
                     res = speak(r["text"], lang, v["voice_id"])
                     assert res.synthetic is True
                     y, sr = decode_wav(res)
+                    if not langcheck.check(y, sr, lang):  # wrong language spoken -> retry like any failed check
+                        raise ValueError('wrong_language')
                     y = librosa.resample(y.astype(np.float32), orig_sr=sr, target_sr=SR)
                     y = trim(y)
                     why = check_clip(y, r["n_words"])
