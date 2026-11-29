@@ -47,6 +47,14 @@ def correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str =
     return _import("ankahi.correct").correct(asr, history, vocab, backend=backend)
 
 
+def candidates(asr: ASRResult, correction: Correction, k: int = 3) -> list[str]:
+    """Patient-pick list: the corrector's sentence first, then the best other hypotheses."""
+    try:
+        return list(_import("ankahi.correct").top_candidates(asr, correction, k=k))
+    except Exception:  # never fail an utterance over the pick list
+        return [correction.sentence]
+
+
 def warmup() -> bool:
     try:
         ok = bool(_import("ankahi.correct").warmup())

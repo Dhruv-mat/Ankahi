@@ -1,29 +1,55 @@
-// Ankahi single page: record -> n-best -> corrected sentence -> (confirm) -> synthetic voice.
-// Deliberately unstyled until the design phase.
+// Ankahi single page: Talk (hold-to-talk, candidates, sentence, voice), Voice and consent, Developer view.
 
+import "./style.css";
 import { Api, FALLBACK_BASE, PRIMARY_BASE, TOKEN_KEY, type ConsentRecord, type Lang, type SpeakResult, type Timing, type UtteranceResponse } from "./api";
 import { getVisualVadState } from "./vad";
 
 const MAX_SECONDS = 30;
+const HOLD_MS = 350; // a press shorter than this is a tap (toggle mode)
 const PURPOSE = "speak on my behalf in Ankahi";
+const RING_ARC = 471; // 270 degrees of r=100
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 let api = new Api(PRIMARY_BASE, "local");
+let currentLang: Lang = "hi";
 let recorder: MediaRecorder | null = null;
 let stopTimer: number | undefined;
 let lastResult: UtteranceResponse | null = null;
+let candidates: string[] = [];
+let picked = 0;
+let offline = false;
 
-const lang = () => $<HTMLSelectElement>("lang").value as Lang;
-const userId = () => $<HTMLInputElement>("user-id").value.trim();
+const lang = () => currentLang;
+const userId = () => $<HTMLInputElement>("user-id").value.trim() || "demo";
 const vocab = () => $<HTMLInputElement>("vocab").value.split(",").map((s) => s.trim()).filter(Boolean);
 
-function showError(msg: string) { $("error").textContent = msg; }
+// Static, trusted SVG snippets (never built from backend text).
+const ICON = {
+  ok: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4l9 16H3z M12 10v4 M12 17v.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  bad: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  off: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 4l16 16M7 8H5v8h9M17 12l4-3v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  lips: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 12c3-4 6-4 9-2 3-2 6-2 9 2-3 5-6 6-9 6s-6-1-9-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+};
+function setChip(el: HTMLElement, kind: "ok" | "warn" | "bad" | "", icon: keyof typeof ICON | "", text: string) {
+  el.className = `chip ${kind}`.trim();
+  el.innerHTML = icon ? ICON[icon] : "";
+  el.append(document.createTextNode(text));
+}
+
+function showError(msg: string) {
+  const e = $("error");
+  e.hidden = !msg;
+  e.innerHTML = msg ? ICON.bad + " " : "";
+  if (msg) e.append(document.createTextNode(msg));
+}
 
 // ---------------------------------------------------------------- per-user local state
 
 const historyKey = () => `ankahi.history.${userId()}`;
 const voiceKey = () => `ankahi.voice.${userId()}`;
+const consentKey = () => `ankahi.consent.${userId()}`;
 
 function getHistory(): string[] {
   try { return JSON.parse(localStorage.getItem(historyKey()) || "[]"); } catch { return []; }
@@ -35,48 +61,120 @@ function getVoiceId(): string | null { return localStorage.getItem(voiceKey()); 
 
 function refreshVoiceUi() {
   const vid = getVoiceId();
-  $("voice-current").textContent = vid ? `Registered voice for "${userId()}": ${vid}` : `No voice registered for "${userId()}".`;
+  $("voice-current").textContent = vid ? `Voice registered (${vid})` : "No voice registered yet";
   $<HTMLButtonElement>("revoke").disabled = !vid;
+  $("rerecord").textContent = vid ? "Re-record reference" : "Record a reference";
+  const dl = $("consent-view");
+  dl.replaceChildren();
+  let c: Partial<ConsentRecord> | null = null;
+  try { c = JSON.parse(localStorage.getItem(consentKey()) || "null"); } catch { c = null; }
+  const rows: [string, string][] = c && vid
+    ? [["Whose voice", c.voice_owner_name ?? ""], ["Purpose", c.purpose ?? ""], ["Granted", c.granted_at ? new Date(c.granted_at).toLocaleString() : ""],
+       ["Status", c.revoked_at ? "Revoked" : "Active"]]
+    : [["Status", "No consent on record"]];
+  for (const [k, v] of rows) {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v;
+    dl.append(dt, dd);
+  }
+  updateSpeakButton();
 }
 
 // ---------------------------------------------------------------- backend selection
 
 async function selectBackend() {
-  $("mode").textContent = "checking...";
-  $("offline").hidden = true;
+  setChip($("mode-chip"), "", "", "Checking...");
   try {
     const local = new Api(PRIMARY_BASE, "local");
     const h = await local.health();
     api = new Api(PRIMARY_BASE, h.mode);
-    setModeUi(h.mode, h.mock, false);
+    offline = false;
+    setModeUi(h.mode, h.mock);
   } catch {
     // Desktop unreachable: use the fallback backend in fallback mode.
     api = new Api(FALLBACK_BASE, "fallback");
+    offline = true;
     try {
       const h = await api.health();
-      setModeUi("fallback", h.mock, true);
+      setModeUi("fallback", h.mock);
     } catch {
-      setModeUi("fallback", false, true);
-      // Never render backend URLs: on screen (demo video) they would expose the tunnel address.
-      console.warn("no backend reachable", PRIMARY_BASE, FALLBACK_BASE);
+      setModeUi("fallback", false);
+      // Never render backend URLs: they would expose the tunnel address.
+      console.warn("no backend reachable");
       showError("No backend reachable (desktop offline and fallback unavailable).");
     }
   }
 }
 
-function setModeUi(mode: string, mock: boolean, offline: boolean) {
-  $("mode").textContent = mode;
-  $("offline").hidden = !offline;
-  $("mock").hidden = !mock;
+function setModeUi(mode: string, mock: boolean) {
+  if (mode === "fallback") setChip($("mode-chip"), "warn", "warn", mock ? "Fallback (placeholder)" : "Fallback");
+  else setChip($("mode-chip"), "ok", "ok", "Local");
+  const b = $("banner");
+  b.hidden = mode !== "fallback" && !mock;
+  const parts: string[] = [];
+  if (mode === "fallback") parts.push(offline ? "Desktop offline: using the cloud fallback with a stock voice. It is not your voice." : "Fallback mode: stock voice, not your voice.");
+  if (mock) parts.push("Placeholder results (no cloud key configured).");
+  b.textContent = parts.join(" ");
+  $("dev-meta").dataset.mode = mode;
 }
 
-// ---------------------------------------------------------------- recording
+// ---------------------------------------------------------------- level meter + vad indicator
+
+let audioCtx: AudioContext | null = null;
+let meterRaf = 0;
+function startMeter(stream: MediaStream) {
+  audioCtx = new AudioContext();
+  const src = audioCtx.createMediaStreamSource(stream);
+  const an = audioCtx.createAnalyser();
+  an.fftSize = 1024;
+  src.connect(an);
+  const buf = new Float32Array(an.fftSize);
+  const tick = () => {
+    an.getFloatTimeDomainData(buf);
+    let s = 0;
+    for (const v of buf) s += v * v;
+    setLevel(Math.min(1, Math.sqrt(s / buf.length) * 5));
+    meterRaf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function stopMeter() {
+  cancelAnimationFrame(meterRaf);
+  audioCtx?.close().catch(() => { /* ignore */ });
+  audioCtx = null;
+  setLevel(0);
+}
+function setLevel(l: number) {
+  $("ring-level").style.strokeDasharray = `${(RING_ARC * l).toFixed(1)} 629`;
+}
+
+function refreshVad() {
+  const s = getVisualVadState();
+  if (s === "speaking") setChip($("vad-chip"), "ok", "lips", "Lips detected");
+  else if (s === "silent") setChip($("vad-chip"), "", "lips", "Lips still");
+  else setChip($("vad-chip"), "warn", "off", "Camera off");
+}
+
+// ---------------------------------------------------------------- recording (hold, or tap to toggle)
 
 function pickMime(): string {
   for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"]) {
     if (MediaRecorder.isTypeSupported(m)) return m;
   }
   return "";
+}
+
+let starting = false;
+let releaseRequested = false;
+let pressedAt = 0;
+let recStart = 0;
+let clock = 0;
+
+function setMicUi(on: boolean) {
+  const mic = $("mic");
+  mic.setAttribute("aria-pressed", String(on));
+  $("mic-label").textContent = on ? "Release to send" : "Hold to talk";
+  if (!on) { window.clearInterval(clock); }
 }
 
 async function startRecording() {
@@ -90,20 +188,27 @@ async function startRecording() {
   let lipActiveChunks = 0;
   rec.ondataavailable = (e) => {
     if (e.data.size) chunks.push(e.data);
-    // Visual VAD hook (stub returns "speaking"); the vision-engineer replaces web/src/vad.ts.
+    // Visual VAD hook: audio is only sent when the lips moved.
     if (getVisualVadState() === "speaking") lipActiveChunks++;
   };
   rec.onstop = async () => {
     stream.getTracks().forEach((t) => t.stop());
+    stopMeter();
     window.clearTimeout(stopTimer);
-    $("record").textContent = "Record";
+    setMicUi(false);
     if (lipActiveChunks === 0) { $("rec-status").textContent = "No lip movement seen; nothing sent."; return; }
     await sendUtterance(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
   };
   rec.start(250);
   recorder = rec;
-  $("record").textContent = "Stop";
-  $("rec-status").textContent = `Recording (max ${MAX_SECONDS} s)...`;
+  startMeter(stream);
+  setMicUi(true);
+  recStart = Date.now();
+  clock = window.setInterval(() => {
+    const s = Math.floor((Date.now() - recStart) / 1000);
+    $("rec-status").textContent = `Recording ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} (max ${MAX_SECONDS} s)`;
+  }, 500);
+  $("rec-status").textContent = "Recording 0:00";
   stopTimer = window.setTimeout(() => stopRecording(), MAX_SECONDS * 1000);
 }
 
@@ -112,8 +217,21 @@ function stopRecording() {
   recorder = null;
 }
 
+async function press() {
+  if (recorder) { stopRecording(); return; } // tap-to-toggle: second tap stops
+  if (starting) return;
+  starting = true; releaseRequested = false; pressedAt = Date.now();
+  try { await startRecording(); } catch (e) { showError(`Microphone unavailable: ${e}`); setMicUi(false); }
+  starting = false;
+  if (releaseRequested && Date.now() - pressedAt >= HOLD_MS) stopRecording();
+}
+function release() {
+  if (starting) { releaseRequested = true; return; }
+  if (recorder && Date.now() - pressedAt >= HOLD_MS) stopRecording(); // short press = tap: keep recording
+}
+
 async function sendUtterance(blob: Blob) {
-  $("rec-status").textContent = "Processing...";
+  $("rec-status").textContent = "Working it out...";
   try {
     const r = await api.utterance(blob, lang(), userId(), getHistory(), vocab());
     lastResult = r;
@@ -121,53 +239,102 @@ async function sendUtterance(blob: Blob) {
     $("rec-status").textContent = "";
   } catch (e) {
     $("rec-status").textContent = "";
-    showError(String(e));
+    showError(`Could not process that. Please try again. (${e})`);
   }
 }
 
 // ---------------------------------------------------------------- rendering
 
 function renderResult(r: UtteranceResponse) {
-  $("result").hidden = false;
-  const ol = $("nbest");
-  ol.replaceChildren(...r.asr.hypotheses.map((h) => {
-    const li = document.createElement("li");
-    li.textContent = `${h.text}  (score ${h.score.toFixed(3)})`;
-    return li;
-  }));
   const c = r.correction;
-  $("sentence").textContent = c.sentence;
-  $("conf").textContent = `Confidence ${(c.confidence * 100).toFixed(0)}% | ${c.mode} | backend ${c.backend} | ASR ${r.asr.model_id}` + (r.mock ? " | MOCK" : "");
-  $("confirm").hidden = !c.needs_confirm;
-  $<HTMLInputElement>("edit").value = c.sentence;
+  candidates = r.candidates?.length ? r.candidates : [c.sentence];
+  picked = 0;
+  renderCandidates();
+  renderSentence();
   $("speech-status").textContent = r.speech ? "" : speechStatusText(r.speech_status);
-  setModeUi(r.mode, r.mock, !$("offline").hidden);
-  renderTimings(r.timings);
+  setModeUi(r.mode, r.mock);
+  renderDev(r);
   if (r.speech) { play(r.speech, r.mock); pushHistory(c.sentence); }
   else $("player").hidden = true;
 }
 
+function renderCandidates() {
+  $("heard-empty").hidden = candidates.length > 0;
+  $("cands").replaceChildren(...candidates.map((text, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "cand"; b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", String(i === picked));
+    const t = document.createElement("span"); t.textContent = text;
+    b.append(t);
+    if (i === 0) { const chip = document.createElement("span"); chip.className = "chip"; chip.textContent = "Suggested"; b.append(chip); }
+    b.addEventListener("click", () => { picked = i; renderCandidates(); renderSentence(); });
+    return b;
+  }));
+}
+
+function renderSentence() {
+  const r = lastResult;
+  const text = candidates[picked] ?? "";
+  $("sentence").textContent = text;
+  $<HTMLInputElement>("edit").value = text;
+  $("edit-box").hidden = !r;
+  $<HTMLButtonElement>("speak").disabled = !text;
+  const chip = $("conf-chip"), gauge = $("gauge");
+  if (!r) return;
+  const c = r.correction;
+  chip.hidden = false; gauge.hidden = false;
+  let kind: "ok" | "warn" | "bad";
+  if (picked !== 0) { setChip(chip, "ok", "ok", "You chose this"); kind = "ok"; }
+  else if (c.needs_confirm && c.confidence < 0.25) { setChip(chip, "bad", "bad", "Unclear: please try again"); kind = "bad"; }
+  else if (c.needs_confirm) { setChip(chip, "warn", "warn", "Please confirm"); kind = "warn"; }
+  else { setChip(chip, "ok", "ok", "Confident"); kind = "ok"; }
+  gauge.className = `gauge ${kind}`;
+  const pct = Math.round(c.confidence * 100);
+  $("g-text").textContent = `${pct}%`;
+  $("g-val").style.strokeDasharray = `${(164 * c.confidence).toFixed(1)} 164`;
+}
+
 function speechStatusText(s: string): string {
-  if (s === "needs_confirm") return "Not spoken yet: confirm or edit first.";
-  if (s === "no_voice") return "No registered voice for this user: register one below to hear it spoken.";
+  if (s === "needs_confirm") return "Not spoken yet. Check the sentence, then press Speak.";
+  if (s === "no_voice") return "No registered voice for this user. Register one under Voice and consent.";
   if (s === "tts_unavailable") return "Voice module not ready on the desktop.";
   if (s === "no_consent") return "Voice consent missing or revoked.";
   return s;
 }
 
+function updateSpeakButton() {
+  $("speak").textContent = api.mode === "fallback" ? "Speak (stock voice)" : "Speak in my voice";
+}
+
+function renderDev(r: UtteranceResponse) {
+  const c = r.correction;
+  $("dev-meta").textContent = `mode ${r.mode} | corrector ${c.backend}/${c.mode} | confidence ${c.confidence.toFixed(2)} | asr ${r.asr.model_id}${r.mock ? " | MOCK" : ""}`;
+  renderTimings(r.timings);
+  $("dev-nbest").replaceChildren(...r.asr.hypotheses.map((h) => {
+    const li = document.createElement("li");
+    li.textContent = `${h.text}  (score ${h.score.toFixed(3)})`;
+    return li;
+  }));
+}
+
 function renderTimings(ts: Timing[]) {
-  $("timings-box").hidden = false;
-  $("timings").replaceChildren(...ts.map((t) => {
-    const tr = document.createElement("tr");
-    for (const v of [t.stage, t.ms.toFixed(0)]) { const td = document.createElement("td"); td.textContent = v; tr.append(td); }
-    return tr;
+  const max = Math.max(1, ...ts.map((t) => t.ms));
+  $("dev-timings").replaceChildren(...ts.map((t) => {
+    const row = document.createElement("div"); row.className = "bar";
+    const n = document.createElement("span"); n.textContent = t.stage;
+    const track = document.createElement("div");
+    const bar = document.createElement("i"); bar.style.width = `${(100 * t.ms / max).toFixed(1)}%`;
+    track.append(bar);
+    const v = document.createElement("span"); v.className = "mono"; v.textContent = `${t.ms.toFixed(0)} ms`;
+    row.append(n, track, v);
+    return row;
   }));
 }
 
 function play(s: SpeakResult, mock: boolean) {
   $("player").hidden = false;
-  const label = s.engine === "sarvam_stock" ? "stock voice (not a clone)" : `cloned voice ${s.voice_id ?? ""}`;
-  $("engine").textContent = `(${s.engine}, ${label}${mock || s.mock ? ", MOCK tone" : ""})`;
+  const label = s.engine === "sarvam_stock" ? "stock voice, not a clone" : "your cloned voice";
+  $("engine").textContent = `${label}${mock || s.mock ? " (placeholder tone)" : ""}`;
   const audio = $<HTMLAudioElement>("audio");
   audio.src = `data:audio/wav;base64,${s.wav_b64}`;
   audio.play().catch(() => { /* autoplay blocked: user presses play */ });
@@ -176,15 +343,16 @@ function play(s: SpeakResult, mock: boolean) {
 async function speakText(text: string) {
   showError("");
   if (!text.trim()) return;
+  $("speech-status").textContent = "Speaking...";
   try {
     const s = await api.speak(text, lang(), api.mode === "fallback" ? null : getVoiceId(), userId());
-    $("confirm").hidden = true;
     $("speech-status").textContent = "";
     play(s, !!s.mock);
     if (s.timings) renderTimings(s.timings);
     pushHistory(text);
   } catch (e) {
-    showError(String(e));
+    $("speech-status").textContent = "";
+    showError(`Could not speak that. Please try again. (${e})`);
   }
 }
 
@@ -223,7 +391,9 @@ async function registerVoice(ev: SubmitEvent) {
   try {
     const { voice_id } = await api.registerVoice(file, $<HTMLTextAreaElement>("ref-text").value.trim(), consent);
     localStorage.setItem(voiceKey(), voice_id);
-    status.textContent = `Voice registered: ${voice_id}`;
+    localStorage.setItem(consentKey(), JSON.stringify(consent));
+    status.textContent = "Voice registered.";
+    $("consent-form").hidden = true;
   } catch (e) {
     status.textContent = String(e);
   }
@@ -236,6 +406,7 @@ async function revokeVoice() {
   try {
     await api.revokeVoice(vid);
     localStorage.removeItem(voiceKey());
+    localStorage.removeItem(consentKey());
     $("voice-status").textContent = "Consent revoked; voice data deleted.";
   } catch (e) {
     $("voice-status").textContent = String(e);
@@ -243,22 +414,84 @@ async function revokeVoice() {
   refreshVoiceUi();
 }
 
-// ---------------------------------------------------------------- wiring
+// ---------------------------------------------------------------- settings, tabs, wiring
 
-$("record").addEventListener("click", () => {
-  if (recorder) stopRecording();
-  else startRecording().catch((e) => showError(`Microphone: ${e}`));
+function showTab(which: "talk" | "voice") {
+  for (const t of ["talk", "voice"]) {
+    $(`tab-${t}`).hidden = t !== which;
+    $(`t-${t}`).setAttribute("aria-selected", String(t === which));
+  }
+}
+$("t-talk").addEventListener("click", () => showTab("talk"));
+$("t-voice").addEventListener("click", () => showTab("voice"));
+
+for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>("#lang-seg button"))) {
+  b.addEventListener("click", () => {
+    currentLang = b.dataset.lang as Lang;
+    document.querySelectorAll("#lang-seg button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+  });
+}
+
+// Mic: pointer + Space (hold) and tap-to-toggle.
+const mic = $("mic");
+mic.addEventListener("pointerdown", (e) => { e.preventDefault(); mic.setPointerCapture(e.pointerId); void press(); });
+mic.addEventListener("pointerup", release);
+mic.addEventListener("pointercancel", release);
+mic.addEventListener("keydown", (e) => {
+  if (e.key === " " && !e.repeat) { e.preventDefault(); void press(); }
+  else if (e.key === "Enter" && !e.repeat) { e.preventDefault(); if (recorder) stopRecording(); else void press(); }
 });
-$("confirm-btn").addEventListener("click", () => lastResult && speakText(lastResult.correction.sentence));
-$("edit-btn").addEventListener("click", () => speakText($<HTMLInputElement>("edit").value));
+mic.addEventListener("keyup", (e) => { if (e.key === " ") { e.preventDefault(); release(); } });
+document.addEventListener("keydown", (e) => {
+  const t = e.target as HTMLElement;
+  if (e.key === " " && !e.repeat && !$("tab-talk").hidden && t === document.body) { e.preventDefault(); void press(); }
+});
+document.addEventListener("keyup", (e) => { if (e.key === " " && (e.target as HTMLElement) === document.body) release(); });
+
+$("speak").addEventListener("click", () => {
+  const edited = $<HTMLInputElement>("edit").value.trim();
+  speakText(edited || candidates[picked] || "");
+});
+$<HTMLInputElement>("edit").addEventListener("input", () => {
+  const v = $<HTMLInputElement>("edit").value;
+  $("sentence").textContent = v;
+  $<HTMLButtonElement>("speak").disabled = !v.trim();
+});
 $("recheck").addEventListener("click", () => { showError(""); selectBackend(); });
+$("open-settings").addEventListener("click", () => $<HTMLDialogElement>("settings").showModal());
 $("user-id").addEventListener("change", refreshVoiceUi);
+$("rerecord").addEventListener("click", () => { $("consent-form").hidden = false; $("owner").focus(); });
+
 const tokenInput = $<HTMLInputElement>("api-token");
 tokenInput.value = localStorage.getItem(TOKEN_KEY) ?? "";
 tokenInput.addEventListener("change", () => {
   const t = tokenInput.value.trim();
   if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY);
 });
+
+const themeSel = $<HTMLSelectElement>("theme");
+function applyTheme() {
+  let t = themeSel.value;
+  if (t === "auto") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+}
+themeSel.value = localStorage.getItem("ankahi.theme") || "auto";
+themeSel.addEventListener("change", () => { localStorage.setItem("ankahi.theme", themeSel.value); applyTheme(); });
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", applyTheme);
+
+const motion = $<HTMLInputElement>("motion");
+motion.checked = localStorage.getItem("ankahi.motion") === "reduce";
+motion.addEventListener("change", () => {
+  localStorage.setItem("ankahi.motion", motion.checked ? "reduce" : "auto");
+  if (motion.checked) document.documentElement.dataset.motion = "reduce"; else delete document.documentElement.dataset.motion;
+});
+
+const devToggle = $<HTMLInputElement>("devtoggle");
+devToggle.checked = localStorage.getItem("ankahi.dev") === "1";
+const applyDev = () => { $("dev").hidden = !devToggle.checked; };
+devToggle.addEventListener("change", () => { localStorage.setItem("ankahi.dev", devToggle.checked ? "1" : "0"); applyDev(); });
+applyDev();
+
 $<HTMLFormElement>("consent-form").addEventListener("submit", registerVoice);
 $("revoke").addEventListener("click", revokeVoice);
 $<HTMLInputElement>("ref-file").addEventListener("change", async () => {
@@ -271,5 +504,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.register("/sw.js").catch(() => { /* PWA is optional */ });
 }
 
+refreshVad();
+window.setInterval(refreshVad, 500);
 refreshVoiceUi();
 selectBackend();

@@ -1,109 +1,163 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ankahi</title>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#1C1612" />
+    <script>
+      // Apply the saved theme before first paint (no flash).
+      (function () {
+        var t = localStorage.getItem("ankahi.theme") || "auto";
+        if (t === "auto") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.dataset.theme = t;
+        if (localStorage.getItem("ankahi.motion") === "reduce") document.documentElement.dataset.motion = "reduce";
+      })();
+    </script>
   </head>
   <body>
-    <!-- Deliberately unstyled (browser defaults) until the design phase. -->
-    <h1>Ankahi</h1>
-    <p>
-      Mode: <strong id="mode">checking...</strong>
-      <span id="offline" hidden> | Desktop offline: fallback mode</span>
-      <span id="mock" hidden> | MOCK (no Sarvam key: placeholder results)</span>
-      <button id="recheck" type="button">Re-check backend</button>
-    </p>
+    <div class="app">
+      <header class="top">
+        <div class="brand"><span class="logo" aria-hidden="true"></span><span>Ankahi</span></div>
+        <div class="top-right">
+          <span id="mode-chip" class="chip" role="status"></span>
+          <button id="open-settings" class="btn icon-btn" type="button" aria-label="Settings">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+        </div>
+      </header>
 
-    <section>
-      <h2>Speak</h2>
-      <p>
-        <label>Language
-          <select id="lang">
-            <option value="hi">Hindi (hi)</option>
-            <option value="en">English (en)</option>
-            <option value="ta">Tamil (ta)</option>
-          </select>
-        </label>
-        <label>User id <input id="user-id" value="demo" pattern="[A-Za-z0-9_.\-]{1,64}" /></label>
-        <label>API token <input id="api-token" type="password" autocomplete="off" placeholder="only needed for the remote backend" /></label>
-        <label>Personal vocabulary (comma separated) <input id="vocab" size="40" /></label>
-      </p>
-      <p>
-        <button id="record" type="button">Record</button>
-        <span id="rec-status"></span>
-      </p>
-      <p id="error" role="alert"></p>
-    </section>
+      <div id="banner" class="banner" hidden role="status"></div>
 
-    <section id="result" hidden>
-      <h2>What I heard (n-best)</h2>
-      <ol id="nbest" start="0"></ol>
-      <h2>Corrected sentence</h2>
-      <p><strong id="sentence"></strong></p>
-      <p id="conf"></p>
-      <div id="confirm" hidden>
-        <p>Low confidence. Please check before it is spoken.</p>
-        <p>
-          <button id="confirm-btn" type="button">Confirm and speak</button>
-        </p>
-        <p>
-          <label>Edit <input id="edit" size="60" /></label>
-          <button id="edit-btn" type="button">Speak edited text</button>
-        </p>
+      <div class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab" role="tab" id="t-talk" aria-controls="tab-talk" aria-selected="true" type="button">Talk</button>
+        <button class="tab" role="tab" id="t-voice" aria-controls="tab-voice" aria-selected="false" type="button">Voice and consent</button>
       </div>
-      <p id="speech-status"></p>
-    </section>
 
-    <section id="player" hidden>
-      <h2>Playback</h2>
-      <p><strong>Synthetic voice</strong> <span id="engine"></span></p>
-      <audio id="audio" controls></audio>
-    </section>
+      <main id="tab-talk" role="tabpanel" aria-labelledby="t-talk" class="grid">
+        <section class="card talk">
+          <div class="seg" role="radiogroup" aria-label="Language" id="lang-seg">
+            <button type="button" role="radio" aria-checked="true" data-lang="hi"><span lang="hi">हिन्दी</span></button>
+            <button type="button" role="radio" aria-checked="false" data-lang="en"><span lang="en">English</span></button>
+            <button type="button" role="radio" aria-checked="false" data-lang="ta"><span lang="ta">தமிழ்</span></button>
+          </div>
 
-    <section id="timings-box" hidden>
-      <h2>Timings</h2>
-      <table border="1">
-        <thead><tr><th>Stage</th><th>ms</th></tr></thead>
-        <tbody id="timings"></tbody>
-      </table>
-    </section>
+          <div class="mic-wrap">
+            <svg class="ring" viewBox="0 0 220 220" aria-hidden="true">
+              <circle class="ring-track" cx="110" cy="110" r="100" />
+              <circle id="ring-level" class="ring-level" cx="110" cy="110" r="100" />
+            </svg>
+            <button id="mic" class="mic" type="button" aria-pressed="false" aria-describedby="mic-hint">
+              <svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span id="mic-label" class="mic-label">Hold to talk</span>
+            </button>
+          </div>
+          <p id="mic-hint" class="hint">Hold the button or the Space key while speaking. A quick tap starts, and another tap stops.</p>
+          <div class="row center">
+            <span id="vad-chip" class="chip"></span>
+            <span id="rec-status" class="muted" role="status" aria-live="polite"></span>
+          </div>
+          <p id="error" class="error" role="alert" hidden></p>
+        </section>
 
-    <hr />
+        <div class="stack">
+          <section class="card" id="heard-card">
+            <h2 class="label">What we heard</h2>
+            <p id="heard-empty" class="muted">Nothing yet. Hold the button and speak.</p>
+            <div id="cands" class="cands" role="radiogroup" aria-label="What we heard, pick one"></div>
+          </section>
 
-    <section>
-      <h2>Your voice (consent first)</h2>
-      <p>
-        Ankahi can speak in a cloned voice. A voice is only cloned with the explicit consent of the
-        person it belongs to. The reference recording stays on the desktop and can be deleted at any time.
-      </p>
-      <p id="voice-current"></p>
-      <form id="consent-form">
-        <fieldset>
-          <legend>Consent</legend>
-          <p><label>Whose voice is this? (full name) <input id="owner" required /></label></p>
-          <p>
-            <label><input type="radio" name="speaker" value="self" checked /> It is my own voice</label>
-            <label><input type="radio" name="speaker" value="other" /> It belongs to someone else</label>
-          </p>
-          <p><label><input type="checkbox" class="stmt" required /> I am this person, or I have their explicit permission to clone their voice.</label></p>
-          <p><label><input type="checkbox" class="stmt" required /> The purpose is only to speak on my behalf in Ankahi.</label></p>
-          <p><label><input type="checkbox" class="stmt" required /> I understand I can revoke this at any time, which deletes the reference recording and voice data.</label></p>
-        </fieldset>
-        <fieldset>
-          <legend>Reference recording</legend>
-          <p><label>Audio file, 10-30 seconds of clear speech <input id="ref-file" type="file" accept="audio/*" required /></label></p>
-          <p id="ref-info"></p>
-          <p><label>Exact transcript of the recording<br /><textarea id="ref-text" rows="3" cols="60" required></textarea></label></p>
-        </fieldset>
-        <p><button id="register" type="submit">Give consent and register voice</button></p>
+          <section class="card meant" id="meant-card">
+            <div class="row between">
+              <h2 class="label">What you meant</h2>
+              <span id="conf-chip" class="chip" hidden></span>
+            </div>
+            <div class="sentence-row">
+              <p id="sentence" class="sentence" aria-live="polite">...</p>
+              <div id="gauge" class="gauge" hidden aria-hidden="true">
+                <svg viewBox="0 0 64 64"><circle class="g-track" cx="32" cy="32" r="26"/><circle id="g-val" class="g-val" cx="32" cy="32" r="26"/></svg>
+                <span id="g-text"></span>
+              </div>
+            </div>
+            <details id="edit-box" class="edit" hidden>
+              <summary>Edit the sentence</summary>
+              <input id="edit" class="input" aria-label="Edited sentence" />
+            </details>
+            <div class="row">
+              <button id="speak" class="btn primary" type="button" disabled>Speak in my voice</button>
+              <span id="speech-status" class="muted" role="status"></span>
+            </div>
+            <div id="player" class="player" hidden>
+              <span class="chip synth"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 12h2m3-5v10m4-13v16m4-12v8m4-4h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Synthetic voice</span>
+              <span id="engine" class="muted"></span>
+              <audio id="audio" controls></audio>
+            </div>
+          </section>
+
+          <section id="dev" class="card" hidden>
+            <h2 class="label">Developer view</h2>
+            <p id="dev-meta" class="mono"></p>
+            <h3 class="label">Latency</h3>
+            <div id="dev-timings" class="bars"></div>
+            <h3 class="label">Raw n-best</h3>
+            <ol id="dev-nbest" class="mono nbest"></ol>
+          </section>
+        </div>
+      </main>
+
+      <main id="tab-voice" role="tabpanel" aria-labelledby="t-voice" class="grid" hidden>
+        <section class="card">
+          <h2 class="label">Your voice</h2>
+          <p id="voice-current" class="big"></p>
+          <p class="muted">A voice is only cloned with the explicit consent of the person it belongs to. The reference recording stays on the desktop and can be deleted at any time.</p>
+          <h3 class="label">Consent record</h3>
+          <dl id="consent-view" class="kv"></dl>
+          <div class="row">
+            <button id="rerecord" class="btn primary" type="button">Record a new reference</button>
+            <button id="revoke" class="btn" type="button" disabled>Revoke consent and delete my voice</button>
+          </div>
+          <p id="voice-status" class="muted" role="status"></p>
+        </section>
+
+        <form id="consent-form" class="card" hidden>
+          <h2 class="label">Consent</h2>
+          <label class="field">Whose voice is this? (full name)<input id="owner" class="input" required /></label>
+          <div class="seg" role="radiogroup" aria-label="Whose voice">
+            <label><input type="radio" name="speaker" value="self" checked /><span>My own voice</span></label>
+            <label><input type="radio" name="speaker" value="other" /><span>Someone else</span></label>
+          </div>
+          <p></p>
+          <label class="check"><input type="checkbox" class="stmt" required /><span>I am this person, or I have their explicit permission to clone their voice.</span></label>
+          <label class="check"><input type="checkbox" class="stmt" required /><span>The purpose is only to speak on my behalf in Ankahi.</span></label>
+          <label class="check"><input type="checkbox" class="stmt" required /><span>I understand I can revoke this at any time, which deletes the reference recording and voice data.</span></label>
+          <h2 class="label">Reference recording</h2>
+          <label class="field">Audio file, 10 to 30 seconds of clear speech<input id="ref-file" class="input" type="file" accept="audio/*" required /></label>
+          <p id="ref-info" class="muted"></p>
+          <label class="field">Exact transcript of the recording<textarea id="ref-text" class="input" rows="3" required></textarea></label>
+          <button id="register" class="btn primary" type="submit">Give consent and register voice</button>
+        </form>
+      </main>
+    </div>
+
+    <dialog id="settings" aria-labelledby="settings-h">
+      <form method="dialog" class="card dlg">
+        <h2 id="settings-h" class="label">Settings</h2>
+        <label class="field">PIN<input id="api-token" class="input" type="password" autocomplete="off" placeholder="only for the remote backend" /></label>
+        <label class="field">User id<input id="user-id" class="input" value="demo" pattern="[A-Za-z0-9_.\-]{1,64}" /></label>
+        <label class="field">Personal vocabulary (comma separated)<input id="vocab" class="input" /></label>
+        <label class="field">Theme
+          <select id="theme" class="input"><option value="auto">Match my device</option><option value="dark">Dark</option><option value="light">Light</option></select>
+        </label>
+        <label class="check"><input id="motion" type="checkbox" /><span>Reduce motion</span></label>
+        <label class="check"><input id="devtoggle" type="checkbox" /><span>Developer view</span></label>
+        <div class="row">
+          <button id="recheck" class="btn" type="button">Re-check backend</button>
+          <button class="btn primary" value="close">Done</button>
+        </div>
       </form>
-      <p><button id="revoke" type="button" disabled>Revoke consent and delete my voice</button></p>
-      <p id="voice-status" role="status"></p>
-    </section>
+    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -1,6 +1,6 @@
 // Minimal service worker: makes the app installable and keeps the page shell for offline start.
 // API calls are never cached.
-const CACHE = "ankahi-shell-v1";
+const CACHE = "ankahi-shell-v2";
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (e) => {
@@ -16,6 +16,11 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
+  // Built assets (hashed JS/CSS/fonts): cache-first so fonts and styles work offline.
+  if (req.method === "GET" && new URL(req.url).origin === self.location.origin && new URL(req.url).pathname.startsWith("/assets/")) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }))));
+    return;
+  }
   // Only same-origin navigations: network first, cached shell if offline.
   if (req.mode === "navigate" && new URL(req.url).origin === self.location.origin) {
     e.respondWith(fetch(req).catch(() => caches.match("/index.html")));

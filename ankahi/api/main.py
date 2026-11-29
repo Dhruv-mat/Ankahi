@@ -285,12 +285,14 @@ def utterance(
                 log.warning("tts failed: %s", e)
                 speech_status = f"tts_error: {type(e).__name__}: {e}"
 
+    candidates = stages.candidates(asr, correction)
     timings = clock.finish()
     log_timings("utterance", m, timings, lang=lang, needs_confirm=correction.needs_confirm,
                 speech=speech is not None)
     return {
         "asr": asr.model_dump(mode="json"),
         "correction": correction.model_dump(mode="json"),
+        "candidates": candidates,
         "speech": speech.model_dump(mode="json") if speech else None,
         "timings": [t.model_dump() for t in timings],
         "mode": m,

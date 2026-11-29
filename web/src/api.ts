@@ -15,7 +15,7 @@ export interface SpeakResult {
   voice_id: string | null; synthetic: true; timing: Timing; mock?: boolean; mode?: Mode; timings?: Timing[];
 }
 export interface UtteranceResponse {
-  asr: ASRResult; correction: Correction; speech: SpeakResult | null; timings: Timing[];
+  asr: ASRResult; correction: Correction; candidates?: string[]; speech: SpeakResult | null; timings: Timing[];
   mode: Mode; mock: boolean; mocked: Record<string, boolean>; speech_status: string; voice_id: string | null;
 }
 export interface Health {

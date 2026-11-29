@@ -95,6 +95,7 @@ def test_utterance_happy_path(client, tmp_path):
     j = r.json()
     assert j["asr"]["hypotheses"][0]["text"] == "I want water"
     assert j["correction"]["sentence"] == "I want water"
+    assert j["candidates"][0] == "I want water" and 1 <= len(j["candidates"]) <= 3
     assert j["speech"]["synthetic"] is True and j["speech"]["voice_id"] == "v_test"
     stages_seen = [t["stage"] for t in j["timings"]]
     assert stages_seen == ["decode", "asr", "correct", "tts", "total"]

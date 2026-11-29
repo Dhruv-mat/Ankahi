@@ -122,7 +122,7 @@ Auth: every endpoint except `/health` requires `Authorization: Bearer $ANKAHI_AP
 | POST | `/voices` | multipart: `reference` (wav), `ref_text`, `consent` (json `ConsentRecord`) | `{voice_id}`, or 400 without consent |
 | DELETE | `/voices/{voice_id}` | none | `{revoked: true}`; deletes reference + embeddings |
 
-Additive fields (orchestrator-approved after the M4 review): `/utterance` also accepts `vocab` (json list) and returns `mode`, `mock`, `mocked`, `speech_status`, `voice_id`; `/speak` accepts an optional `user_id` (looks up the user's voice when `voice_id` is omitted). `?mode=fallback` or the `X-Ankahi-Mode` header selects fallback mode per request. Fallback provider errors return 502.
+Additive fields (orchestrator-approved after the M4 review): `/utterance` also accepts `vocab` (json list) and returns `mode`, `mock`, `mocked`, `speech_status`, `voice_id`, `candidates` (list[str], up to 3, from `ankahi.correct.top_candidates`, corrector's choice first); `/speak` accepts an optional `user_id` (looks up the user's voice when `voice_id` is omitted). `?mode=fallback` or the `X-Ankahi-Mode` header selects fallback mode per request. Fallback provider errors return 502.
 
 Visual VAD runs in the browser; the frontend uploads only lip-active audio. The Python VAD is used for offline eval and demo videos.
 
