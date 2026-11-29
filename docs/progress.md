@@ -309,3 +309,8 @@
 - Done since last check: English sweep (aug on): r32 36.7 % top-1 / 29.1 % best-of-3; lr 1e-4 44.8 / 39.5 % (n.s.); lr 4e-4 35.7 / **26.2 %** best-of-3 (best best-of-3, but top-1 not better than the leader). **en leader unchanged: r16 + aug + lr 2e-4, 34.3 % top-1 / 28.1 % best-of-3** (v1 48.1 / 37.6 %).
 - In progress: **en layers-8 config, fold 1: step 48/136, loss 2.555 (23:41:20). Healthy, not stalled, 0 sweep crashes.** Then en layers 32, seeds + averaging (hi and en), final phase. No new Personalise takes (70).
 - Blockers: none. User-side: optional new Personalise takes before ~03:00; deck go-ahead, demo video, PIN rotation + repo public.
+
+**30 Nov 00:11 IST**
+- Done since last check: English sweep finished (layers 8/32 both worse than 16; en leader r16 + aug + lr 2e-4, 34.3 % top-1). **Hindi seeds (XL + aug + lr 2e-4): seed 1234 42.1 %, seed 1 40.4 %, seed 2 44.8 % top-1 (spread ~4 pts); exact 3-seed average 39.9 % top-1 / 38.3 % best-of-3 vs v1 52.5 / 43.2 %, Δ −12.6 pts, CI [−19.9, −6.2].**
+- In progress: **en seed 1, fold 0: step 126/136, loss 0.535 (00:11:15). Healthy, not stalled, 0 sweep crashes.** Then en seed 2 + average, final phase (only if new takes), report. No new Personalise takes (70).
+- Blockers: none. User-side: optional new Personalise takes before ~03:00; deck go-ahead, demo video, PIN rotation + repo public.
