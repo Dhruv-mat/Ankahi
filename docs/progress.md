@@ -129,3 +129,8 @@
 - Done since last check: nothing new (previous entry a minute ago).
 - In progress: Hindi synthetic: voice agent editing ankahi/tts, tests and the FLEURS voice fetcher; 0 Hindi clips yet. No LoRA training running (ablation driver finished 05:26).
 - Blockers: none new.
+
+**29 Nov, 06:13 IST**
+- Done since last check: Hindi synthetic data complete and pushed (8b23d92): 490 sentences × clean/whisper/slurred/noisy via IndicF5 with 6 public FLEURS voices through the consent path (15 cut-off clips dropped); 133/133 tests pass.
+- In progress: Hindi added to the synthetic stress test (~16 of 188 test clips transcribed; GPU busy at 13.9 GB, slower than before but writing steadily). No LoRA training running (ablation driver finished 05:26, all runs DONE).
+- Blockers: none new.
