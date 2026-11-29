@@ -189,3 +189,8 @@
 - Done since last check: backend restarted with all of today's code (app live at the same tunnel URL, PIN-protected); TTS "Hindi speaks English" diagnosed (mostly the <voice>_<lang>_<id> naming; one real XTTS failure, hi_fleurs_hi_07); docs/blocked.md cleaned up and Sunday decisions logged (ee30a67).
 - In progress: voice engineer adding a Whisper language-ID check + regeneration for TTS clips, revoke-one-voice, and guardian/owner consent labels. No LoRA training running (all runs DONE, last 05:26).
 - Blockers: Vercel/Cloudflare logins + domain; go/no-go on MediaPipe lip VAD (est. $4–6); user's own voice via the consent screen.
+
+**29 Nov, 12:11 IST**
+- Done since last check: TTS language fix (trailing danda) + Whisper language-ID check, revoke-one-voice, owner/guardian consent labels (5f20098); skip-LLM on agreement (43 % skipped, no WER loss, hi e2e p50 1.47 s) + agreement-based confirm (CV catch 60 %) (5ca7ea8); Vercel serverless fallback + third-party consent form (58d6497). Backend restarted after each change; tunnel URL unchanged.
+- In progress: nothing running. No LoRA training (all runs DONE, last 05:26).
+- Blockers: go/no-go on MediaPipe lip VAD (est. $4–6); Vercel/Cloudflare logins + domain for deploy.
