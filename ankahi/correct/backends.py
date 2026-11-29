@@ -2,7 +2,11 @@
 
 - OllamaBackend: local gemma3:12b via POST /api/chat with a JSON-schema `format`.
 - SarvamBackend: Sarvam chat completions (UNTESTED, no API key available).
-- MockBackend: stands in for Sarvam when SARVAM_API_KEY is empty; returns top-1, low confidence.
+- OpenAIBackend: OpenAI Chat Completions with strict JSON-schema structured output.
+- MockBackend: stands in for Sarvam/OpenAI when their key is empty; returns top-1, low confidence.
+
+Every backend reads `self.schema` (set by correct(); defaults to the v1 SCHEMA) so the same
+backend serves both prompt versions.
 """
 
 from __future__ import annotations
@@ -15,7 +19,7 @@ import re
 import httpx
 
 from ankahi import config
-from ankahi.correct.prompt import SCHEMA
+from ankahi.correct.prompt import SCHEMA, SCHEMA_V2
 
 log = logging.getLogger("ankahi.correct")
 
@@ -84,7 +88,11 @@ def parse_json(content: str) -> dict:
     return obj
 
 
-class OllamaBackend:
+class _Schema:
+    schema: dict = SCHEMA
+
+
+class OllamaBackend(_Schema):
     name = "ollama"
 
     def __init__(self, host: str | None = None, model: str | None = None):
@@ -97,7 +105,7 @@ class OllamaBackend:
             "model": self.model or OLLAMA_MODEL,
             "messages": messages,
             "stream": False,
-            "format": SCHEMA,
+            "format": self.schema,
             "keep_alive": KEEP_ALIVE,
             "options": {"temperature": 0, "num_predict": MAX_TOKENS},
         }
@@ -132,7 +140,7 @@ def ollama_warmup(timeout_s: float = 180.0) -> bool:
         return False
 
 
-class SarvamBackend:
+class SarvamBackend(_Schema):
     """Sarvam chat completions. UNTESTED: no API key was available when this was written."""
 
     name = "sarvam"
@@ -150,7 +158,7 @@ class SarvamBackend:
             "reasoning_effort": "low",  # API accepts only low|medium|high (verified live 29 Nov)
             "response_format": {
                 "type": "json_schema",
-                "json_schema": {"name": "correction", "schema": SCHEMA, "strict": True},
+                "json_schema": {"name": "correction", "schema": self.schema, "strict": True},
             },
         }
         headers = {"Authorization": f"Bearer {self.api_key}"}
@@ -167,17 +175,118 @@ class SarvamBackend:
         return parse_json(content)
 
 
-class MockBackend:
-    """Used for backend="sarvam" when SARVAM_API_KEY is empty. No network call."""
+OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+OPENAI_MODELS_URL = "https://api.openai.com/v1/models"
+OPENAI_TIMEOUT_S = 15.0
+# Cheapest small chat models on https://developers.openai.com/api/docs/pricing (checked 2026-11-29):
+# gpt-5.6-luna $0.20 / $1.20 per 1M input / output tokens; gpt-6-luna $0.10 / $0.50.
+# Resolution when OPENAI_MODEL is empty and a key exists (ids from GET /v1/models, first hit wins):
+#   1. gpt-5.6-luna, 2. gpt-6-luna (step-up), 3. any other id containing "luna",
+#   4. the cheapest mini/nano per OPENAI_CHEAP_ORDER, 5. any id ending in nano/mini.
+# With no listing the default below is used. Ids are never invented.
+OPENAI_DEFAULT_MODEL = "gpt-5.6-luna"
+OPENAI_PREFERRED = ("gpt-5.6-luna", "gpt-6-luna")
+OPENAI_CHEAP_ORDER = ("gpt-5-nano", "gpt-5.4-nano", "gpt-4o-mini", "gpt-4.1-mini", "gpt-5-mini", "gpt-5.4-mini")
+_openai_model_cache: dict[str, str] = {}
+
+
+def _best_id(ids: list[str]) -> str:
+    """Prefer the plain alias over dated snapshots, then the newest version (natural order)."""
+    undated = [m for m in ids if not re.search(r"\d{4}-\d{2}-\d{2}|preview", m)] or ids
+    return sorted(undated, key=lambda m: ([int(x) for x in re.findall(r"\d+", m)], -len(m)))[-1]
+
+
+def pick_openai_model(ids: set[str]) -> str:
+    chat = sorted(i for i in ids if i.startswith(("gpt-", "o")) and not re.search(r"audio|realtime|tts|transcribe|image|search|embed", i))
+    for m in OPENAI_PREFERRED:
+        if m in ids:
+            return m
+    hits = [m for m in chat if "luna" in m]
+    if hits:
+        return _best_id(hits)
+    for m in OPENAI_CHEAP_ORDER:
+        if m in ids:
+            return m
+    return next((m for m in chat if re.search(r"(nano|mini)$", m)), OPENAI_DEFAULT_MODEL)
+
+
+def resolve_openai_model(api_key: str) -> str:
+    """OPENAI_MODEL if set; else GET /v1/models once and pick via pick_openai_model; else the default."""
+    if config.OPENAI_MODEL:
+        return config.OPENAI_MODEL
+    if api_key in _openai_model_cache:
+        return _openai_model_cache[api_key]
+    model = OPENAI_DEFAULT_MODEL
+    try:
+        r = client().get(OPENAI_MODELS_URL, headers={"Authorization": f"Bearer {api_key}"}, timeout=5.0)
+        ids = {m["id"] for m in r.json().get("data", [])} if r.status_code == 200 else set()
+        if ids:
+            model = pick_openai_model(ids)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
+        log.warning("openai model listing failed (%s): using %s", type(e).__name__, model)
+    _openai_model_cache[api_key] = model
+    return model
+
+
+class OpenAIBackend(_Schema):
+    """OpenAI Chat Completions with JSON-schema structured output, temperature 0, 15 s timeout."""
+
+    name = "openai"
+
+    def __init__(self, api_key: str, model: str | None = None):
+        self.api_key = api_key
+        self.model = model
+
+    def chat(self, messages: list[dict]) -> dict:
+        model = self.model or resolve_openai_model(self.api_key)
+        body = {
+            "model": model,
+            "messages": messages,
+            "temperature": 0,
+            "max_completion_tokens": MAX_TOKENS,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "correction", "schema": self.schema, "strict": True},
+            },
+        }
+        if re.match(r"gpt-[56]|o\d", model):
+            body["reasoning_effort"] = "none"  # no hidden thinking tokens: keep latency low
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        timeout = httpx.Timeout(OPENAI_TIMEOUT_S, connect=3.0)
+        try:
+            r = client().post(OPENAI_URL, json=body, headers=headers, timeout=timeout)
+            # Some models reject temperature / reasoning_effort: drop the offending parameter once.
+            if r.status_code == 400:
+                dropped = [p for p in ("temperature", "reasoning_effort") if p in body and p in r.text]
+                if dropped:
+                    for p in dropped:
+                        body.pop(p)
+                    r = client().post(OPENAI_URL, json=body, headers=headers, timeout=timeout)
+        except httpx.HTTPError as e:
+            raise BackendError(f"openai request failed: {type(e).__name__}: {e}") from e
+        if r.status_code != 200:
+            raise BackendError(f"openai HTTP {r.status_code}: {r.text[:200]}")
+        try:
+            content = r.json()["choices"][0]["message"]["content"]
+        except (ValueError, KeyError, IndexError, TypeError) as e:
+            raise BackendError(f"unexpected openai response: {r.text[:200]}") from e
+        return parse_json(content)
+
+
+class MockBackend(_Schema):
+    """Stands in for a cloud backend whose API key is empty. No network call; top-1, low confidence."""
 
     name = "none"
     CONFIDENCE = 0.2
 
-    def __init__(self, top1: str):
+    def __init__(self, top1: str, missing: str = "SARVAM_API_KEY"):
         self.top1 = top1
+        self.missing = missing
 
     def chat(self, messages: list[dict]) -> dict:
-        log.warning("SARVAM_API_KEY is empty: using MockBackend (top-1, low confidence)")
+        log.warning("%s is empty: using MockBackend (top-1, low confidence, no LLM ran)", self.missing)
+        if self.schema is SCHEMA_V2:
+            return {"choice": 0, "edit": None, "confidence": self.CONFIDENCE}
         return {"sentence": self.top1, "confidence": self.CONFIDENCE, "mode": "select", "source_rank": 0}
 
 
@@ -187,4 +296,7 @@ def get_backend(backend: str, top1: str):
     if backend == "sarvam":
         key = config.SARVAM_API_KEY
         return SarvamBackend(key) if key else MockBackend(top1)
-    raise ValueError(f"unknown backend {backend!r} (expected 'ollama' or 'sarvam')")
+    if backend == "openai":
+        key = config.OPENAI_API_KEY
+        return OpenAIBackend(key) if key else MockBackend(top1, "OPENAI_API_KEY")
+    raise ValueError(f"unknown backend {backend!r} (expected 'ollama', 'sarvam' or 'openai')")

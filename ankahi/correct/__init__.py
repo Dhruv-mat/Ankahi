@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from ankahi.asr.metrics import normalize
 from ankahi.correct import backends
 from ankahi.correct.backends import BackendError, MockBackend, get_backend, ollama_warmup
-from ankahi.correct.prompt import build_messages, hypothesis_weights
+from ankahi.correct.prompt import DEFAULT_PROMPT_VERSION, build_messages, hypothesis_weights, schema_for
 from ankahi.correct.scoring import (
     AGREEMENT_MIN,
     SUPPORT_MIN,
@@ -32,8 +32,10 @@ from ankahi.correct.scoring import (
     agreement,
     asr_quality,
     blend,
+    edit_ok,
     script_ok,
     support,
+    validate_pick,
     validate_reply,
 )
 from ankahi.timing import timed
@@ -45,7 +47,7 @@ CONFIRM_THRESHOLD = 0.6
 FALLBACK_MAX_CONF = 0.3
 MOCK_MAX_CONF = 0.3
 
-__all__ = ["correct", "correct_batch", "warmup", "CONFIRM_THRESHOLD", "backends"]
+__all__ = ["correct", "correct_batch", "warmup", "top_candidates", "CONFIRM_THRESHOLD", "backends"]
 
 
 def warmup(backend: str = "ollama") -> bool:
@@ -74,11 +76,14 @@ LOW_ASR_SCORE = -2.3  # = log(0.1)
 VOCAB_MIN_RATIO = 0.75  # how close a word must be to a personal-vocabulary entry to take its spelling
 
 
+_SIBILANT = str.maketrans("शष", "सस")
+
+
 def _sound_key(word: str) -> str:
     """Rough sound-alike key for romanised Indian names/words: ee/i, oo/u, aa/a, ph/f, w/v, doubled letters."""
     w = word.lower()
     if not w.isascii():
-        return w
+        return w.translate(_SIBILANT)  # Devanagari स/श/ष are routinely confused by speakers and ASR
     for a, b in (("ee", "i"), ("oo", "u"), ("aa", "a"), ("ph", "f"), ("w", "v"), ("y", "i")):
         w = w.replace(a, b)
     return re.sub(r"(.)+", r"", w)
@@ -94,9 +99,10 @@ def apply_vocab(sentence: str, vocab: list[str]) -> tuple[str, bool]:
     """Deterministically snap near-spellings to the user's personal vocabulary ("Mira" -> "Meera").
 
     The LLM is asked to use the vocabulary but doesn't always; names and medicines matter most, so
-    enforce it here. Only single-word entries, words of 3+ letters, same first letter, ratio >= 0.75.
+    enforce it here. Words of 3+ letters, same first letter (स/श/ष count as one), ratio >= 0.75.
     """
-    entries = [v.strip() for v in vocab if v.strip() and len(v.split()) == 1 and len(v.strip()) >= 3]
+    # Single words, plus the individual words of multi-word entries ("डॉक्टर शर्मा" -> "शर्मा").
+    entries = list(dict.fromkeys(w for v in vocab for w in v.split() if len(w) >= 3))
     if not entries:
         return sentence, False
     changed = False
@@ -107,25 +113,38 @@ def apply_vocab(sentence: str, vocab: list[str]) -> tuple[str, bool]:
             word = m.group(2)
             best = max(entries, key=lambda v: _similar(word, v))
             ratio = _similar(word, best)
-            if word.lower() != best.lower() and ratio >= VOCAB_MIN_RATIO and word[0].lower() == best[0].lower():
+            if word.lower() != best.lower() and ratio >= VOCAB_MIN_RATIO and word[0].lower().translate(_SIBILANT) == best[0].lower().translate(_SIBILANT):
                 tok, changed = f"{m.group(1)}{best}{m.group(3)}", True
         out.append(tok)
     return " ".join(out), changed
 
 
-def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str) -> dict:
+def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str, prompt_version: str) -> dict:
     hyps = asr.hypotheses
     weights = hypothesis_weights([h.score for h in hyps])
     be = get_backend(backend, hyps[0].text.strip())
-    messages = build_messages(asr, history, vocab)
+    be.schema = schema_for(prompt_version)
+    messages = build_messages(asr, history, vocab, prompt_version)
+    chosen = None  # v2: the hypothesis the LLM pointed at
     try:
-        reply = validate_reply(be.chat(messages))
+        raw = be.chat(messages)
+        if prompt_version == "v2" and "choice" in raw:
+            pick = validate_pick(raw, len(hyps))
+            chosen = hyps[pick.choice]
+            sentence, llm_conf = chosen.text.strip(), pick.confidence
+            if pick.edit and edit_ok(pick.edit, chosen.text, asr.lang):
+                sentence = pick.edit
+            elif pick.edit:
+                log.info("minimal-edit guard rejected %r (chosen %r)", pick.edit[:60], sentence[:60])
+        else:  # v1 shape (also accepted under v2 so older canned/mock replies keep working)
+            reply = validate_reply(raw)
+            sentence, llm_conf = reply.sentence, reply.confidence
     except BackendError as e:
         return _fallback(asr, weights, str(e))
-    except ValidationError as e:
-        return _fallback(asr, weights, f"invalid reply: {e.errors()[0].get('msg', e)}")
+    except ValueError as e:  # pydantic.ValidationError is a ValueError
+        msg = e.errors()[0].get("msg", e) if isinstance(e, ValidationError) else e
+        return _fallback(asr, weights, f"invalid reply: {msg}")
 
-    sentence = reply.sentence
     if not script_ok(sentence, hyps[0].text, asr.lang):
         return _fallback(asr, weights, f"wrong script in reply: {sentence[:60]!r}")
 
@@ -142,15 +161,18 @@ def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str)
 
     agree = agreement(sentence, asr)
     supp = support(sentence, asr, history, vocab)
-    conf = blend(reply.confidence, agree, asr_quality(asr, weights), supp)
+    conf = blend(llm_conf, agree, asr_quality(asr, weights), supp)
     is_mock = isinstance(be, MockBackend)
     if is_mock:
         conf = min(conf, MOCK_MAX_CONF)
-    chosen_score = match.score if match is not None else max(h.score for h in hyps)
+    if match is not None:
+        chosen_score = match.score
+    else:
+        chosen_score = chosen.score if chosen is not None else max(h.score for h in hyps)
     low_asr = chosen_score < LOW_ASR_SCORE
     needs_confirm = is_mock or conf < CONFIRM_THRESHOLD or agree < AGREEMENT_MIN or supp < SUPPORT_MIN or low_asr
     log.debug(
-        "correct: mode=%s llm=%.2f agree=%.2f support=%.2f conf=%.2f", mode, reply.confidence, agree, supp, conf
+        "correct: mode=%s llm=%.2f agree=%.2f support=%.2f conf=%.2f", mode, llm_conf, agree, supp, conf
     )
     return dict(
         sentence=sentence,
@@ -167,12 +189,16 @@ def correct(
     history: list[str] | None = None,
     vocab: list[str] | None = None,
     backend: str = "ollama",
+    prompt_version: str = DEFAULT_PROMPT_VERSION,
 ) -> Correction:
-    """Turn an ASR n-best list into the intended sentence. Never raises for backend failures."""
+    """Turn an ASR n-best list into the intended sentence. Never raises for backend failures.
+
+    backend: "ollama" | "sarvam" | "openai". prompt_version: "v2" (constrained pick, default) or "v1".
+    """
     history = list(history or [])
     vocab = list(vocab or [])
     with timed("correct") as t:
-        fields = _correct(asr, history, vocab, backend)
+        fields = _correct(asr, history, vocab, backend, prompt_version)
     return Correction(**fields, timing=t.timing)
 
 
@@ -180,6 +206,7 @@ def correct_batch(
     items: Iterable[ASRResult | tuple[ASRResult, list[str], list[str]]],
     backend: str = "ollama",
     max_workers: int = 1,
+    prompt_version: str = DEFAULT_PROMPT_VERSION,
 ) -> list[Correction]:
     """Run correct() over many n-best lists (shared HTTP client, results in input order).
 
@@ -190,6 +217,27 @@ def correct_batch(
         warmup(backend)
     jobs = [(it, [], []) if isinstance(it, ASRResult) else it for it in items]
     if max_workers <= 1:
-        return [correct(a, h, v, backend) for a, h, v in jobs]
+        return [correct(a, h, v, backend, prompt_version) for a, h, v in jobs]
     with ThreadPoolExecutor(max_workers=max_workers) as ex:
-        return list(ex.map(lambda j: correct(j[0], j[1], j[2], backend), jobs))
+        return list(ex.map(lambda j: correct(j[0], j[1], j[2], backend, prompt_version), jobs))
+
+
+def top_candidates(asr: ASRResult, correction: Correction, k: int = 3) -> list[str]:
+    """Up to k distinct sentences for the patient-pick UI.
+
+    The corrector's sentence first, then the highest-scoring other hypotheses, de-duplicated on
+    normalised text (case, punctuation, script-specific variants collapse via asr.metrics.normalize).
+    """
+    out: list[str] = []
+    seen: set[str] = set()
+    ranked = sorted(asr.hypotheses, key=lambda h: h.score, reverse=True)  # stable: ties keep rank order
+    for text in [correction.sentence] + [h.text for h in ranked]:
+        text = text.strip()
+        key = normalize(text, asr.lang)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        out.append(text)
+        if len(out) >= k:
+            break
+    return out

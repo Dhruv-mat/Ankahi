@@ -99,3 +99,20 @@ The machine has `OLLAMA_HOST=http://0.0.0.0:11435` set system-wide. That is the 
 - **Garbage lists.** The model selects top-1 (it never invents). The confidence of 0.38-0.42 comes from low agreement, low ASR quality and low self-report, so `needs_confirm=True`.
 - **Script check is relative to the top-1.** If a Hindi n-best list is in Latin script (for example "I want water"), Latin output is accepted, because the hypotheses themselves are in Latin script. A Devanagari transliteration in a lower rank is not preferred.
 - **Rank reconciliation.** This was not observed in these runs, but the model could report `edit` for a verbatim hypothesis, or `select` with slightly different punctuation. Post-processing corrects `mode` and `source_rank` from the text, so `source_rank` is reliable.
+
+## v2 constrained pick, OpenAI backend, patient-pick candidates (added 29 Nov)
+
+- **`prompts/correct_v2.md` is the default** (`correct(..., prompt_version="v2")`; `"v1"` stays selectable for comparison). The LLM returns `{choice, edit, confidence}`: `choice` indexes the numbered n-best (0-based), `edit` is null or a minimal edit of that hypothesis. An out-of-range or non-integer `choice` is an invalid reply and falls back to top-1.
+- **Minimal-edit guard (`scoring.edit_ok`).** An edit is kept only if word-level edit distance from the chosen hypothesis is at most `max(1, 20% of its words)` and its script matches (no translation). Otherwise the edit is discarded and the hypothesis is used as is (mode `select`). Confidence blend, `LOW_ASR_SCORE` rule, vocab snapping and the fallback are unchanged. A v1-shaped reply is still accepted under v2.
+- **Backends:** `ollama`, `sarvam` (sarvam-105b, `reasoning_effort` low) and `openai` all send the schema for the active prompt version as JSON-schema structured output (strict, `additionalProperties: false`).
+- **OpenAI backend** (`backend="openai"`): Chat Completions, `temperature 0`, 15 s timeout, `max_completion_tokens 256`, key from `OPENAI_API_KEY` (via `ankahi.config`). No key: `MockBackend` (top-1, confidence at most 0.3, `needs_confirm`, `backend="none"`, warning names `OPENAI_API_KEY`). If the API rejects `temperature` or `reasoning_effort` (400), that parameter is dropped and the call retried once. Request shape is tested against `httpx.MockTransport`; **not yet run against the real API (no key yet).**
+- **Model resolution** (`OPENAI_MODEL` empty, key present; first match wins; ids come from `GET /v1/models`, never invented):
+  1. `OPENAI_MODEL` if set (currently `gpt-5.6-luna` in `.env`);
+  2. `gpt-5.6-luna`;
+  3. `gpt-6-luna` (step-up);
+  4. any other id containing `luna`;
+  5. the cheapest mini/nano (`gpt-5-nano`, `gpt-5.4-nano`, `gpt-4o-mini`, `gpt-4.1-mini`, ...);
+  6. no listing available: `gpt-5.6-luna`. (No `tera`/`terra` model exists on this account.)
+- **Default: `gpt-5.6-luna`, $0.20 per 1M input tokens and $1.20 per 1M output tokens** (https://developers.openai.com/api/docs/pricing, standard tier, checked 29 Nov 2026). Step-up `gpt-6-luna` is listed at $0.10 / $0.50 (cheaper on paper). At about 400 input and 40 output tokens per utterance that is roughly $0.00013 per correction.
+- **Real smoke test (29 Nov, gpt-5.6-luna):** accepted on the first request with `temperature 0`, `reasoning_effort "none"`, `max_completion_tokens 256` and strict `json_schema` (no retry needed). `correct()` latency was 2.5 s (first call, includes connection setup), then 1.4 s and 1.0 s. The vocab case came back as an edit (`Mira` to `Meera`); the Hindi select case came back as select.
+- **`top_candidates(asr, correction, k=3) -> list[str]`** for the tap-one-of-three UI: the corrector's sentence first, then the highest-scoring other hypotheses, de-duplicated on `asr.metrics.normalize` text, up to k.

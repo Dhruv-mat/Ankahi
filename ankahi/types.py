@@ -40,7 +40,7 @@ class Correction(BaseModel):
     mode: Literal["select", "edit", "fallback_top1"]
     source_rank: int | None = None
     needs_confirm: bool
-    backend: Literal["ollama", "sarvam", "none"]
+    backend: Literal["ollama", "sarvam", "openai", "none"]
     timing: Timing
 
 

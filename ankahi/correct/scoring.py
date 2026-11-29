@@ -27,6 +27,15 @@ TOKEN_SIM = 0.75
 AGREE_SCALE = 2.0  # SequenceMatcher ratio to count a word as "supported" by a near match
 
 
+def _clip_conf(v: float) -> float:
+    if v != v:  # NaN
+        raise ValueError("confidence is NaN")
+    # Some models answer on a 0-100 scale.
+    if 1.0 < v <= 100.0:
+        v = v / 100.0
+    return min(1.0, max(0.0, v))
+
+
 class LLMReply(BaseModel):
     """Schema the LLM must satisfy (mirrors prompt.SCHEMA)."""
 
@@ -46,12 +55,7 @@ class LLMReply(BaseModel):
     @field_validator("confidence")
     @classmethod
     def _clip(cls, v: float) -> float:
-        if v != v:  # NaN
-            raise ValueError("confidence is NaN")
-        # Some models answer on a 0-100 scale.
-        if 1.0 < v <= 100.0:
-            v = v / 100.0
-        return min(1.0, max(0.0, v))
+        return _clip_conf(v)
 
     @field_validator("mode")
     @classmethod
@@ -59,6 +63,58 @@ class LLMReply(BaseModel):
         if v not in ("select", "edit"):
             raise ValueError(f"mode must be select|edit, got {v!r}")
         return v
+
+
+class PickReply(BaseModel):
+    """v2 schema: index into the numbered n-best, optional minimal edit of that hypothesis."""
+
+    choice: int = Field(ge=0)
+    edit: str | None = None
+    confidence: float = 0.5
+
+    @field_validator("edit")
+    @classmethod
+    def _edit(cls, v: str | None) -> str | None:
+        v = " ".join(v.split()) if isinstance(v, str) else None
+        return v or None
+
+    @field_validator("confidence")
+    @classmethod
+    def _clip(cls, v: float) -> float:
+        return _clip_conf(v)
+
+
+def validate_pick(obj: dict, n_hyps: int) -> PickReply:
+    """Raises pydantic.ValidationError on a bad reply or a choice outside the n-best list."""
+    r = PickReply.model_validate(obj)
+    if r.choice >= n_hyps:
+        raise ValueError(f"choice {r.choice} out of range (n-best has {n_hyps})")
+    return r
+
+
+MAX_EDIT_FRAC = 0.2
+
+
+def word_edit_distance(a: list[str], b: list[str]) -> int:
+    prev = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        cur = [i]
+        for j, y in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y)))
+        prev = cur
+    return prev[-1]
+
+
+def edit_ok(edit: str, hyp: str, lang: str) -> bool:
+    """A v2 edit is only accepted if it is a minimal edit of the chosen hypothesis, in its script.
+
+    Word-level edit distance <= max(1, 20% of the hypothesis words); same script (no translation).
+    """
+    a, b = normalize(hyp, lang).split(), normalize(edit, lang).split()
+    if not b:
+        return False
+    limit = max(1, int(MAX_EDIT_FRAC * len(a) + 1e-9))
+    return word_edit_distance(a, b) <= limit and script_ok(edit, hyp, lang)
 
 
 def validate_reply(obj: dict) -> LLMReply:
@@ -131,6 +187,10 @@ __all__ = [
     "LLMReply",
     "ValidationError",
     "validate_reply",
+    "validate_pick",
+    "PickReply",
+    "edit_ok",
+    "word_edit_distance",
     "script_ok",
     "agreement",
     "support",

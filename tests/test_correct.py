@@ -10,9 +10,9 @@ import pytest
 import ankahi.correct as corr
 from ankahi import config
 from ankahi.asr.metrics import normalize
-from ankahi.correct import CONFIRM_THRESHOLD, backends, correct, correct_batch
-from ankahi.correct.prompt import SCHEMA, build_messages, hypothesis_weights
-from ankahi.correct.scoring import ValidationError, script_ok, validate_reply
+from ankahi.correct import CONFIRM_THRESHOLD, backends, correct, correct_batch, top_candidates
+from ankahi.correct.prompt import SCHEMA, SCHEMA_V2, build_messages, hypothesis_weights
+from ankahi.correct.scoring import ValidationError, edit_ok, script_ok, validate_pick, validate_reply
 from ankahi.types import ASRResult, Correction, Hypothesis, Timing
 
 
@@ -269,7 +269,7 @@ def test_sarvam_request_shape(monkeypatch):
     c = correct(SELECT["hi"], backend="sarvam")
     assert c.backend == "sarvam" and c.mode == "select" and not c.needs_confirm
     assert seen["url"] == backends.SARVAM_URL and seen["auth"] == "Bearer sk_test"
-    assert seen["body"]["response_format"]["json_schema"]["schema"] == SCHEMA
+    assert seen["body"]["response_format"]["json_schema"]["schema"] == SCHEMA_V2  # v2 is the default
     assert seen["body"]["temperature"] == 0
     backends._client = None
 
@@ -365,3 +365,219 @@ def test_collapsed_loop_score_is_penalised():
 
     assert nbest.LOOP_PENALTY > 0
     assert -0.2 - nbest.LOOP_PENALTY < corr.LOW_ASR_SCORE  # a confident loop still ends up below the confirm line
+
+
+# ---- v2 constrained pick --------------------------------------------------------------------
+
+def test_v2_schema_and_prompt():
+    assert SCHEMA_V2["required"] == ["choice", "edit", "confidence"]
+    msgs = build_messages(SELECT["en"], [], [])  # default version is v2
+    assert '"choice"' in msgs[0]["content"] and "0. [" in msgs[1]["content"] and "{{" not in msgs[1]["content"]
+    assert '"sentence"' in build_messages(SELECT["en"], [], [], "v1")[0]["content"]  # v1 still selectable
+    with pytest.raises(ValueError):
+        build_messages(SELECT["en"], [], [], "v9")
+
+
+def test_validate_pick():
+    r = validate_pick({"choice": 2, "edit": "  a  b ", "confidence": 90}, 5)
+    assert r.choice == 2 and r.edit == "a b" and r.confidence == 0.9
+    assert validate_pick({"choice": 0, "edit": "", "confidence": 0.5}, 1).edit is None
+    for bad in [{"choice": 5, "edit": None, "confidence": 0.5}, {"choice": -1, "edit": None, "confidence": 0.5},
+                {"choice": "first", "edit": None, "confidence": 0.5}, {"edit": None, "confidence": 0.5}]:
+        with pytest.raises(ValueError):
+            validate_pick(bad, 5)
+
+
+def test_edit_ok_guard():
+    hyp = "please call Mira now to help me"  # 7 words -> limit max(1, 1) = 1
+    assert edit_ok("please call Meera now to help me", hyp, "en")  # 1-word fix
+    assert not edit_ok("please call Meera right now to help me", hyp, "en")  # 2 edits
+    assert not edit_ok("I would like some tea and biscuits thanks", hyp, "en")  # rewrite
+    assert not edit_ok("कृपया मीरा को बुलाओ", hyp, "en")  # wrong script / translation
+    assert edit_ok("hi there", "hi there", "en") and not edit_ok("", hyp, "en")
+    assert edit_ok("मुझे पानी दो", "मुझे पानी चाहिए", "hi")  # 1 of 3 words
+    assert not edit_ok("मुझे चाय दो", "मुझे पानी चाहिए", "hi")  # 2 of 3 words
+
+
+def test_v2_pick_selects_lower_ranked(fake):
+    fake({"choice": 2, "edit": None, "confidence": 0.9})
+    c = correct(SELECT["en"])
+    assert c.mode == "select" and c.source_rank == 2 and c.sentence == "I want the glass of water."
+
+
+def test_v2_small_edit_accepted(fake):
+    asr, hist, vocab, word = VOCAB_EDIT["en"]
+    fake({"choice": 0, "edit": "Please call Meera now.", "confidence": 0.9})
+    c = correct(asr, hist, vocab)
+    assert c.mode == "edit" and c.source_rank is None and "Meera" in c.sentence
+
+
+def test_v2_big_rewrite_discarded(fake):
+    fb = fake({"choice": 1, "edit": "Please ring the doctor right away for me", "confidence": 0.9})
+    c = correct(VOCAB_EDIT["en"][0])
+    assert c.mode == "select" and c.source_rank == 1 and c.sentence == "Please call Meer now."
+    assert len(fb.calls) == 1
+
+
+def test_v2_wrong_script_edit_discarded(fake):
+    fake({"choice": 0, "edit": "I want water", "confidence": 0.9})
+    c = correct(SELECT["hi"])
+    assert c.mode == "select" and c.sentence == SELECT["hi"].hypotheses[0].text
+
+
+@pytest.mark.parametrize("bad", [
+    {"choice": 9, "edit": None, "confidence": 0.9},
+    {"choice": "x", "edit": None, "confidence": 0.9},
+    {"choice": None, "edit": None, "confidence": 0.9},
+])
+def test_v2_invalid_choice_falls_back(fake, bad):
+    fake(bad)
+    c = correct(SELECT["ta"])
+    assert c.mode == "fallback_top1" and c.needs_confirm and c.sentence == SELECT["ta"].hypotheses[0].text
+
+
+def test_v2_low_asr_still_forces_confirm(fake):
+    fake({"choice": 0, "edit": None, "confidence": 0.99})
+    assert correct(GARBAGE["en"]).needs_confirm
+
+
+def test_v1_prompt_version_still_works(fake):
+    fb = fake({"sentence": "I want a glass of water.", "confidence": 0.95, "mode": "select", "source_rank": 0})
+    c = correct(SELECT["en"], prompt_version="v1")
+    assert c.mode == "select" and not c.needs_confirm
+    assert '"sentence"' in fb.calls[0][0]["content"]
+
+
+def test_vocab_snapping_still_applies_on_pick(fake):
+    asr, hist, vocab, word = VOCAB_EDIT["en"]
+    fake({"choice": 0, "edit": None, "confidence": 0.9})
+    c = correct(asr, hist, vocab)
+    assert word in c.sentence.lower() and c.mode == "edit"
+
+
+# ---- openai ---------------------------------------------------------------------------------
+
+def test_openai_no_key_mock(monkeypatch, caplog):
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "")
+    with caplog.at_level("WARNING", logger="ankahi.correct"):
+        c = correct(SELECT["en"], backend="openai")
+    assert c.sentence == SELECT["en"].hypotheses[0].text
+    assert c.backend == "none" and c.confidence <= 0.3 and c.needs_confirm
+    assert "OPENAI_API_KEY" in caplog.text
+
+
+def _openai_client(monkeypatch, handler):
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr(config, "OPENAI_MODEL", "test-mini")
+    monkeypatch.setattr(backends, "_client", httpx.Client(transport=httpx.MockTransport(handler)))
+
+
+def _ok(content: dict) -> httpx.Response:
+    msg = {"role": "assistant", "content": json.dumps(content)}
+    return httpx.Response(200, json={"choices": [{"index": 0, "message": msg}]})
+
+
+def test_openai_request_shape(monkeypatch):
+    seen = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append((str(req.url), req.headers.get("authorization"), json.loads(req.content), req.extensions["timeout"]))
+        return _ok({"choice": 0, "edit": None, "confidence": 0.9})
+
+    _openai_client(monkeypatch, handler)
+    c = correct(SELECT["en"], backend="openai")
+    assert c.backend == "openai" and c.mode == "select" and not c.needs_confirm
+    url, auth, body, timeout = seen[0]
+    assert len(seen) == 1 and url == backends.OPENAI_URL and auth == "Bearer sk-test"
+    assert body["model"] == "test-mini" and body["temperature"] == 0
+    assert body["response_format"]["type"] == "json_schema"
+    assert body["response_format"]["json_schema"]["strict"] is True
+    assert body["response_format"]["json_schema"]["schema"] == SCHEMA_V2
+    assert [m["role"] for m in body["messages"]] == ["system", "user"]
+    assert timeout["read"] == 15.0
+    backends._client = None
+
+
+def test_openai_drops_rejected_temperature(monkeypatch):
+    bodies = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        body = json.loads(req.content)
+        bodies.append(body)
+        if "temperature" in body:
+            return httpx.Response(400, json={"error": {"message": "Unsupported value: 'temperature' does not support 0"}})
+        return _ok({"choice": 0, "edit": None, "confidence": 0.9})
+
+    _openai_client(monkeypatch, handler)
+    c = correct(SELECT["en"], backend="openai")
+    assert c.backend == "openai" and len(bodies) == 2 and "temperature" not in bodies[1]
+    backends._client = None
+
+
+def test_openai_http_error_falls_back(monkeypatch):
+    _openai_client(monkeypatch, lambda req: httpx.Response(401, json={"error": "bad key"}))
+    c = correct(SELECT["en"], backend="openai")
+    assert c.mode == "fallback_top1" and c.needs_confirm
+    backends._client = None
+
+
+def test_openai_model_resolution_order(monkeypatch):
+    pick = backends.pick_openai_model
+    assert pick({"gpt-4o", "gpt-6-luna", "gpt-5.6-luna", "gpt-5-nano"}) == "gpt-5.6-luna"
+    assert pick({"gpt-4o", "gpt-6-luna", "gpt-5-nano"}) == "gpt-6-luna"
+    assert pick({"gpt-4o", "gpt-7-luna", "gpt-7-luna-2026-01-01", "gpt-5-nano"}) == "gpt-7-luna"
+    assert pick({"gpt-4o", "gpt-4o-mini", "gpt-5-nano"}) == "gpt-5-nano"
+    assert pick({"gpt-4o"}) == backends.OPENAI_DEFAULT_MODEL
+    # via the /v1/models call, only when OPENAI_MODEL is empty
+    monkeypatch.setattr(config, "OPENAI_MODEL", "")
+    monkeypatch.setattr(backends, "_openai_model_cache", {})
+    listing = {"data": [{"id": "gpt-4o"}, {"id": "gpt-6-luna"}]}
+    monkeypatch.setattr(backends, "_client", httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=listing))))
+    assert backends.resolve_openai_model("k") == "gpt-6-luna"
+    monkeypatch.setattr(config, "OPENAI_MODEL", "pinned")
+    assert backends.resolve_openai_model("k") == "pinned"
+    backends._client = None
+
+
+def test_sarvam_uses_v2_schema_and_reply(monkeypatch):
+    seen = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(req.content)
+        return _ok({"choice": 1, "edit": None, "confidence": 0.9})
+
+    monkeypatch.setattr(config, "SARVAM_API_KEY", "sk_test")
+    monkeypatch.setattr(backends, "_client", httpx.Client(transport=httpx.MockTransport(handler)))
+    c = correct(SELECT["hi"], backend="sarvam")
+    assert c.backend == "sarvam" and c.source_rank == 1
+    assert seen["body"]["response_format"]["json_schema"]["schema"] == SCHEMA_V2
+    backends._client = None
+
+
+# ---- top_candidates -------------------------------------------------------------------------
+
+def _corr(sentence: str) -> Correction:
+    return Correction(sentence=sentence, confidence=0.5, mode="select", source_rank=0, needs_confirm=True,
+                      backend="ollama", timing=Timing(stage="correct", ms=0.0))
+
+
+def test_top_candidates_order_and_dedup():
+    asr = SELECT["en"]  # hyps 0 and 1 differ only by the final period
+    out = top_candidates(asr, _corr("I want the glass of water."))
+    assert out == ["I want the glass of water.", "I want a glass of water.", "Eye want a glass of water."]
+    assert top_candidates(asr, _corr("I want the glass of water."), k=1) == ["I want the glass of water."]
+    assert len(top_candidates(asr, _corr("I want the glass of water."), k=10)) == 4  # 5 hyps, 1 duplicate pair
+
+
+def test_top_candidates_sorted_by_score_and_edit_first():
+    asr = mk("en", [("low one", -1.0), ("best one", -0.1), ("mid one", -0.5)])
+    assert top_candidates(asr, _corr("Edited One")) == ["Edited One", "best one", "mid one"]
+    assert top_candidates(asr, _corr("BEST one!")) == ["BEST one!", "mid one", "low one"]
+
+
+@pytest.mark.parametrize("lang", ["hi", "ta"])
+def test_top_candidates_indic(lang):
+    asr = SELECT[lang]
+    out = top_candidates(asr, _corr(asr.hypotheses[0].text))
+    assert len(out) == 3 and out[0] == asr.hypotheses[0].text
+    assert len({normalize(t, lang) for t in out}) == 3
