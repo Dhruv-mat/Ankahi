@@ -269,3 +269,8 @@
 - Done since last check: nothing new (idle since the 19:21 update; v1 live, v2_xl candidate, all work pushed).
 - In progress: no LoRA training running (last job finished 18:57, no stall/crash). Pitch deck text not started yet.
 - Blockers: none. User-side: deck review, demo video, PIN rotation + flipping repo public.
+
+**29 Nov 20:11 IST**
+- Done since last check: nothing new (idle since 19:21, waiting on the user's go-ahead for the pitch deck text).
+- In progress: no LoRA training running (last job finished 18:57, no stall/crash).
+- Blockers: none technical. Waiting on user: go-ahead for deck text; deck review, demo video, PIN rotation + flipping repo public (deadline 30 Nov 23:59 IST).
