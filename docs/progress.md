@@ -259,3 +259,8 @@
 - Done since last check: Hindi corrector comparison committed (710f0c8; n=65 real hi, top-1 44.4 → Gemma v2 40.4 % WER, CI excludes 0; Sarvam-105B 42.5 %, not significantly different from Gemma → Gemma stays default; Hinglish v2h prompt worse, not default; Devanagari vocab biasing live, small n.s. gain). Fixed a test env leak. Backend restarted. **VAANI_HI_XL finished** (18:25, 3412 steps, best val_loss 0.1727, 122.6 min; Vaani val WER 25.6 → 19.8 %, use_adapter=True).
 - In progress: no LoRA training running (XL finished cleanly, no stall/crash). Next: personal Hindi adapter on top of VAANI_HI_XL, scored on the same 5-fold CV; replaces v1 for Hindi only if it beats v1 (52.5 %).
 - Blockers: none. User-side: pitch deck review, demo video, PIN rotation + flipping repo public.
+
+**29 Nov 19:21 IST**
+- Done since last check: v2_xl 5-fold CV (ad98ab5): personal Hindi LoRA on top of VAANI_HI_XL scored 49.7 % vs v1 52.5 % top-1 WER (CI [−11.2, +5.2], n.s.; best-of-5 worse, 41.5 vs 39.3 %). User decided: **v1 stays live**, v2_xl recorded as candidate in eval/model_registry.json.
+- In progress: no LoRA training running (last job cv_v2_xl fold4 finished 18:57, no stall/crash). Next: pitch deck text.
+- Blockers: none. User-side: deck review, demo video, PIN rotation + flipping repo public.
