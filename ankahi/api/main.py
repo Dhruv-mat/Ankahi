@@ -387,6 +387,18 @@ def register(
     return {"voice_id": voice_id}
 
 
+@protected.get("/voices/{voice_id}")
+def voice_meta(voice_id: str):
+    """Public voice metadata for the UI (who, relationship, consent by, label). No audio."""
+    _check_id(voice_id, "voice_id")
+    try:
+        return stages.voice_info(voice_id)
+    except StageUnavailable as e:
+        raise HTTPException(503, str(e)) from e
+    except (ValueError, FileNotFoundError, KeyError) as e:
+        raise HTTPException(404, "unknown voice") from e
+
+
 @protected.delete("/voices/{voice_id}")
 def revoke(voice_id: str):
     _check_id(voice_id, "voice_id")

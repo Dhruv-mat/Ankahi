@@ -1,4 +1,6 @@
 {
+  "functions": { "api/fallback/*.js": { "maxDuration": 30 } },
+  "rewrites": [{ "source": "/record", "destination": "/record.html" }, { "source": "/((?!api/|assets/|.*\\..*).*)", "destination": "/index.html" }],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ]

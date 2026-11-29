@@ -123,6 +123,10 @@ def fallback_mocked() -> dict[str, bool]:
     return _import("ankahi.fallback").mocked()
 
 
+def voice_info(voice_id: str) -> dict:
+    return _import("ankahi.tts").voice_info(voice_id)
+
+
 # ---------------------------------------------------------------- status
 
 

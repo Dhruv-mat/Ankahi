@@ -1,7 +1,7 @@
 // Ankahi single page: Talk (hold-to-talk, candidates, sentence, voice), Voice and consent, Developer view.
 
 import "./style.css";
-import { Api, FALLBACK_BASE, PRIMARY_BASE, TOKEN_KEY, type ConsentRecord, type Lang, type SpeakResult, type Timing, type UtteranceResponse } from "./api";
+import { Api, CLOUD_BASE, PRIMARY_BASE, TOKEN_KEY, type ConsentRecord, type Lang, type SpeakResult, type Timing, type UtteranceResponse } from "./api";
 import { getVisualVadState } from "./vad";
 
 const MAX_SECONDS = 30;
@@ -59,8 +59,27 @@ function pushHistory(s: string) {
 }
 function getVoiceId(): string | null { return localStorage.getItem(voiceKey()); }
 
+let voiceLabel = "";
+function voiceLabelKey() { return `ankahi.voicelabel.${userId()}`; }
+async function loadVoiceLabel() {
+  const vid = getVoiceId();
+  voiceLabel = vid ? (localStorage.getItem(voiceLabelKey()) || "") : "";
+  if (vid && !api.cloud && api.mode === "local") {
+    try {
+      const i = await api.voiceInfo(vid);
+      voiceLabel = i.label || "";
+      if (voiceLabel) localStorage.setItem(voiceLabelKey(), voiceLabel);
+    } catch { /* keep cached label */ }
+  }
+  refreshVoiceUi();
+}
+function thirdParty(): boolean {
+  try { return JSON.parse(localStorage.getItem(consentKey()) || "null")?.speaker_is_user === false; } catch { return false; }
+}
+
 function refreshVoiceUi() {
   const vid = getVoiceId();
+  $("voice-label").textContent = vid && voiceLabel ? voiceLabel : "";
   $("voice-current").textContent = vid ? `Voice registered (${vid})` : "No voice registered yet";
   $<HTMLButtonElement>("revoke").disabled = !vid;
   $("rerecord").textContent = vid ? "Re-record reference" : "Record a reference";
@@ -92,7 +111,7 @@ async function selectBackend() {
     setModeUi(h.mode, h.mock);
   } catch {
     // Desktop unreachable: use the fallback backend in fallback mode.
-    api = new Api(FALLBACK_BASE, "fallback");
+    api = new Api(CLOUD_BASE, "fallback", true);
     offline = true;
     try {
       const h = await api.health();
@@ -112,7 +131,7 @@ function setModeUi(mode: string, mock: boolean) {
   const b = $("banner");
   b.hidden = mode !== "fallback" && !mock;
   const parts: string[] = [];
-  if (mode === "fallback") parts.push(offline ? "Desktop offline: using the cloud fallback with a stock voice. It is not your voice." : "Fallback mode: stock voice, not your voice.");
+  if (mode === "fallback") parts.push(offline ? "Cloud fallback: stock voice, no cloning. Your audio goes to Sarvam, which may use it to train its models." : "Fallback mode: stock voice, not your voice.");
   if (mock) parts.push("Placeholder results (no cloud key configured).");
   b.textContent = parts.join(" ");
   $("dev-meta").dataset.mode = mode;
@@ -304,11 +323,12 @@ function speechStatusText(s: string): string {
 
 function updateSpeakButton() {
   $("speak").textContent = api.mode === "fallback" ? "Speak (stock voice)" : "Speak in my voice";
+  if (api.mode !== "fallback" && getVoiceId() && thirdParty() && voiceLabel) $("speak").textContent = `Speak in my voice (Speaking as: ${voiceLabel})`;
 }
 
 function renderDev(r: UtteranceResponse) {
   const c = r.correction;
-  $("dev-meta").textContent = `mode ${r.mode} | corrector ${c.backend}/${c.mode} | confidence ${c.confidence.toFixed(2)} | asr ${r.asr.model_id}${r.mock ? " | MOCK" : ""}`;
+  $("dev-meta").textContent = `mode ${r.mode} | corrector ${c.backend === "skip" ? "skip: Answered without LLM (guesses agreed)" : c.backend}/${c.mode} | confidence ${c.confidence.toFixed(2)} | asr ${r.asr.model_id}${r.mock ? " | MOCK" : ""}`;
   renderTimings(r.timings);
   $("dev-nbest").replaceChildren(...r.asr.hypotheses.map((h) => {
     const li = document.createElement("li");
@@ -386,18 +406,26 @@ async function registerVoice(ev: SubmitEvent) {
     purpose: PURPOSE,
     granted_at: new Date().toISOString(),
     revoked_at: null,
+    consent_given_by: "self",
   };
+  if (!consent.speaker_is_user) {
+    const rel = $<HTMLInputElement>("relationship").value.trim();
+    if (!consent.voice_owner_name || !rel) { status.textContent = "For someone else's voice, enter the owner's name and your relationship."; return; }
+    consent.consent_given_by = $<HTMLSelectElement>("consent-by").value as ConsentRecord["consent_given_by"];
+    consent.relationship = rel;
+  }
   status.textContent = "Registering voice (first time can take a minute)...";
   try {
     const { voice_id } = await api.registerVoice(file, $<HTMLTextAreaElement>("ref-text").value.trim(), consent);
     localStorage.setItem(voiceKey(), voice_id);
     localStorage.setItem(consentKey(), JSON.stringify(consent));
+    localStorage.removeItem(voiceLabelKey());
     status.textContent = "Voice registered.";
     $("consent-form").hidden = true;
   } catch (e) {
     status.textContent = String(e);
   }
-  refreshVoiceUi();
+  void loadVoiceLabel();
 }
 
 async function revokeVoice() {
@@ -493,6 +521,13 @@ devToggle.addEventListener("change", () => { localStorage.setItem("ankahi.dev", 
 applyDev();
 
 $<HTMLFormElement>("consent-form").addEventListener("submit", registerVoice);
+for (const r of document.querySelectorAll<HTMLInputElement>('input[name="speaker"]')) {
+  r.addEventListener("change", () => {
+    const other = document.querySelector<HTMLInputElement>('input[name="speaker"]:checked')?.value === "other";
+    $("other-fields").hidden = !other;
+    $<HTMLInputElement>("relationship").required = other;
+  });
+}
 $("revoke").addEventListener("click", revokeVoice);
 $<HTMLInputElement>("ref-file").addEventListener("change", async () => {
   const f = $<HTMLInputElement>("ref-file").files?.[0];

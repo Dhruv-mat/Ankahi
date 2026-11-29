@@ -80,8 +80,8 @@ The uvicorn server itself is not a service; start it (step 1) when you want the 
 2. Root directory: `web`. Framework preset: Vite (build `npm run build`, output `dist`).
 3. Environment variables (Production and Preview):
    - `VITE_API_BASE=https://api.ankahi.dhruvtoocool.in`
-   - `VITE_FALLBACK_API_BASE=https://api.ankahi.dhruvtoocool.in` (for now the same backend in
-     fallback mode; change it if the fallback is moved to a separate always-on host)
+   - `SARVAM_API_KEY` and `ANKAHI_API_TOKEN` (the same PIN as the desktop): server-side only, used by
+     the serverless fallback in `web/api/fallback/*`. Never prefix them with `VITE_`.
    `VITE_*` values are baked in at build time: redeploy after changing them. They are public, so
    never put keys in them.
 4. Deploy, then Project -> Settings -> Domains -> add `ankahi.dhruvtoocool.in`.
@@ -113,8 +113,14 @@ Add a Vercel preview URL here if you test previews. Restart uvicorn after changi
   TTS returns a short tone, and responses carry `"mock": true` plus a `mocked` map. `/health` shows
   the same. Add the key to `.env` to use the real API (the clients follow docs.sarvam.ai as of
   27 Nov 2026 but have not been run against the live API).
-- Frontend: on load it calls `/health` on `VITE_API_BASE`. If that fails it shows
-  "Desktop offline: fallback mode" and sends every request to `VITE_FALLBACK_API_BASE` with
-  `?mode=fallback`. Because both currently point at the desktop, a real "desktop off" fallback needs
-  the backend (in `ANKAHI_MODE=fallback`, CPU only) hosted somewhere always-on, e.g. a small VM or
-  Render/Fly instance; set `VITE_FALLBACK_API_BASE` to it and add its origin settings.
+- Frontend: on load it calls `/health` on `VITE_API_BASE`. If that fails it switches to the **cloud
+  fallback**: Vercel serverless functions on the page's own origin (`web/api/fallback/`, Node 20, no
+  torch): `POST /api/fallback/utterance` (multipart audio + lang -> Sarvam STT, one hypothesis, always
+  needs confirmation, no LLM call), `POST /api/fallback/speak` (Sarvam TTS, stock voice, engine
+  `sarvam_stock`, synthetic) and `GET /api/fallback/health`. Auth is `Authorization: Bearer <PIN>`
+  against `ANKAHI_API_TOKEN` (constant-time compare). A per-IP failure counter (10 failures / 10 min
+  -> 429) is kept in function memory: serverless instances do not share it, so it is best effort, not a
+  hard lockout; use a long PIN. The UI labels this mode "Cloud fallback: stock voice, no cloning".
+- **Privacy:** in the cloud fallback the audio and text go to Sarvam, whose terms (ToS section 17.5)
+  allow it to train on inputs. The UI banner says so. Local mode keeps everything on the desktop.
+- Tests: `cd web && npm test` (node:test, mocked fetch, no network).

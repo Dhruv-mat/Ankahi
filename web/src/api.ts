@@ -25,11 +25,14 @@ export interface Health {
 export interface ConsentRecord {
   user_id: string; voice_owner_name: string; speaker_is_user: boolean; purpose: string;
   granted_at: string; revoked_at?: string | null;
+  consent_given_by: "self" | "voice_owner" | "guardian"; relationship?: string | null;
 }
+export interface VoiceInfo { voice_id: string; label?: string | null; voice_owner_name?: string | null; speaker_is_user?: boolean }
 
 const env = import.meta.env;
 export const PRIMARY_BASE: string = (env.VITE_API_BASE || (env.DEV ? "http://localhost:8000" : window.location.origin)).replace(/\/$/, "");
-export const FALLBACK_BASE: string = (env.VITE_FALLBACK_API_BASE || PRIMARY_BASE).replace(/\/$/, "");
+// Cloud fallback = Vercel serverless functions on the page origin (/api/fallback/*), which call Sarvam.
+export const CLOUD_BASE: string = window.location.origin;
 
 // Shared API token (ANKAHI_API_TOKEN on the server). Typed into the page once and
 // kept in localStorage; never baked into the public bundle.
@@ -40,9 +43,10 @@ const authHeaders = (): Record<string, string> => {
 };
 
 export class Api {
-  constructor(public base: string, public mode: Mode) {}
+  constructor(public base: string, public mode: Mode, public cloud = false) {}
 
   private url(path: string): string {
+    if (this.cloud) return `${this.base}/api/fallback${path}`;
     const q = this.mode === "fallback" ? "?mode=fallback" : "";
     return `${this.base}/api/v1${path}${q}`;
   }
@@ -86,6 +90,10 @@ export class Api {
     fd.append("ref_text", refText);
     fd.append("consent", JSON.stringify(consent));
     return this.json(await fetch(this.url("/voices"), { method: "POST", body: fd, headers: authHeaders() }));
+  }
+
+  async voiceInfo(voiceId: string): Promise<VoiceInfo> {
+    return this.json(await fetch(this.url(`/voices/${encodeURIComponent(voiceId)}`), { headers: authHeaders() }));
   }
 
   async revokeVoice(voiceId: string): Promise<{ revoked: boolean }> {

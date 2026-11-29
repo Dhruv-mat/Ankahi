@@ -111,6 +111,7 @@
         <section class="card">
           <h2 class="label">Your voice</h2>
           <p id="voice-current" class="big"></p>
+          <p id="voice-label" class="muted"></p>
           <p class="muted">A voice is only cloned with the explicit consent of the person it belongs to. The reference recording stays on the desktop and can be deleted at any time.</p>
           <h3 class="label">Consent record</h3>
           <dl id="consent-view" class="kv"></dl>
@@ -123,10 +124,16 @@
 
         <form id="consent-form" class="card" hidden>
           <h2 class="label">Consent</h2>
-          <label class="field">Whose voice is this? (full name)<input id="owner" class="input" required /></label>
-          <div class="seg" role="radiogroup" aria-label="Whose voice">
-            <label><input type="radio" name="speaker" value="self" checked /><span>My own voice</span></label>
+          <div class="seg" role="radiogroup" aria-label="Whose voice is this?">
+            <label><input type="radio" name="speaker" value="self" checked /><span>Me</span></label>
             <label><input type="radio" name="speaker" value="other" /><span>Someone else</span></label>
+          </div>
+          <label class="field">Whose voice is this? Voice owner's name<input id="owner" class="input" required /></label>
+          <div id="other-fields" hidden>
+            <label class="field">Consent given by
+              <select id="consent-by" class="input"><option value="voice_owner">The voice owner</option><option value="guardian">A guardian of the voice owner</option></select>
+            </label>
+            <label class="field">Relationship to you (for example mother)<input id="relationship" class="input" /></label>
           </div>
           <p></p>
           <label class="check"><input type="checkbox" class="stmt" required /><span>I am this person, or I have their explicit permission to clone their voice.</span></label>
