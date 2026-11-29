@@ -28,6 +28,8 @@ dependencies = [
     "peft>=0.22.0",
     "scipy>=1.17.1",
     "six>=1.17.0",
+    "indic-nlp-library>=0.92",
+    "indic-transliteration>=2.3.83",
 ]
 
 [dependency-groups]

@@ -348,3 +348,48 @@ Test: `tests/test_asr_lora.py::test_alias_by_base_model`.
 
 **Caveats.** One simulated speaker; 22 train takes per language; val 5-6 clips; test 7-8 clips (so no significance except as noted); real dysarthria will differ. Vaani+personal inherits Vaani's unpunctuated Hindi label style
 (scoring normalises, the corrector works downstream). Not run: k-fold (val >= 5 clips, so not required), lr or epoch sweeps.
+
+## Hinglish-aware scoring
+
+Code: `ankahi/asr/hinglish.py`, entry points in `ankahi/asr/metrics.py` (`normalize(text, lang, level)`,
+`wer_indic`, `cer_indic`, `wer_translit`, `cer_translit`, `score_all`). Strict `normalize`/`wer`/`cer`
+are unchanged and remain the headline metric; the other levels are diagnostics to size the
+script/spelling artefact in Hinglish Hindi. Deps added: `indic-nlp-library`, `indic-transliteration`.
+
+**indic level** (strict, plus):
+1. indic-nlp-library normaliser (hi/ta): nukta composition, ZWJ/ZWNJ removal, candrabindu to anusvara.
+2. Zero-width characters removed (all languages). 3. Devanagari digits to ASCII.
+4. Nukta dropped (strict step). 5. Candrabindu ँ to anusvara ं.
+6. Homorganic nasal + virama + consonant to anusvara (संत = सन्त, कंबल = कम्बल, ठंड = ठण्ड).
+7. Vowel length ी/ि, ू/ु (and ई/इ, ऊ/उ) folded; ा/ै/ौ kept. 8. ॉ/ऑ to ो/ओ (डॉक्टर = डोक्टर).
+9. Word-final ये/यें to ए/एं after a vowel (बुलाइये = बुलाइए). Danda/punctuation: strict step.
+
+**translit level** (indic, then each token to `phonetic_key`, then WER/CER on the keys): number words to
+digits (चार = four = 4); Devanagari to ISO 15919 via `indic_transliteration`; final schwa and medial
+schwa (V C a C V) dropped; then s/sh/ś/ṣ to s, v/w, f/ph, j/z, c/k/q, aspirates lose h, dental/retroflex
+merged, nasal before consonant to n, every vowel run to a single "a", silent final e (time, phone, nurse),
+final -le to -al, "igh" to i, doubled letters collapsed. Consonants and vowel presence are kept, so
+पानी != पान, but वॉशरूम == washroom and टाइम == time.
+
+**Key validation** (hand-made, `tests/test_asr_hinglish.py`; 40 should-match pairs, 40 near-miss non-pairs;
+tuned on these lists, so in-sample and optimistic): recall 40/40 = 1.00, precision 40/47 = 0.85 (7 false
+merges: दवाई/दवा, टाइम/टीम, लग/लाग, सीने/सोने, water/waiter, time/tame, room/rum). All 7 are vowel-identity
+collapses, which the key gives up on purpose because Devanagari and English spell vowels incompatibly.
+Consequence: translit WER/CER are LOWER BOUNDS on the error (translit CER especially, since vowels are
+collapsed); use them to size the artefact, never as a headline number.
+
+**Artefact size** (`scripts/asr_hindi_metric_artefact.py` -> `logs/hindi_metric_artefact.json`; the 30 cached
+hi clips in `logs/real_nbest.jsonl`, mean of per-clip scores, 10 normal + 10 simulated slurred + 10 simulated
+whisper; `logs/personal_ablation.json` has no hypotheses so it cannot be re-scored). Illustration only.
+
+| top-1 | strict | indic | translit |
+|---|---|---|---|
+| WER | 0.369 | 0.357 | 0.340 |
+| CER | 0.273 | 0.260 | 0.207 |
+| oracle best-of-5 WER | 0.313 | 0.298 | 0.292 |
+| oracle best-of-5 CER | 0.218 | 0.207 | 0.162 |
+
+Normal clips: WER 0.038 -> 0.027 -> 0.027 (one spelling-only error removed in the small sample). The artefact is
+small against the real errors on slurred/whisper clips (0.785 -> 0.785 -> 0.757 slurred). The cached set is
+clean Devanagari references with Devanagari hypotheses, so it barely exercises the Latin-vs-Devanagari
+path; the user's own Hinglish recordings need the evaluator's official before/after.
