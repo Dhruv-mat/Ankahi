@@ -329,3 +329,8 @@
 - Done since last check: nothing new (idle since 01:11; v2 live, backend healthy, all work pushed).
 - In progress: no LoRA training running (last job finished 00:42, no stall/crash).
 - Blockers: none technical. Waiting on user: deck go-ahead, demo video, PIN rotation + flipping repo public (deadline today 23:59 IST).
+
+**30 Nov 02:10 IST** (overnight plan, see docs/overnight.md)
+- Done since last check: item 0: scripts/resume_overnight.ps1 + Task Scheduler job AnkahiResumeOvernight (every 30 min until 10:00, resumes `claude -c -p` headless only when no session is active), tested. Branch `overnight` + worktree ../Ankahi-overnight (own venv, data/models junctions).
+- In progress: item 1 (TORGO, v2 recipe on every dysarthric speaker). No LoRA training running yet.
+- Blockers: none.
