@@ -396,9 +396,12 @@ function renderCandidates() {
     const b = document.createElement("button");
     b.type = "button"; b.className = "cand"; b.setAttribute("role", "radio");
     b.setAttribute("aria-checked", String(i === picked));
-    const t = document.createElement("span"); t.textContent = text;
+    const t = document.createElement("span"); t.className = "cand-text"; t.textContent = text;
     b.append(t);
-    if (i === 0) { const chip = document.createElement("span"); chip.className = "chip"; chip.textContent = "Suggested"; b.append(chip); }
+    const tags = document.createElement("span"); tags.className = "cand-tags";
+    if (i === 0) { const chip = document.createElement("span"); chip.className = "chip"; chip.textContent = "Suggested"; tags.append(chip); }
+    if (i === picked) { const sel = document.createElement("span"); sel.className = "chip ok"; sel.textContent = "✓ Selected"; tags.append(sel); }
+    if (tags.childElementCount) b.append(tags);
     b.addEventListener("click", () => { picked = i; renderCandidates(); renderSentence(); });
     return b;
   }));

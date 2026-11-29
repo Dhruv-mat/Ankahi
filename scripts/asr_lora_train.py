@@ -234,6 +234,10 @@ def manifest_split(path: Path, split: str):
 
     m = pd.read_csv(path, keep_default_na=False)
     d = m[m["split"] == split].reset_index(drop=True)
+    if "parquet" in d.columns and "row" in d.columns:  # TORGO rows (audio inside parquet): Data() uses load_audio(df)
+        if "transcription" not in d.columns:
+            d["transcription"] = d["transcript"]
+        return d
     col = "wav" if "wav" in d.columns else "path"
     d["wav"] = [str(p) if Path(p).is_absolute() else str(ROOT / p) for p in d[col]]
     if "transcription" not in d.columns:

@@ -126,12 +126,15 @@ body::before {
   padding: 14px 22px; border-radius: 24px; border: 1px solid var(--line); background: var(--sec-bg); color: var(--sec-fg);
   font: inherit; font-size: 22px; font-weight: 300; cursor: pointer;
 }
-.cand[aria-checked="true"] { border: 2px solid var(--text); }
+.cand[aria-checked="true"] { border: 2px solid var(--text); padding: 13px 21px; }
+.cand-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.cand-tags { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.heard-empty, #heard-empty { font-size: 18px; margin: 0; }
 
 .sentence {
-  margin: 4px 0 8px; font-weight: 300; line-height: 1.25; font-size: clamp(32px, 4.2vw, 56px); overflow-wrap: anywhere;
+  margin: 4px 0 8px; min-height: 2.5em; font-weight: 300; line-height: 1.25; font-size: clamp(32px, 4.2vw, 56px); overflow-wrap: anywhere;
 }
-.sentence-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.sentence-row { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .gauge { position: relative; width: 72px; height: 72px; flex: none; }
 .gauge[hidden] { display: none; }
 .gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -148,9 +151,10 @@ body::before {
   background: var(--sec-bg); color: var(--sec-fg); font: inherit; margin-top: 6px;
 }
 textarea.input { resize: vertical; }
-.field { display: grid; gap: 2px; margin: 0 0 16px; color: var(--muted); font-size: 15px; }
+.field { display: grid; gap: 2px; min-width: 0; margin: 0 0 16px; color: var(--muted); font-size: 15px; }
 .check { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 14px; min-height: 48px; }
-.check input { width: 24px; height: 24px; flex: none; margin-top: 2px; accent-color: var(--primary-bg); }
+.check span { min-width: 0; overflow-wrap: anywhere; }
+.check input { width: 24px; height: 24px; flex: none; margin-top: 12px; accent-color: var(--primary-bg); }
 .player { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
 .player[hidden] { display: none; }
 .player audio { flex: 1 1 260px; min-width: 0; height: 48px; }
@@ -172,3 +176,23 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
 
 [data-motion="reduce"] *, [data-motion="reduce"] *::before { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+
+/* phone polish */
+@media (max-width: 480px) {
+  .app { padding-top: 12px; }
+  .card { padding: 18px; border-radius: 24px; }
+  .cand { font-size: 20px; padding: 12px 16px; gap: 10px; }
+  .cand[aria-checked="true"] { padding: 11px 15px; }
+  .cand-tags { flex-direction: row-reverse; flex-wrap: wrap; justify-content: flex-start; }
+  .cand { flex-wrap: wrap; }
+  .sentence-row { gap: 12px; }
+  .gauge { width: 56px; height: 56px; }
+  #consent-form .seg { display: flex; width: 100%; }
+  #consent-form .seg label { display: block; flex: 1; }
+  #consent-form .seg label span { width: 100%; padding: 0 12px; }
+  #consent-form .btn, #tab-voice .row .btn { width: 100%; white-space: normal; padding: 10px 20px; }
+  #consent-form .btn.primary { margin-top: 8px; }
+  #consent-form .input[type="file"] { padding: 10px 12px; max-width: 100%; }
+  .kv { grid-template-columns: 1fr; gap: 2px; }
+  .kv dd { margin-bottom: 8px; overflow-wrap: anywhere; }
+}
