@@ -114,3 +114,8 @@
 - Done since last check: nothing new (previous entry a minute ago).
 - In progress: SYN adapter at step 570/606 (epoch 2.8), train loss 0.079, best val loss 0.285, 15 min elapsed, progressing steadily: **not stalled, no crash** (one resume from checkpoint at 04:58, as designed). Stage-2 runs next; Hindi synthetic still queued (0 clips).
 - Blockers: none new.
+
+**29 Nov, 05:40 IST**
+- Done since last check: **all four overnight steps committed, reviewed and pushed.** Step 4 trained (3678d48) and scored on real TORGO (8315f0b): synthetic→real LoRA is worse than real-only (F03 28.2 vs 22.2 %, p=0.002; M01 52.9 vs 46.0 %, bootstrap p=0.016; 5-min case n.s.), so we keep real-only per-user adapters. docs/morning.md complete. 127/127 tests pass.
+- In progress: Hindi synthetic data. The previous voice agent stalled for ~1 h without starting, so it was stopped and a fresh one launched (IndicF5 for Hindi via the consent path). No LoRA training running (all runs DONE; last: SYN_F03_5min).
+- Blockers: none new (Indic Parler gate still 403 for `dhruvxxx`; MCP logins for the morning).
