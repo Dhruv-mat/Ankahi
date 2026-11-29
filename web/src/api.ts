@@ -8,7 +8,7 @@ export interface Hypothesis { text: string; score: number; rank: number }
 export interface ASRResult { lang: Lang; hypotheses: Hypothesis[]; model_id: string; adapter_id: string | null; timing: Timing }
 export interface Correction {
   sentence: string; confidence: number; mode: "select" | "edit" | "fallback_top1";
-  source_rank: number | null; needs_confirm: boolean; backend: "ollama" | "sarvam" | "none"; timing: Timing;
+  source_rank: number | null; needs_confirm: boolean; backend: "ollama" | "sarvam" | "openai" | "skip" | "none"; timing: Timing;
 }
 export interface SpeakResult {
   wav_b64: string; sample_rate: number; engine: "xtts_v2" | "indicf5" | "sarvam_stock";

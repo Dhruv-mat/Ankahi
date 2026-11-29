@@ -93,6 +93,17 @@ class FakeBackend:
         return self.reply
 
 
+@pytest.fixture(autouse=True)
+def _no_skip_by_default(monkeypatch):
+    """Existing tests exercise the LLM path on strongly agreeing canned lists; skip tests opt back in."""
+    monkeypatch.setattr(corr, "SKIP_AGREEMENT", 2.0)
+
+
+@pytest.fixture
+def skip_on(monkeypatch):
+    monkeypatch.setattr(corr, "SKIP_AGREEMENT", 0.85)
+
+
 @pytest.fixture
 def fake(monkeypatch):
     def _install(reply):
@@ -581,3 +592,69 @@ def test_top_candidates_indic(lang):
     out = top_candidates(asr, _corr(asr.hypotheses[0].text))
     assert len(out) == 3 and out[0] == asr.hypotheses[0].text
     assert len({normalize(t, lang) for t in out}) == 3
+
+
+# ---- skip-the-LLM + agreement-based confirm rule (29 Nov) --------------------------------------
+
+AGREE = {  # strongly agreeing, clean decodes
+    "en": mk("en", [("I need some water please.", -0.14), ("I need some water, please.", -0.20), ("I need some water please", -0.30)]),
+    "hi": mk("hi", [("मुझे पानी चाहिए", -0.20), ("मुझे पानी चाहिए।", -0.25), ("मुझे पानी चाहिए", -0.30)]),
+    "ta": mk("ta", [("எனக்கு தண்ணீர் வேண்டும்", -0.20), ("எனக்கு தண்ணீர் வேண்டும்.", -0.30)]),
+}
+
+
+class Boom:
+    name = "boom"
+    schema = None
+
+    def chat(self, messages):
+        raise AssertionError("LLM must not be called")
+
+
+@pytest.mark.parametrize("lang", ["en", "hi", "ta"])
+def test_skip_when_nbest_agree(skip_on, monkeypatch, lang):
+    monkeypatch.setattr(corr, "get_backend", lambda b, t: Boom())
+    asr = AGREE[lang]
+    assert corr.should_skip(asr)
+    c = correct(asr)
+    assert c.backend == "skip" and c.mode == "select" and c.source_rank == 0
+    assert c.sentence == asr.hypotheses[0].text and not c.needs_confirm
+
+
+def test_skip_still_snaps_vocab(skip_on, monkeypatch):
+    monkeypatch.setattr(corr, "get_backend", lambda b, t: Boom())
+    asr = mk("en", [("Please call Mira now.", -0.2), ("Please call Mira now", -0.25), ("Please call Mira now.", -0.3)])
+    c = correct(asr, [], ["Meera"])
+    assert c.backend == "skip" and "Meera" in c.sentence and c.mode == "edit" and c.source_rank is None
+
+
+def test_no_skip_when_disagree_low_score_or_loop(skip_on):
+    assert not corr.should_skip(GARBAGE["en"])
+    assert not corr.should_skip(mk("en", [("I need some water", -0.9), ("I need some water", -1.0)]))  # score floor
+    assert not corr.should_skip(mk("en", [("hmm", -3.17), ("hmm", -3.2)]))  # penalised loop stub
+    assert not corr.should_skip(mk("en", [("I want water", -0.1), ("send the nurse", -0.12), ("call my son now", -0.15)]))
+
+
+def test_skip_disabled_by_flag(skip_on, fake):
+    fb = fake({"sentence": AGREE["en"].hypotheses[0].text, "confidence": 0.9, "mode": "select", "source_rank": 0})
+    c = correct(AGREE["en"], skip=False)
+    assert c.backend == "ollama" and len(fb.calls) == 1
+
+
+def test_llm_edit_off_top1_forces_confirm(fake):
+    asr = mk("en", [("I need some water", -0.3), ("I need some waiter", -0.35), ("I need some water", -0.4)])
+    fake({"choice": 1, "edit": None, "confidence": 0.99})
+    c = correct(asr, [], [])
+    assert c.sentence == "I need some waiter" and c.needs_confirm
+
+
+def test_llm_confidence_alone_does_not_decide_confirm(fake):
+    asr = mk("en", [("I need some water", -0.3), ("I need some water.", -0.35), ("I need some water", -0.4)])
+    fake({"choice": 0, "edit": None, "confidence": 0.05})  # LLM unsure, n-best agree
+    assert not correct(asr, [], []).needs_confirm
+
+
+def test_low_agreement_confirms(fake):
+    asr = mk("en", [("I want water", -0.3), ("send the nurse now", -0.35), ("call my son", -0.4)])
+    fake({"choice": 0, "edit": None, "confidence": 0.99})
+    assert correct(asr, [], []).needs_confirm

@@ -80,7 +80,7 @@ class Correction(BaseModel):
     mode: Literal["select", "edit", "fallback_top1"]
     source_rank: int | None         # hypothesis chosen (select mode)
     needs_confirm: bool             # UI must ask the user before speaking
-    backend: Literal["ollama", "sarvam", "openai", "none"]
+    backend: Literal["ollama", "sarvam", "openai", "none", "skip"]  # "skip" = n-best agreed, LLM not called
     timing: Timing
 
 class ConsentRecord(BaseModel):

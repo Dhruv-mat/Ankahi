@@ -26,7 +26,6 @@ from ankahi.correct import backends
 from ankahi.correct.backends import BackendError, MockBackend, get_backend, ollama_warmup
 from ankahi.correct.prompt import DEFAULT_PROMPT_VERSION, build_messages, hypothesis_weights, schema_for
 from ankahi.correct.scoring import (
-    AGREEMENT_MIN,
     SUPPORT_MIN,
     ValidationError,
     agreement,
@@ -43,11 +42,16 @@ from ankahi.types import ASRResult, Correction
 
 log = logging.getLogger("ankahi.correct")
 
-CONFIRM_THRESHOLD = 0.6
+CONFIRM_THRESHOLD = 0.6  # legacy: no longer part of needs_confirm (LLM self-report is poorly calibrated)
+# Skip the LLM when the n-best strongly agree (docs/correction-notes.md, 29 Nov; logs/correct_tune.json).
+SKIP_AGREEMENT = 0.85  # score-weighted CER agreement of top-1 with the list; 0.80 already lost WER on the real clips
+SKIP_MIN_SCORE = -0.5  # top-1 mean token log-prob floor; loop-collapsed hypotheses sit below -3
+# Confirm when the (output's) agreement with the n-best is below this; picked by 5-fold/LOO CV on 60 real clips.
+CONFIRM_AGREEMENT = 0.6
 FALLBACK_MAX_CONF = 0.3
 MOCK_MAX_CONF = 0.3
 
-__all__ = ["correct", "correct_batch", "warmup", "top_candidates", "CONFIRM_THRESHOLD", "backends"]
+__all__ = ["correct", "should_skip", "correct_batch", "warmup", "top_candidates", "CONFIRM_THRESHOLD", "backends"]
 
 
 def warmup(backend: str = "ollama") -> bool:
@@ -119,10 +123,38 @@ def apply_vocab(sentence: str, vocab: list[str]) -> tuple[str, bool]:
     return " ".join(out), changed
 
 
-def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str, prompt_version: str) -> dict:
+def should_skip(asr: ASRResult) -> bool:
+    """True when the n-best strongly agree and top-1 decoded cleanly: the LLM adds latency, not accuracy."""
+    top = asr.hypotheses[0]
+    if top.score < SKIP_MIN_SCORE or top.score < LOW_ASR_SCORE:  # includes loop-collapsed (penalised) tops
+        return False
+    return agreement(top.text, asr) >= SKIP_AGREEMENT
+
+
+def _skip(asr: ASRResult, vocab: list[str], history: list[str], weights: list[float]) -> dict:
+    top = asr.hypotheses[0]
+    sentence, snapped = apply_vocab(top.text.strip(), vocab)
+    agree = agreement(sentence, asr)
+    supp = support(sentence, asr, history, vocab)
+    conf = blend(agree, agree, asr_quality(asr, weights), supp)
+    needs = agree < CONFIRM_AGREEMENT or supp < SUPPORT_MIN or top.score < LOW_ASR_SCORE
+    return dict(
+        sentence=sentence,
+        confidence=round(conf, 4),
+        mode="edit" if snapped else "select",
+        source_rank=None if snapped else top.rank,
+        needs_confirm=needs,
+        backend="skip",
+    )
+
+
+def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str, prompt_version: str, skip: bool = True) -> dict:
     hyps = asr.hypotheses
     weights = hypothesis_weights([h.score for h in hyps])
     be = get_backend(backend, hyps[0].text.strip())
+    # A mock backend (no key) means "not a real run": never skip, so the mock's must-confirm holds.
+    if skip and not isinstance(be, MockBackend) and should_skip(asr):
+        return _skip(asr, vocab, history, weights)
     be.schema = schema_for(prompt_version)
     messages = build_messages(asr, history, vocab, prompt_version)
     chosen = None  # v2: the hypothesis the LLM pointed at
@@ -150,6 +182,8 @@ def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str,
 
     # Reconcile mode/source_rank with what was actually returned.
     norm = normalize(sentence, asr.lang)
+    # LLM moved off top-1; taking the user's vocabulary spelling is not an "edit" worth confirming.
+    edited = norm != normalize(apply_vocab(hyps[0].text.strip(), vocab)[0], asr.lang)
     match = next((h for h in hyps if normalize(h.text, asr.lang) == norm), None)
     if match is not None:
         mode, source_rank, sentence = "select", match.rank, match.text.strip()
@@ -170,7 +204,8 @@ def _correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str,
     else:
         chosen_score = chosen.score if chosen is not None else max(h.score for h in hyps)
     low_asr = chosen_score < LOW_ASR_SCORE
-    needs_confirm = is_mock or conf < CONFIRM_THRESHOLD or agree < AGREEMENT_MIN or supp < SUPPORT_MIN or low_asr
+    # Agreement is the main signal; the LLM's self-confidence only feeds `confidence`.
+    needs_confirm = is_mock or agree < CONFIRM_AGREEMENT or supp < SUPPORT_MIN or low_asr or edited
     log.debug(
         "correct: mode=%s llm=%.2f agree=%.2f support=%.2f conf=%.2f", mode, llm_conf, agree, supp, conf
     )
@@ -190,15 +225,17 @@ def correct(
     vocab: list[str] | None = None,
     backend: str = "ollama",
     prompt_version: str = DEFAULT_PROMPT_VERSION,
+    skip: bool = True,
 ) -> Correction:
     """Turn an ASR n-best list into the intended sentence. Never raises for backend failures.
 
     backend: "ollama" | "sarvam" | "openai". prompt_version: "v2" (constrained pick, default) or "v1".
+    skip: when the n-best strongly agree (should_skip) return top-1 with no LLM call (backend "skip").
     """
     history = list(history or [])
     vocab = list(vocab or [])
     with timed("correct") as t:
-        fields = _correct(asr, history, vocab, backend, prompt_version)
+        fields = _correct(asr, history, vocab, backend, prompt_version, skip)
     return Correction(**fields, timing=t.timing)
 
 
