@@ -7,7 +7,7 @@
 > dysarthric, post-stroke or whispering users. Sections 1-2 are synthetic; section 3 is the author's own
 > real recordings (60 clips, one speaker, whisper/slurred acted); section 4 is real dysarthric speech (TORGO).
 
-Generated 2026-11-29 06:21 by `uv run python -m eval.run_all` from `logs/synth_nbest.jsonl`.
+Generated 2026-11-29 10:52 by `uv run python -m eval.run_all` from `logs/synth_nbest.jsonl`.
 Clips: 375 (64 FLEURS utterances x 5 conditions). Corrector: ok (ankahi.correct, backend=ollama, history=[], vocab=[]).
 
 ## Milestone sign-off (independent evaluator review, 2026-11-27; M2, M4, M5 updated 2026-11-28; M1, M2 real-clip evidence 2026-11-29; **post-guard re-evaluation of M1, M2, M5 on 2026-11-29; post-safety-fix check 2026-11-29**)
@@ -289,6 +289,89 @@ Sarvam STT round trip (real clips): hi: N=30, p50 353 ms, p95 459 ms; en: N=30, 
 
 Budget: 3 s end to end including VAD, TTS and network; only these two stages are shown. The first clip per language after a model swap can include CUDA warm-up.
 
+## Corrector comparison + patient-pick (real clips)
+
+> Real recordings, one speaker (the author) simulating impaired speech; N=10 per language x condition, 60 clips. Same cached guarded n-best for every corrector; prompt v2 (constrained pick), no history, no vocab, no reference text.
+
+> Cloud correctors (OpenAI, Sarvam) receive the transcript TEXT n-best (no audio, no reference). The Sarvam run is an informal comparison of Sarvam's own model (ToS 10.5(a)); its outputs are never used to train anything.
+
+Gap closed = (top-1 WER - corrected WER) / (top-1 WER - oracle WER), corpus-level word errors; n/a when top-1 equals oracle. Improved/worsened = clips whose WER went down/up vs top-1. Latency is the corrector stage only.
+
+### Overall and per language
+
+| Corrector | Scope | N | top-1 WER | oracle WER | corrected WER | gap closed | CER top-1 / corr / oracle | improved / worsened | needs_confirm | p50 ms | p95 ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Gemma 3 12B (local) | overall | 60 | 32.8% | 26.6% | 30.1% | 43% | 25.2 / 22.9 / 19.7% | 6 / 2 | 17% | 768 | 939 |
+| Gemma 3 12B (local) | hi/all | 30 | 37.6% | 32.3% | 36.0% | 30% | 28.2 / 26.2 / 23.1% | 4 / 2 | 13% | 777 | 938 |
+| Gemma 3 12B (local) | en/all | 30 | 27.9% | 20.8% | 24.0% | 54% | 22.5 / 20.0 / 16.6% | 2 / 0 | 20% | 763 | 885 |
+| gpt-5.6-luna (cloud) | overall | 60 | 32.8% | 26.6% | 30.9% | 30% | 25.2 / 23.8 / 19.7% | 3 / 0 | 27% | 990 | 1350 |
+| gpt-5.6-luna (cloud) | hi/all | 30 | 37.6% | 32.3% | 36.6% | 20% | 28.2 / 27.2 / 23.1% | 1 / 0 | 30% | 946 | 1288 |
+| gpt-5.6-luna (cloud) | en/all | 30 | 27.9% | 20.8% | 25.1% | 38% | 22.5 / 20.7 / 16.6% | 2 / 0 | 23% | 1027 | 1444 |
+| sarvam-105b (cloud) | overall | 60 | 32.8% | 26.6% | 30.6% | 35% | 25.2 / 22.7 / 19.7% | 5 / 0 | 18% | 231 | 311 |
+| sarvam-105b (cloud) | hi/all | 30 | 37.6% | 32.3% | 36.6% | 20% | 28.2 / 25.8 / 23.1% | 2 / 0 | 20% | 238 | 306 |
+| sarvam-105b (cloud) | en/all | 30 | 27.9% | 20.8% | 24.6% | 46% | 22.5 / 19.9 / 16.6% | 3 / 0 | 17% | 230 | 337 |
+| gpt-6-luna (cloud) | overall | 60 | 32.8% | 26.6% | 30.9% | 30% | 25.2 / 23.9 / 19.7% | 4 / 0 | 33% | 982 | 1232 |
+| gpt-6-luna (cloud) | hi/all | 30 | 37.6% | 32.3% | 35.5% | 40% | 28.2 / 26.8 / 23.1% | 3 / 0 | 40% | 996 | 1254 |
+| gpt-6-luna (cloud) | en/all | 30 | 27.9% | 20.8% | 26.2% | 23% | 22.5 / 21.3 / 16.6% | 1 / 0 | 27% | 978 | 1169 |
+
+### Per language x condition
+
+| Lang | Condition | N | top-1 WER | oracle WER | Gemma 3 12B (local) | gpt-5.6-luna (cloud) | sarvam-105b (cloud) | gpt-6-luna (cloud) |
+|---|---|---|---|---|---|---|---|---|
+| hi | normal | 10 | 4.8% | 3.2% | 6.5% (-100%; +0/-1; conf 0%) | 4.8% (0%; +0/-0; conf 0%) | 4.8% (0%; +0/-0; conf 0%) | 4.8% (0%; +0/-0; conf 0%) |
+| hi | whisper | 10 | 30.6% | 25.8% | 25.8% (100%; +2/-0; conf 0%) | 27.4% (67%; +1/-0; conf 20%) | 30.6% (0%; +0/-0; conf 0%) | 25.8% (100%; +2/-0; conf 20%) |
+| hi | slurred | 10 | 77.4% | 67.7% | 75.8% (17%; +2/-1; conf 40%) | 77.4% (0%; +0/-0; conf 70%) | 74.2% (33%; +2/-0; conf 60%) | 75.8% (17%; +1/-0; conf 100%) |
+| en | normal | 10 | 1.6% | 1.6% | 1.6% (n/a; +0/-0; conf 0%) | 1.6% (n/a; +0/-0; conf 0%) | 1.6% (n/a; +0/-0; conf 0%) | 1.6% (n/a; +0/-0; conf 10%) |
+| en | whisper | 10 | 16.4% | 6.6% | 8.2% (83%; +1/-0; conf 0%) | 16.4% (0%; +0/-0; conf 10%) | 16.4% (0%; +0/-0; conf 0%) | 16.4% (0%; +0/-0; conf 10%) |
+| en | slurred | 10 | 65.6% | 54.1% | 62.3% (29%; +1/-0; conf 60%) | 57.4% (71%; +2/-0; conf 60%) | 55.7% (86%; +3/-0; conf 50%) | 60.7% (43%; +1/-0; conf 60%) |
+
+Cell format: corrected WER (gap closed; +improved/-worsened clips; needs_confirm rate).
+
+### Patient-pick mode (top_candidates, k=3)
+
+Top-1 accuracy = the corrector's sentence is exactly right after normalisation (WER 0). Top-3 accuracy = any of the 3 candidates shown to the user is exactly right. `<=1` = at most one word error. ASR = raw top-1 exact rate, for reference.
+
+| Corrector | Scope | N | ASR top-1 exact | top-1 acc | top-3 acc | top-1 <=1 word | top-3 <=1 word |
+|---|---|---|---|---|---|---|---|
+| Gemma 3 12B (local) | hi/normal | 10 | 70% | 70% | 80% | 90% | 100% |
+| Gemma 3 12B (local) | hi/whisper | 10 | 40% | 40% | 40% | 60% | 60% |
+| Gemma 3 12B (local) | hi/slurred | 10 | 0% | 0% | 0% | 20% | 20% |
+| Gemma 3 12B (local) | hi/all | 30 | 37% | 37% | 40% | 57% | 60% |
+| Gemma 3 12B (local) | en/normal | 10 | 90% | 90% | 90% | 100% | 100% |
+| Gemma 3 12B (local) | en/whisper | 10 | 70% | 80% | 80% | 80% | 80% |
+| Gemma 3 12B (local) | en/slurred | 10 | 20% | 20% | 30% | 20% | 30% |
+| Gemma 3 12B (local) | en/all | 30 | 60% | 63% | 67% | 67% | 70% |
+| Gemma 3 12B (local) | overall | 60 | 48% | 50% | 53% | 62% | 65% |
+| gpt-5.6-luna (cloud) | hi/normal | 10 | 70% | 70% | 80% | 100% | 100% |
+| gpt-5.6-luna (cloud) | hi/whisper | 10 | 40% | 40% | 40% | 50% | 60% |
+| gpt-5.6-luna (cloud) | hi/slurred | 10 | 0% | 0% | 0% | 20% | 20% |
+| gpt-5.6-luna (cloud) | hi/all | 30 | 37% | 37% | 40% | 57% | 60% |
+| gpt-5.6-luna (cloud) | en/normal | 10 | 90% | 90% | 90% | 100% | 100% |
+| gpt-5.6-luna (cloud) | en/whisper | 10 | 70% | 70% | 80% | 70% | 80% |
+| gpt-5.6-luna (cloud) | en/slurred | 10 | 20% | 30% | 30% | 30% | 30% |
+| gpt-5.6-luna (cloud) | en/all | 30 | 60% | 63% | 67% | 67% | 70% |
+| gpt-5.6-luna (cloud) | overall | 60 | 48% | 50% | 53% | 62% | 65% |
+| sarvam-105b (cloud) | hi/normal | 10 | 70% | 70% | 80% | 100% | 100% |
+| sarvam-105b (cloud) | hi/whisper | 10 | 40% | 40% | 40% | 50% | 60% |
+| sarvam-105b (cloud) | hi/slurred | 10 | 0% | 0% | 0% | 20% | 20% |
+| sarvam-105b (cloud) | hi/all | 30 | 37% | 37% | 40% | 57% | 60% |
+| sarvam-105b (cloud) | en/normal | 10 | 90% | 90% | 90% | 100% | 100% |
+| sarvam-105b (cloud) | en/whisper | 10 | 70% | 70% | 80% | 70% | 80% |
+| sarvam-105b (cloud) | en/slurred | 10 | 20% | 20% | 30% | 30% | 30% |
+| sarvam-105b (cloud) | en/all | 30 | 60% | 60% | 67% | 67% | 70% |
+| sarvam-105b (cloud) | overall | 60 | 48% | 48% | 53% | 62% | 65% |
+| gpt-6-luna (cloud) | hi/normal | 10 | 70% | 70% | 80% | 100% | 100% |
+| gpt-6-luna (cloud) | hi/whisper | 10 | 40% | 40% | 40% | 60% | 60% |
+| gpt-6-luna (cloud) | hi/slurred | 10 | 0% | 0% | 0% | 20% | 20% |
+| gpt-6-luna (cloud) | hi/all | 30 | 37% | 37% | 40% | 60% | 60% |
+| gpt-6-luna (cloud) | en/normal | 10 | 90% | 90% | 90% | 100% | 100% |
+| gpt-6-luna (cloud) | en/whisper | 10 | 70% | 70% | 80% | 70% | 80% |
+| gpt-6-luna (cloud) | en/slurred | 10 | 20% | 30% | 30% | 30% | 30% |
+| gpt-6-luna (cloud) | en/all | 30 | 60% | 63% | 67% | 67% | 70% |
+| gpt-6-luna (cloud) | overall | 60 | 48% | 50% | 53% | 63% | 65% |
+
+**Recommendation:** keep Gemma 3 12B (local) as the default: best overall gap closed (43% vs 30% gpt-5.6-luna, 30% gpt-6-luna, 35% sarvam-105b) at ~0.8 s p50, free and with no transcript leaving the machine; sarvam-105b (35%, ~0.23 s) is the cloud fallback when the desktop is off. Differences are 2-3 clips on N=60 and are not statistically significant; no corrector closes more than about half of the gap.
+
 ### Pre-guard vs guarded decoder (real clips)
 
 Same 60 clips decoded before the repetition/length guard (commit ea50ccf; archived in `logs/pre_guard/`) and after it (fresh caches). WER/CER in %, corpus-level; `loop clips` = top-1 with >= 2x the reference words or >= 3 extra words. Sarvam is unaffected by the guard and is not repeated here.
@@ -432,9 +515,9 @@ Source: logs/timings.jsonl (per-stage records pooled over all runs so far: bench
 
 | stage | N | p50 ms | p95 ms |
 |---|---:|---:|---:|
-| asr | 6011 | 154 | 4056 |
-| correct | 2496 | 1188 | 2977 |
-| tts | 1509 | 2766 | 6310 |
+| asr | 6055 | 155 | 4061 |
+| correct | 3034 | 1133 | 2873 |
+| tts | 1551 | 2756 | 6296 |
 
 No end-to-end `total` measurements yet, so the 3 s budget cannot be checked; stage
 numbers above are pooled across heterogeneous runs.

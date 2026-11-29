@@ -26,7 +26,7 @@ from ankahi.asr.metrics import cer, normalize, oracle, wer
 from eval import baseline_report as br
 from eval import guard_compare as gc
 from eval import loop_scan
-from eval import synthds
+from eval import corrector_cmp, synthds
 from eval import baselines, cache_real, real_report
 from eval.cache_nbest import CACHE, MANIFEST, load_cache, load_manifest
 from eval.degrade import CONDITIONS
@@ -474,6 +474,7 @@ def write_md(results: dict) -> None:
     L += [""]
     if results.get("real_asr"):
         L += real_report.section(results["real_asr"], results["meta"]["real"], results.get("sarvam_latency_real") or {})
+        L += corrector_cmp.section(results.get("corrector_cmp") or {}, results.get("patient_pick") or {}, corrector_cmp.RECOMMENDATION)
         gcr = (results.get("guard_compare") or {}).get("real")
         if gcr:
             L += ["### Pre-guard vs guarded decoder (real clips)", "",
@@ -633,6 +634,11 @@ def main() -> None:
     results["real_asr"] = real_report.build(summarise)
     results["meta"]["real"] = {"label": real_report.LABEL, "n_clips": sum(r["n"] for r in results["real_asr"]),
                                "status": real_status}
+    try:  # corrector comparison + patient-pick: scored from logs/corr_cmp_*.jsonl (eval.corrector_cmp run <backend>)
+        results.update(corrector_cmp.build())
+    except Exception as e:  # noqa: BLE001
+        results["corrector_cmp"], results["patient_pick"] = {}, {}
+        print(f"corrector_cmp failed: {type(e).__name__}: {e}", flush=True)
     results["guard_compare"] = {}
     for k, fn in (("real", lambda: gc.real(summarise)), ("synth", lambda: gc.synth(summarise, manifest)), ("torgo", gc.torgo)):
         try:
