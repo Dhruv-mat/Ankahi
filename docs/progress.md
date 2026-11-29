@@ -174,3 +174,8 @@
 - Done since last check: nothing new (overnight plan complete; see docs/morning.md).
 - In progress: nothing running. No LoRA training (last entry: ABLATION DRIVER FINISHED, 05:26). Tunnel/backend up (HTTP 200).
 - Blockers: unchanged, on the user (Indic Parler access for `dhruvxxx`, Vercel/Cloudflare logins, listen checks, consent screen).
+
+**29 Nov, 10:41 IST**
+- Done since last check: Sunday plan started under the $50 budget rules (CLAUDE.md, 1bd68c6); OPENAI_API_KEY/OPENAI_MODEL placeholders added (c0ab1fb); user prefers the OpenAI "luna" model (then "tera"), to be verified against the account's model list.
+- In progress: task 1, a correction-engineer building the constrained pick-from-n-best prompt (v2), OpenAI + Sarvam-105B backends and top-3 patient-pick candidates. No LoRA training running (all runs DONE, last 05:26).
+- Blockers: OPENAI_API_KEY is empty in .env (needed for the OpenAI column); Vercel/Cloudflare logins for deploy.
