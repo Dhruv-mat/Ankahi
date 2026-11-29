@@ -13,7 +13,7 @@ interface Job {
   wav: Blob; video?: Blob; fields: Record<string, string>;
   url?: string; // personalise / phrase bank: one request with audio + video; absent = the original two-step eval upload
 }
-type Mode = "all" | "personal" | "phrase" | "eval";
+type Mode = "all" | "personal" | "personal_hi" | "phrase" | "eval";
 /** One take of any session type. `fields` go to the server verbatim (reference = Devanagari/English, never the Roman display form). */
 interface Item { key: string; lang: string; instr: string; sentence: string; meaning: string; fields: Record<string, string>; url?: string }
 interface PersonalTake { n: number; lang: string; text: string; roman: string; meaning: string; sentence_id: string }
@@ -420,6 +420,7 @@ const DESC: Record<Mode, string> = {
   all: "150 everyday sentences, then 30 short phrases x 2 takes = 210 takes, all MUMBLED. Resumes where you left off.",
   eval: "10 Hindi + 10 English sentences, each normal, whispered and slurred, then a voice paragraph.",
   personal: "Only the 150 everyday sentences (Hindi shown in Roman letters), all mumbled.",
+  personal_hi: "Hindi only: the remaining Hindi everyday sentences (shown in Roman letters), all mumbled. ~30 more gets you to ~5 min of Hindi.",
   phrase: "Default now: the 30 short phrases, each 2 times, mumbled with real lip movement.",
 };
 const sessionEl = $<HTMLSelectElement>("session");
@@ -430,7 +431,7 @@ function syncSession(): void {
   localStorage.setItem(SESSION_KEY, mode);
   $("session-desc").textContent = DESC[mode];
   $("setup").hidden = mode === "eval";
-  $<HTMLButtonElement>("start").textContent = mode === "eval" ? "Start session" : mode === "all" ? "Start recording (210 takes)" : mode === "personal" ? "Start Personalise" : "Start Phrase bank";
+  $<HTMLButtonElement>("start").textContent = mode === "eval" ? "Start session" : mode === "all" ? "Start recording (210 takes)" : mode === "personal" || mode === "personal_hi" ? "Start Personalise" : "Start Phrase bank";
 }
 sessionEl.addEventListener("change", syncSession);
 syncSession();
@@ -647,9 +648,10 @@ async function loadSession(): Promise<void> {
   const q = new URLSearchParams({ name: s.name, family: s.family, mix: s.mix }).toString();
   const who = { name: s.name, family: s.family, mix: s.mix };
   items = [];
-  if (mode === "all" || mode === "personal") {
+  if (mode === "all" || mode === "personal" || mode === "personal_hi") {
     const j = await apiJson<{ takes: PersonalTake[] }>(`/record/personal/session?${q}`);
-    items.push(...j.takes.map((t) => ({
+    const takes = mode === "personal_hi" ? j.takes.filter((t) => t.lang === "hi") : j.takes;
+    items.push(...takes.map((t) => ({
       key: `p:${t.n}`, lang: t.lang, instr: MUMBLE_SAY, sentence: t.roman, meaning: t.lang === "hi" ? t.meaning : "",
       url: "/record/personal/take",
       fields: { lang: t.lang, n: String(t.n), reference: t.text, roman: t.roman, ...who },
