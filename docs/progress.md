@@ -254,3 +254,8 @@
 - Done since last check: v1 5-fold CV scores committed (1777031; en personal 58.1→48.1 % WER, CI excludes 0; hi Vaani+personal 55.2→52.5 %, n.s.). Docker deliverable pushed (8e634e5): `docker compose up` serves the app on :3000 with no .env, fallback mode + "Key not set" banner, verified judge-style.
 - In progress: **VAANI_HI_XL: 18:11:03 step 2790/3412 ep 1.64 loss 0.1983, best val 0.1739. Healthy, not stalled (log updating every ~30 s, 622 steps left at ~3 s/step, ETA ~18:45 IST).** Hindi corrector comparison (Gemma vs Sarvam-105B, Hinglish prompt) agent still running.
 - Blockers: none for running jobs. User-side: pitch deck review, demo video, PIN rotation + flipping repo public.
+
+**29 Nov 18:41 IST**
+- Done since last check: Hindi corrector comparison committed (710f0c8; n=65 real hi, top-1 44.4 → Gemma v2 40.4 % WER, CI excludes 0; Sarvam-105B 42.5 %, not significantly different from Gemma → Gemma stays default; Hinglish v2h prompt worse, not default; Devanagari vocab biasing live, small n.s. gain). Fixed a test env leak. Backend restarted. **VAANI_HI_XL finished** (18:25, 3412 steps, best val_loss 0.1727, 122.6 min; Vaani val WER 25.6 → 19.8 %, use_adapter=True).
+- In progress: no LoRA training running (XL finished cleanly, no stall/crash). Next: personal Hindi adapter on top of VAANI_HI_XL, scored on the same 5-fold CV; replaces v1 for Hindi only if it beats v1 (52.5 %).
+- Blockers: none. User-side: pitch deck review, demo video, PIN rotation + flipping repo public.
