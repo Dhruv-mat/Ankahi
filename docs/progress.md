@@ -274,3 +274,8 @@
 - Done since last check: nothing new (idle since 19:21, waiting on the user's go-ahead for the pitch deck text).
 - In progress: no LoRA training running (last job finished 18:57, no stall/crash).
 - Blockers: none technical. Waiting on user: go-ahead for deck text; deck review, demo video, PIN rotation + flipping repo public (deadline 30 Nov 23:59 IST).
+
+**29 Nov 20:41 IST**
+- Done since last check: full status check: prod site, tunnel, backend (local), Ollama, Auto-AVSR worker all healthy (HTTP 200). No code changes.
+- In progress: no LoRA training running (last job finished 18:57, no stall/crash). Deck text awaiting user "go".
+- Blockers: none technical. Waiting on user: deck go-ahead, demo video, PIN rotation + flipping repo public (deadline 30 Nov 23:59 IST).
