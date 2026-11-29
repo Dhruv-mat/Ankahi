@@ -314,3 +314,8 @@
 - Done since last check: English sweep finished (layers 8/32 both worse than 16; en leader r16 + aug + lr 2e-4, 34.3 % top-1). **Hindi seeds (XL + aug + lr 2e-4): seed 1234 42.1 %, seed 1 40.4 %, seed 2 44.8 % top-1 (spread ~4 pts); exact 3-seed average 39.9 % top-1 / 38.3 % best-of-3 vs v1 52.5 / 43.2 %, Δ −12.6 pts, CI [−19.9, −6.2].**
 - In progress: **en seed 1, fold 0: step 126/136, loss 0.535 (00:11:15). Healthy, not stalled, 0 sweep crashes.** Then en seed 2 + average, final phase (only if new takes), report. No new Personalise takes (70).
 - Blockers: none. User-side: optional new Personalise takes before ~03:00; deck go-ahead, demo video, PIN rotation + repo public.
+
+**30 Nov 00:41 IST**
+- Done since last check: **overnight sweep FINISHED 00:32** (docs/asr-sweep.md, logs/cv_sweep.json); no new takes, so no final phase. 3-seed exact averages on the v1 5-fold CV (35 real takes/lang): **hi 39.9 % top-1 / 38.2 % best-of-3 (v1 52.5 / 43.2 %, Δ −12.6, CI [−19.9, −6.2]); en 33.8 % / 26.2 % (v1 48.1 / 37.6 %, Δ −14.3, CI [−23.9, −5.7])**. Both reliably better → promote the averages (not the lucky best en seed, 30.9 %; seeds span 30.9-41.9 %). en meets the 35 % target, hi does not.
+- In progress: **v2 production adapters (same train/dev split as v1, 3 seeds + average): hi seeds done (best val_loss 0.785 / 0.815 / 0.742), en seeds 1234 + 1 done; en seed 2 at step 68/136, loss 1.165 (00:41:13). Healthy, not stalled, no crashes.** Then held-out sanity check, switch "dhruv" alias to v2 (v1 frozen for rollback), registry + tag models-v2, backend restart.
+- Blockers: none. User-side: deck go-ahead, demo video, PIN rotation + repo public.
