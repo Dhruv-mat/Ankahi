@@ -2,7 +2,7 @@
 
 import "./style.css";
 import { Api, CLOUD_BASE, PRIMARY_BASE, TOKEN_KEY, type ConsentRecord, type Lang, type SpeakResult, type Timing, type UtteranceResponse } from "./api";
-import { getVisualVadState } from "./vad";
+import { getVisualVadState, startVad, stopVad, cameraActive, cameraAvailable, setLipCheck, beginActivity, endActivity } from "./vad";
 
 const MAX_SECONDS = 30;
 const HOLD_MS = 350; // a press shorter than this is a tap (toggle mode)
@@ -169,9 +169,87 @@ function setLevel(l: number) {
 
 function refreshVad() {
   const s = getVisualVadState();
-  if (s === "speaking") setChip($("vad-chip"), "ok", "lips", "Lips detected");
-  else if (s === "silent") setChip($("vad-chip"), "", "lips", "Lips still");
-  else setChip($("vad-chip"), "warn", "off", "Camera off");
+  const chip = $("vad-chip");
+  if (s === "speaking") setChip(chip, "ok", "lips", "Lips moving");
+  else if (s === "silent") setChip(chip, "", "lips", "Lips still");
+  else if (s === "no_face") setChip(chip, "warn", "warn", "No face");
+  else setChip(chip, "", "off", "Camera off");
+}
+
+// ---------------------------------------------------------------- lip check (camera, local only)
+
+const LIP_PAD_MS = 300, LIP_MIN_MS = 300;
+let lipOn = localStorage.getItem("ankahi.lipcheck") !== "off";
+let camAvailable = true;
+let camAsked = false;
+
+async function initLipUi() {
+  const box = $<HTMLInputElement>("lipcheck");
+  camAvailable = await cameraAvailable();
+  const sync = () => {
+    box.checked = lipOn && camAvailable;
+    box.disabled = !camAvailable;
+    $("lipcheck-note").textContent = camAvailable ? "" : "No camera found, so lip check is off.";
+    setLipCheck(box.checked);
+  };
+  box.addEventListener("change", () => {
+    lipOn = box.checked;
+    localStorage.setItem("ankahi.lipcheck", lipOn ? "on" : "off");
+    sync();
+    if (lipOn && !cameraActive()) camAsked = false;
+  });
+  sync();
+  // Start the camera at load only if permission was already granted earlier.
+  try {
+    const p = await navigator.permissions.query({ name: "camera" as PermissionName });
+    if (p.state === "granted" && lipOn && camAvailable) {
+      startVad(await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, frameRate: 30 } })).then(() => { /* ok */ });
+    }
+  } catch { /* permissions API unsupported: ask on first press */ }
+}
+
+/** Mic (+ camera once, in the same prompt). Returns the audio-only stream for recording. */
+async function getMicAndCamera(): Promise<MediaStream> {
+  const audio = { channelCount: 1, sampleRate: 16000, echoCancellation: true, noiseSuppression: true };
+  if (lipOn && camAvailable && !cameraActive() && !camAsked) {
+    camAsked = true;
+    try {
+      const both = await navigator.mediaDevices.getUserMedia({ audio, video: { width: 640, height: 480, frameRate: 30 } });
+      const vt = both.getVideoTracks();
+      const mic = new MediaStream(both.getAudioTracks());
+      await startVad(new MediaStream(vt));
+      return mic;
+    } catch {
+      camAvailable = false;
+      ($("lipcheck") as HTMLInputElement).disabled = true; ($("lipcheck") as HTMLInputElement).checked = false;
+      $("lipcheck-note").textContent = "Camera not available, so lip check is off.";
+      setLipCheck(false);
+    }
+  }
+  return navigator.mediaDevices.getUserMedia({ audio });
+}
+
+function encodeWav(x: Float32Array, sr: number): Blob {
+  const buf = new ArrayBuffer(44 + x.length * 2), v = new DataView(buf);
+  const w = (o: number, t: string) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + x.length * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+/** Keep only [startMs - pad, endMs + pad] of the recording (ms from recording start). */
+async function trimAudio(blob: Blob, startMs: number, endMs: number): Promise<Blob> {
+  try {
+    const ctx = new AudioContext({ sampleRate: 16000 });
+    const dec = await ctx.decodeAudioData(await blob.arrayBuffer());
+    ctx.close().catch(() => { /* ignore */ });
+    const sr = dec.sampleRate, ch = dec.getChannelData(0);
+    const a = Math.max(0, Math.floor((startMs - LIP_PAD_MS) / 1000 * sr));
+    const b = Math.min(ch.length, Math.ceil((endMs + LIP_PAD_MS) / 1000 * sr));
+    return b > a ? encodeWav(ch.slice(a, b), sr) : blob;
+  } catch { return blob; }
 }
 
 // ---------------------------------------------------------------- recording (hold, or tap to toggle)
@@ -198,27 +276,31 @@ function setMicUi(on: boolean) {
 
 async function startRecording() {
   showError("");
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { channelCount: 1, sampleRate: 16000, echoCancellation: true, noiseSuppression: true },
-  });
+  const stream = await getMicAndCamera();
   const mime = pickMime();
   const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
   const chunks: Blob[] = [];
-  let lipActiveChunks = 0;
-  rec.ondataavailable = (e) => {
-    if (e.data.size) chunks.push(e.data);
-    // Visual VAD hook: audio is only sent when the lips moved.
-    if (getVisualVadState() === "speaking") lipActiveChunks++;
-  };
+  const gated = lipOn && cameraActive();
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
   rec.onstop = async () => {
     stream.getTracks().forEach((t) => t.stop());
     stopMeter();
     window.clearTimeout(stopTimer);
     setMicUi(false);
-    if (lipActiveChunks === 0) { $("rec-status").textContent = "No lip movement seen; nothing sent."; return; }
-    await sendUtterance(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
+    let out = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+    if (gated) {
+      const act = endActivity();
+      if (act.covered < LIP_MIN_MS) {
+        $("rec-status").textContent = "";
+        showError("We didn't see your lips move. Try again facing the camera, or turn off lip check.");
+        return;
+      }
+      out = await trimAudio(out, act.start - actStart, act.end - actStart);
+    }
+    await sendUtterance(out);
   };
   rec.start(250);
+  const actStart = gated ? beginActivity() : 0;
   recorder = rec;
   startMeter(stream);
   setMicUi(true);
@@ -539,6 +621,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.register("/sw.js").catch(() => { /* PWA is optional */ });
 }
 
+void initLipUi();
 refreshVad();
 window.setInterval(refreshVad, 500);
 refreshVoiceUi();
