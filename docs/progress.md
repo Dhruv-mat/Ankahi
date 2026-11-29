@@ -204,3 +204,8 @@
 - Done since last check: real lip VAD (6f00770); Vercel frontend live at https://ankahi.dhruvtoocool.in (647c4c6); PIN-missing UX fix; Gemma→OpenAI cloud retry (a7e6fff). Confirmed the user's "uh-huh" came from the LOCAL path (turbo, en; LLM skipped because all beams agreed on the filler).
 - In progress: (1) Personalise + Phrase-bank recording sessions with framing guide; (2) Vaani licence/download/stage-1 LoRA in the background; (3) Ubuntu install in WSL2 for Auto-AVSR. LoRA: latest log line "2026-11-29 05:26:45 ABLATION DRIVER FINISHED".
 - Blockers: user to record once the sessions are ready; possible Vaani terms to accept; spend tracking (user to check the console; $230 threshold).
+
+**29 Nov, 13:41 IST**
+- Done since last check: Personalise (200 mumbled sentences) + Phrase-bank (30 × 3 styles) recording sessions with framing guide, live at /record (775ce86); Ubuntu 22.04 in WSL2 with GPU visible.
+- In progress: Auto-AVSR setup in WSL2; hallucination guard + biasing + word-level confidence; **Vaani stage-1 LoRA training: step 430/1290 (epoch 1.0), train loss 0.226, val loss 0.186 (new best), 17 min elapsed: healthy, not stalled.**
+- Blockers: the user's Personalise + Phrase-bank recordings (0 takes so far); spend check against the $230 threshold.
