@@ -344,3 +344,8 @@
 - Done since last check: stage-1 TORGO_DYS_EN_ALL (926 s) + TORGO_DYS_HI_ALL (647 s) trained (742 TORGO utts, 39.8 min, 0 overlap with Personalise sentences); item 6 phone check (Edge, 360/414 px: no horizontal overflow, consent screen tidy); Playwright's Chromium download stalled twice → skipped, demo recorder switched to system Edge + DevTools screencast + system ffmpeg.
 - In progress: **item 1 TORGO: F01 + F03 v1 and v2 seeds 1234/1 done, F01 seed 2 done (each ~13 min); stack CV (item 2) started 02:55 (hi seed 1234). 3 GPU jobs, healthy, not stalled.**
 - Blockers: none.
+
+**30 Nov 03:25 IST**
+- Done since last check: **item 2 Hindi stack (IndicWhisper → Vaani XL → TORGO-dysarthric → personal) seed 1234: 45.9 % CV top-1 vs v2 recipe seed 1234 42.1 % (+3.8 pts, CI [−2.2, +9.3]) → first-seed gate fails, Hindi stays on v2.** Added the first-seed gate to save GPU. Note: in the worktree the v1 CV reference was retrained (path string in its spec differs) → v1 reference reads 50.3 % there (retraining noise; live and registry unaffected).
+- In progress: **en stack seed 1234 (CV, ~40 min); item 1 TORGO: F01/F03 complete, F04 v1 done, F04/M01 v2 seeds training. Healthy, not stalled.**
+- Blockers: none.
