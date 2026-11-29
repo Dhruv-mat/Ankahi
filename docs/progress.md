@@ -224,3 +224,8 @@
 - Done since last check: hallucination guard + biasing + word confidence (144777f); recorder rebuilt to spec (default 240-take flow: 150 new mumbled sentences with 20 % held out + the user's 30 phrases × 3 mumbled takes, build stamp v2026-11-29b), browser-tested and live on the backend and https://ankahi.dhruvtoocool.in/record (e9c117f).
 - In progress: **Vaani stage-1 finished (not crashed): stopped at its 85-min wall cap after 875/1290 steps, best val loss 0.1805, peak 3.8 GB.** Remaining: dev WER base vs Vaani + docs. Next: router, eval harness.
 - Blockers: the user's recordings (0 of 240 takes so far).
+
+**29 Nov, 15:42 IST**
+- Done since last check: router + confidence-aware v3 prompt (v3 not default until compared) + optional video for matching (4fc8a86); phrase bank switched to 2 takes per phrase and made the default session (v2026-11-29c, live on Vercel + backend); orphaned GPU decode job stopped.
+- In progress: personal LoRA on the user's 70 Personalise takes (lower encoder; hi base + Vaani+personal, en), with a held-out ablation; Vaani dev evaluation finishing. **No personal training has logged a step yet (waiting for GPU memory); Vaani stage-1 finished earlier (best val 0.1805).**
+- Blockers: the user's Phrase-bank recordings (0 of 60 so far).
