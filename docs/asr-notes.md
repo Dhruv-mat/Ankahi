@@ -415,3 +415,36 @@ Normal clips: WER 0.038 -> 0.027 -> 0.027 (one spelling-only error removed in th
 small against the real errors on slurred/whisper clips (0.785 -> 0.785 -> 0.757 slurred). The cached set is
 clean Devanagari references with Devanagari hypotheses, so it barely exercises the Latin-vs-Devanagari
 path; the user's own Hinglish recordings need the evaluator's official before/after.
+
+## 5-fold CV (v1 baseline)
+
+`eval/cv_personal.py --config v1`, run 2026-11-29T17:07:51. Folds `eval/cv_folds.json` (sha256 `4758aa5aa781926c`): 5 per language, split by sentence, stratified by category, seed 20261129. Each fold adapter is trained on the other 4 folds (a sentence-disjoint ~20 % carve-out of those is the early-stopping dev set), scored once on its held-out fold with the guarded decoder (n-best 5); the 5 folds pool to every take. Numbers are WER/CER in % (lower is better); [..] is the paired-bootstrap 95 % CI of the difference to base in points (sentences resampled, 10000 resamples; negative = better). These are the user's simulated mumbled takes (single speaker), so the sample is small and CIs are wide.
+
+### hi: 35 takes, 35 sentences; per-fold takes [7, 7, 7, 7, 7]
+
+| row | WER strict | WER translit | CER strict | CER translit | best-of-5 WER strict | best-of-5 WER translit | better/worse/same (WER strict) |
+|---|---|---|---|---|---|---|---|
+| base | 55.2 | 51.4 | 39.4 | 30.4 | 46.5 | 42.6 | - |
+| hi_personal | 54.1 [-8.4, +6.3] | 51.4 [-7.3, +7.8] | 39.6 [-4.8, +5.3] | 30.4 [-5.2, +5.5] | 45.9 [-6.2, +5.1] | 42.6 [-5.5, +5.6] | 11/6/18 |
+| hi_vaani_personal | 52.5 [-12.2, +6.3] | 49.2 [-11.8, +7.1] | 37.0 [-7.9, +3.2] | 28.0 [-8.0, +3.2] | 39.3 [-14.4, -0.5] | 36.6 [-13.4, +1.1] | 11/11/13 |
+
+hi_vaani_personal vs hi_personal: dWER strict -1.6 [-9.6, +6.3], translit -2.2 [-10.3, +6.0].
+
+### en: 35 takes, 35 sentences; per-fold takes [7, 7, 7, 7, 7]
+
+| row | WER strict | WER translit | CER strict | CER translit | best-of-5 WER strict | best-of-5 WER translit | better/worse/same (WER strict) |
+|---|---|---|---|---|---|---|---|
+| base | 58.1 | 56.7 | 47.2 | 39.0 | 50.9 | 50.0 | - |
+| en_personal | 48.1 [-19.7, -1.4] | 45.7 [-20.5, -2.4] | 37.0 [-18.3, -2.8] | 28.5 [-18.6, -3.0] | 36.2 [-23.1, -6.8] | 34.8 [-24.1, -7.0] | 14/6/15 |
+
+### Hindi base comparison (no training; all 35 Hindi takes, guard on, top-1 / best-of-5)
+
+| base | WER strict | WER indic | WER translit | CER strict | CER translit | best-of-5 WER translit |
+|---|---|---|---|---|---|---|
+| indicwhisper-hi | 55.2 | 55.2 | 51.4 | 39.4 | 30.4 | 42.6 |
+| large-v3 | 85.2 [+19.6, +40.3] | 84.7 | 80.9 [+18.3, +40.3] | 71.3 | 63.9 | 72.7 |
+| turbo | 84.7 [+19.7, +38.9] | 83.6 | 75.4 [+13.6, +34.2] | 62.7 | 53.9 | 73.2 |
+
+Recommended OPEN Hindi base to adapt: **indicwhisper-hi**. Rule: lowest mean of top-1 strict and translit WER among OPEN models on all Hindi takes (n_takes in rows); differences within the CI are ties, then prefer the smaller model (cheaper to adapt). CIs are vs indicwhisper-hi. The Sarvam row (if present) is an informal reference only (third-party cloud STT; the user's audio left the machine only for cached/explicitly allowed calls, ToS caveat) and was never used to select or train our models.
+
+Runtime 41.2 min on the shared RTX 4070 Ti Super (training job running alongside; large-v3 on CPU when < 5 GB free). Fold adapters: `data/adapters_cv/<config>/<row>/fold<k>/` (gitignored). Per-clip caches (no transcripts): `data/cv/`.

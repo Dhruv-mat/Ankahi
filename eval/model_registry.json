@@ -1,6 +1,9 @@
 {
   "policy": "Frozen versions are never overwritten. A new version replaces the live one ONLY if it beats it on the same 5-fold CV over the user's Personalise takes, evaluated separately for hi and en (strict + translit-aware WER/CER, guarded decoder). Otherwise the previous version stays live.",
-  "live": {"hi": "v1", "en": "v1"},
+  "live": {
+    "hi": "v1",
+    "en": "v1"
+  },
   "versions": {
     "v1": {
       "frozen_at": "2026-11-29",
@@ -14,10 +17,348 @@
       "scores": {
         "fixed_heldout": {
           "note": "Pre-chosen test split, 7 hi / 8 en clips, strict normalisation, top-1 WER; 95% bootstrap CIs include 0 (logs/personal_ablation.json).",
-          "hi": {"base": 0.629, "v1": 0.486},
-          "en": {"base": 0.511, "v1": 0.404}
+          "hi": {
+            "base": 0.629,
+            "v1": 0.486
+          },
+          "en": {
+            "base": 0.511,
+            "v1": 0.404
+          }
         },
-        "cv5": {"note": "To be filled by the 5-fold CV harness (eval/cv_personal.py) before any v2 comparison.", "hi": null, "en": null}
+        "cv5": {
+          "note": "5-fold CV over the user's Personalise takes (eval/cv_personal.py --config v1); v1-recipe adapters retrained per fold, scored out-of-fold with the guarded decoder. Candidates must beat these on the SAME folds file.",
+          "folds_file": "eval/cv_folds.json",
+          "folds_sha256": "4758aa5aa781926cccf3a91ee752d0164405293a3ef9036e6612936b6ed85887",
+          "created": "2026-11-29T17:07:51",
+          "metrics": {
+            "wer_strict": "ankahi.asr.metrics.normalize strict (NFC, lower, punctuation out, Hindi nukta stripped)",
+            "wer_indic": "indic-nlp normaliser + strict",
+            "wer_translit": "transliteration-aware: tokens mapped to a phonetic key so Devanagari/Latin spellings of the same word match (Hinglish)",
+            "cer_*": "same normalisations, characters",
+            "top1": "first guarded hypothesis",
+            "best5": "oracle: per clip, hypothesis with the lowest error for that metric",
+            "pooling": "corpus rate = summed errors / summed reference length over all out-of-fold takes",
+            "ci": "paired bootstrap, 10000 resamples of SENTENCES (clusters), percentile 95 %, delta = row minus base (negative = better)"
+          },
+          "hi": {
+            "n_takes": 35,
+            "n_sentences": 35,
+            "fold_takes": [
+              7,
+              7,
+              7,
+              7,
+              7
+            ],
+            "live_row": "hi_vaani_personal",
+            "rows": {
+              "base": {
+                "top1": {
+                  "wer_strict": 0.5519,
+                  "wer_indic": 0.5519,
+                  "wer_translit": 0.5137,
+                  "cer_strict": 0.3937,
+                  "cer_indic": 0.3871,
+                  "cer_translit": 0.304
+                },
+                "top1_ci95_abs": {
+                  "wer_strict": [
+                    0.4516,
+                    0.6612
+                  ],
+                  "wer_translit": [
+                    0.4076,
+                    0.6264
+                  ],
+                  "cer_strict": [
+                    0.3082,
+                    0.4865
+                  ],
+                  "cer_translit": [
+                    0.2313,
+                    0.386
+                  ]
+                },
+                "best5": {
+                  "wer_strict": 0.4645,
+                  "wer_indic": 0.4645,
+                  "wer_translit": 0.4262,
+                  "cer_strict": 0.3281,
+                  "cer_indic": 0.3241,
+                  "cer_translit": 0.248
+                }
+              },
+              "hi_personal": {
+                "top1": {
+                  "wer_strict": 0.541,
+                  "wer_indic": 0.541,
+                  "wer_translit": 0.5137,
+                  "cer_strict": 0.3963,
+                  "cer_indic": 0.3924,
+                  "cer_translit": 0.304
+                },
+                "top1_ci95_abs": {
+                  "wer_strict": [
+                    0.4293,
+                    0.6588
+                  ],
+                  "wer_translit": [
+                    0.3968,
+                    0.6359
+                  ],
+                  "cer_strict": [
+                    0.3063,
+                    0.492
+                  ],
+                  "cer_translit": [
+                    0.2286,
+                    0.3899
+                  ]
+                },
+                "best5": {
+                  "wer_strict": 0.459,
+                  "wer_indic": 0.459,
+                  "wer_translit": 0.4262,
+                  "cer_strict": 0.3399,
+                  "cer_indic": 0.3373,
+                  "cer_translit": 0.248
+                },
+                "delta_vs_base_top1": {
+                  "wer_strict": -0.0109,
+                  "wer_indic": -0.0109,
+                  "wer_translit": 0.0,
+                  "cer_strict": 0.0026,
+                  "cer_indic": 0.0052,
+                  "cer_translit": 0.0
+                },
+                "delta_vs_base_ci95": {
+                  "wer_strict": [
+                    -0.0843,
+                    0.0632
+                  ],
+                  "wer_translit": [
+                    -0.073,
+                    0.0778
+                  ],
+                  "cer_strict": [
+                    -0.0483,
+                    0.0527
+                  ],
+                  "cer_translit": [
+                    -0.0517,
+                    0.0545
+                  ]
+                },
+                "clips_better_worse_same_wer_strict": [
+                  11,
+                  6,
+                  18
+                ],
+                "clips_better_worse_same_wer_translit": [
+                  11,
+                  6,
+                  18
+                ]
+              },
+              "hi_vaani_personal": {
+                "top1": {
+                  "wer_strict": 0.5246,
+                  "wer_indic": 0.5191,
+                  "wer_translit": 0.4918,
+                  "cer_strict": 0.3701,
+                  "cer_indic": 0.3635,
+                  "cer_translit": 0.28
+                },
+                "top1_ci95_abs": {
+                  "wer_strict": [
+                    0.4149,
+                    0.6404
+                  ],
+                  "wer_translit": [
+                    0.3791,
+                    0.6126
+                  ],
+                  "cer_strict": [
+                    0.2846,
+                    0.4626
+                  ],
+                  "cer_translit": [
+                    0.2055,
+                    0.3633
+                  ]
+                },
+                "best5": {
+                  "wer_strict": 0.3934,
+                  "wer_indic": 0.3934,
+                  "wer_translit": 0.3661,
+                  "cer_strict": 0.2677,
+                  "cer_indic": 0.2625,
+                  "cer_translit": 0.1867
+                },
+                "delta_vs_base_top1": {
+                  "wer_strict": -0.0273,
+                  "wer_indic": -0.0328,
+                  "wer_translit": -0.0219,
+                  "cer_strict": -0.0236,
+                  "cer_indic": -0.0236,
+                  "cer_translit": -0.024
+                },
+                "delta_vs_base_ci95": {
+                  "wer_strict": [
+                    -0.122,
+                    0.0632
+                  ],
+                  "wer_translit": [
+                    -0.1183,
+                    0.0714
+                  ],
+                  "cer_strict": [
+                    -0.0788,
+                    0.0316
+                  ],
+                  "cer_translit": [
+                    -0.0795,
+                    0.0321
+                  ]
+                },
+                "clips_better_worse_same_wer_strict": [
+                  11,
+                  11,
+                  13
+                ],
+                "clips_better_worse_same_wer_translit": [
+                  13,
+                  11,
+                  11
+                ]
+              }
+            }
+          },
+          "en": {
+            "n_takes": 35,
+            "n_sentences": 35,
+            "fold_takes": [
+              7,
+              7,
+              7,
+              7,
+              7
+            ],
+            "live_row": "en_personal",
+            "rows": {
+              "base": {
+                "top1": {
+                  "wer_strict": 0.581,
+                  "wer_indic": 0.581,
+                  "wer_translit": 0.5667,
+                  "cer_strict": 0.4716,
+                  "cer_indic": 0.4716,
+                  "cer_translit": 0.3897
+                },
+                "top1_ci95_abs": {
+                  "wer_strict": [
+                    0.4393,
+                    0.7282
+                  ],
+                  "wer_translit": [
+                    0.4223,
+                    0.7157
+                  ],
+                  "cer_strict": [
+                    0.3497,
+                    0.5998
+                  ],
+                  "cer_translit": [
+                    0.2744,
+                    0.5149
+                  ]
+                },
+                "best5": {
+                  "wer_strict": 0.5095,
+                  "wer_indic": 0.5095,
+                  "wer_translit": 0.5,
+                  "cer_strict": 0.4087,
+                  "cer_indic": 0.4087,
+                  "cer_translit": 0.3597
+                }
+              },
+              "en_personal": {
+                "top1": {
+                  "wer_strict": 0.481,
+                  "wer_indic": 0.481,
+                  "wer_translit": 0.4571,
+                  "cer_strict": 0.3695,
+                  "cer_indic": 0.3695,
+                  "cer_translit": 0.2854
+                },
+                "top1_ci95_abs": {
+                  "wer_strict": [
+                    0.3524,
+                    0.6165
+                  ],
+                  "wer_translit": [
+                    0.3333,
+                    0.5869
+                  ],
+                  "cer_strict": [
+                    0.2729,
+                    0.4717
+                  ],
+                  "cer_translit": [
+                    0.1935,
+                    0.3915
+                  ]
+                },
+                "best5": {
+                  "wer_strict": 0.3619,
+                  "wer_indic": 0.3619,
+                  "wer_translit": 0.3476,
+                  "cer_strict": 0.2745,
+                  "cer_indic": 0.2745,
+                  "cer_translit": 0.2266
+                },
+                "delta_vs_base_top1": {
+                  "wer_strict": -0.1,
+                  "wer_indic": -0.1,
+                  "wer_translit": -0.1095,
+                  "cer_strict": -0.1022,
+                  "cer_indic": -0.1022,
+                  "cer_translit": -0.1043
+                },
+                "delta_vs_base_ci95": {
+                  "wer_strict": [
+                    -0.197,
+                    -0.014
+                  ],
+                  "wer_translit": [
+                    -0.2049,
+                    -0.0236
+                  ],
+                  "cer_strict": [
+                    -0.1826,
+                    -0.0279
+                  ],
+                  "cer_translit": [
+                    -0.1857,
+                    -0.0298
+                  ]
+                },
+                "clips_better_worse_same_wer_strict": [
+                  14,
+                  6,
+                  15
+                ],
+                "clips_better_worse_same_wer_translit": [
+                  13,
+                  6,
+                  16
+                ]
+              }
+            }
+          },
+          "hi_base_recommendation": "indicwhisper-hi"
+        }
       }
     }
   }
