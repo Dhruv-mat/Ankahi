@@ -152,8 +152,8 @@ def test_soft_backchannel_needs_confidence():
 def test_prompt_is_short_and_script_matched():
     t = guard.build_prompt_text("en", ["Dhruv Mathur", "Meera", "मीरा", "Dr Sharma"], "I want some water please")
     assert "मीरा" not in t and "Dhruv Mathur" in t and t.endswith("water please")
-    assert guard.build_prompt_text("hi", ["Dhruv", "मीरा"], "मुझे पानी चाहिए") == "मीरा. मुझे पानी चाहिए"
-    assert guard.build_prompt_text("hi", ["Dhruv"], "I want water") == ""  # nothing in the right script
+    assert guard.build_prompt_text("hi", ["Dhruv", "मीरा"], "मुझे पानी चाहिए") == "ध्रुव, मीरा. मुझे पानी चाहिए"  # Roman -> Devanagari
+    assert guard.build_prompt_text("hi", ["Dhruv"], "I want water") == "ध्रुव"  # Latin context dropped, vocab kept
     assert guard.build_prompt_text("en", None, None) == ""
     assert guard.build_prompt_text("ta", ["மீரா"], None) == "மீரா"
 
@@ -418,3 +418,30 @@ def test_looping_torgo_clips_no_longer_loop_or_are_rejected():
         top = res.hypotheses[0].text
         assert res.no_speech or (0 < len(top.split()) <= 3 and not guard.is_filler(top, "en")), (ref, top)
         assert res.no_speech == (top == "")
+
+
+def test_hindi_bias_uses_devanagari_forms():
+    """Roman / English vocabulary reaches the hi decoder prompt as the Devanagari IndicWhisper would write it."""
+    from ankahi.asr import bias_hi
+
+    assert bias_hi.to_devanagari("washroom") == "वॉशरूम" and bias_hi.to_devanagari("Dr Sharma") == "डॉक्टर शर्मा"
+    assert bias_hi.to_devanagari("Meera") == "मीरा" and bias_hi.to_devanagari("Dhruv") == "ध्रुव"  # no trailing halant
+    assert bias_hi.to_devanagari("शिवा") == "शिवा"  # Devanagari passes through
+    assert bias_hi.hi_vocab(["Meera", "मीरा", "phone", "Phone"]) == ["मीरा", "फ़ोन"]  # de-duplicated
+    t = guard.build_prompt_text("hi", ["washroom", "Meera", "call"], None)
+    assert t == "वॉशरूम, मीरा, कॉल" and not any(c.isascii() and c.isalpha() for c in t)
+    # English prompts are untouched
+    assert guard.build_prompt_text("en", ["Meera", "मीरा"], None) == "Meera"
+
+
+def test_hindi_phrase_bank_terms_are_devanagari_loanwords(monkeypatch):
+    from ankahi.asr import bias_hi
+
+    terms = bias_hi.phrase_bank_terms()
+    assert {"वॉशरूम", "टाइम", "कॉल", "डॉक्टर"} <= set(terms)
+    assert all(bias_hi._DEV.search(t) and not bias_hi.has_latin(t) for t in terms)
+    monkeypatch.setattr(guard, "HI_PHRASE_BIAS", True)
+    t = guard.build_prompt_text("hi", ["Dhruv"], None)
+    assert t.startswith("ध्रुव, ") and "वॉशरूम" in t
+    monkeypatch.setattr(guard, "HI_PHRASE_BIAS", False)
+    assert guard.build_prompt_text("hi", ["Dhruv"], None) == "ध्रुव"

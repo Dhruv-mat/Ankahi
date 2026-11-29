@@ -169,6 +169,7 @@ def is_filler(text: str, lang: str) -> bool:
 # ------------------------------------------------------------------ biasing prompt
 
 MAX_PROMPT_TOKENS = 40
+HI_PHRASE_BIAS = bool(_env("ANKAHI_HI_BIAS_PHRASES", 0, int))  # add Hindi phrase-bank loanwords after the personal vocab
 CONTEXT_TOKENS = 16  # at most this many tokens of the last turn; vocabulary gets the rest
 
 _SCRIPT = {"en": r"[A-Za-z]", "hi": r"[ऀ-ॿ]", "ta": r"[஀-௿]"}
@@ -185,11 +186,16 @@ def _in_script(s: str, lang: str) -> bool:
 def build_prompt_text(lang: str, vocab: list[str] | None, context: str | None, tokenizer=None, max_tokens: int = MAX_PROMPT_TOKENS) -> str:
     """Short decoder-prompt text: personal vocabulary (names, phrases) then the last turn, in the language's script.
 
-    Entries in another script are skipped (a Roman name in a Hindi prompt pushes Whisper to output Roman).
+    Entries in another script are skipped (a Roman name in a Hindi prompt pushes Whisper to output Roman); for Hindi,
+    Roman entries are first transliterated to Devanagari (bias_hi) instead of being dropped.
     Without a tokenizer, a character budget (~3 chars/token) is used instead of a token budget."""
     def ntok(s: str) -> int:
         return len(tokenizer.encode(" " + s, add_special_tokens=False)) if tokenizer is not None else -(-len(s) // 3)
 
+    if lang == "hi":  # Roman names / English words -> the Devanagari IndicWhisper would write (see bias_hi)
+        from ankahi.asr import bias_hi
+
+        vocab = bias_hi.hi_vocab(vocab) + (bias_hi.phrase_bank_terms() if HI_PHRASE_BIAS and vocab else [])
     ctx = _ws(context or "")
     if ctx and not _in_script(ctx, lang):
         ctx = ""

@@ -163,3 +163,42 @@ def test_vocab_snap_still_applies_after_v3_rejection(fake):
     a = asr_of("en", hyp("Please call Mira now.", [0.99, 0.99, 0.9, 0.99], -0.4))
     fake({"choice": 0, "edit": None, "confidence": 0.8})
     assert correct(a, [], ["Meera"], skip=False, prompt_version="v3").sentence == "Please call Meera now."
+
+
+# ---- v2h (Hinglish-aware Hindi prompt) and per-language backend / prompt selection
+
+
+def test_v2h_prompt_is_hinglish_aware_and_pick_shaped():
+    assert "v2h" in PICK_VERSIONS and schema_for("v2h") is SCHEMA_V2
+    system, user = (m["content"] for m in build_messages(HI, [], ["शिवा"], "v2h"))
+    for needle in ("Hinglish", "वॉशरूम", "Never translate", "Devanagari", "choice"):
+        assert needle in system
+    assert "{{" not in system and "{{" not in user and "Hinglish speaker" in user and "शिवा" in user
+
+
+def test_v2h_runs_through_correct_with_fake_backend(monkeypatch):
+    fb = FakeBackend({"choice": 1, "edit": None, "confidence": 0.8})
+    monkeypatch.setattr(corr, "get_backend", lambda b, top1: fb)
+    c = correct(HI, backend="ollama", prompt_version="v2h", skip=False)
+    assert c.sentence == "मुझे पानी चाहिए है" and c.mode == "select" and c.source_rank == 1
+    assert "Hinglish" in fb.calls[0][0]["content"]
+
+
+def test_per_language_backend_and_prompt_selection(monkeypatch):
+    seen = []
+    fb = FakeBackend({"choice": 0, "edit": None, "confidence": 0.8})
+    monkeypatch.setattr(corr, "get_backend", lambda b, top1: (seen.append(b), fb)[1])
+    for k in ("CORRECTOR_BACKEND", "CORRECTOR_BACKEND_HI", "CORRECTOR_BACKEND_EN", "CORRECTOR_PROMPT_HI", "CORRECTOR_PROMPT"):
+        monkeypatch.delenv(k, raising=False)
+    correct(HI, skip=False)
+    correct(EN, skip=False)
+    assert seen == ["ollama", "ollama"]  # default: local Gemma for both
+    assert "Hinglish" not in fb.calls[0][0]["content"]  # default prompt is v2
+    monkeypatch.setenv("CORRECTOR_BACKEND_HI", "sarvam")
+    monkeypatch.setenv("CORRECTOR_PROMPT_HI", "v2h")
+    seen.clear()
+    correct(HI, skip=False)
+    correct(EN, skip=False)
+    assert seen == ["sarvam", "ollama"]  # per-language: only Hindi moved
+    assert "Hinglish" in fb.calls[-2][0]["content"] and "Hinglish" not in fb.calls[-1][0]["content"]
+    assert correct(HI, backend="ollama", skip=False) and seen[-1] == "ollama"  # explicit argument wins

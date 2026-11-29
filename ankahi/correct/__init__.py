@@ -264,17 +264,20 @@ def correct(
     asr: ASRResult,
     history: list[str] | None = None,
     vocab: list[str] | None = None,
-    backend: str = "ollama",
-    prompt_version: str = DEFAULT_PROMPT_VERSION,
+    backend: str | None = None,
+    prompt_version: str | None = None,
     skip: bool = True,
 ) -> Correction:
     """Turn an ASR n-best list into the intended sentence. Never raises for backend failures.
 
-    backend: "ollama" | "sarvam" | "openai". prompt_version: "v2" (constrained pick), "v3" (v2 + word-confidence marks; low-confidence words only editable) or "v1".
+    backend: "ollama" | "sarvam" | "openai"; None = per-language default (config.corrector_backend(asr.lang), env CORRECTOR_BACKEND_HI/EN/TA, else ollama).
+    prompt_version: None = config.corrector_prompt(asr.lang) (env CORRECTOR_PROMPT_HI, else v2); "v2h" = Hinglish-aware Hindi; "v2" (constrained pick), "v3" (v2 + word-confidence marks; low-confidence words only editable) or "v1".
     skip: when the n-best strongly agree (should_skip) return top-1 with no LLM call (backend "skip").
     """
     history = list(history or [])
     vocab = list(vocab or [])
+    backend = backend or config.corrector_backend(asr.lang)
+    prompt_version = prompt_version or config.corrector_prompt(asr.lang)
     with timed("correct") as t:
         fields = _correct(asr, history, vocab, backend, prompt_version, skip)
         if not fields.get("no_speech"):
@@ -287,17 +290,17 @@ def correct(
 
 def correct_batch(
     items: Iterable[ASRResult | tuple[ASRResult, list[str], list[str]]],
-    backend: str = "ollama",
+    backend: str | None = None,
     max_workers: int = 1,
-    prompt_version: str = DEFAULT_PROMPT_VERSION,
+    prompt_version: str | None = None,
 ) -> list[Correction]:
     """Run correct() over many n-best lists (shared HTTP client, results in input order).
 
     Items are ASRResult or (ASRResult, history, vocab). max_workers > 1 only helps if Ollama is
     started with OLLAMA_NUM_PARALLEL > 1.
     """
-    if backend == "ollama":
-        warmup(backend)
+    if backend in (None, "ollama"):
+        warmup("ollama")
     jobs = [(it, [], []) if isinstance(it, ASRResult) else it for it in items]
     if max_workers <= 1:
         return [correct(a, h, v, backend, prompt_version) for a, h, v in jobs]

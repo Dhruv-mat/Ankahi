@@ -20,3 +20,14 @@ ALLOWED_ORIGINS = [o for o in os.getenv("ANKAHI_ALLOWED_ORIGINS", "http://localh
 # Optional cloud corrector (OpenAI Chat Completions). Empty key disables it; empty model = auto default.
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "")
+
+
+# Per-language corrector settings. CORRECTOR_BACKEND_<LANG> (HI/EN/TA) overrides CORRECTOR_BACKEND, default "ollama" (local Gemma).
+# CORRECTOR_PROMPT_<LANG> likewise selects the prompt version (default "v2"; "v2h" = Hinglish-aware Hindi prompt).
+# NOTE: backend "sarvam" sends the transcript TEXT to Sarvam's servers (their terms allow training on inputs).
+def corrector_backend(lang: str) -> str:
+    return (os.getenv(f"CORRECTOR_BACKEND_{lang.upper()}") or os.getenv("CORRECTOR_BACKEND") or "ollama").strip().lower()
+
+
+def corrector_prompt(lang: str) -> str:
+    return (os.getenv(f"CORRECTOR_PROMPT_{lang.upper()}") or os.getenv("CORRECTOR_PROMPT") or "v2").strip()

@@ -137,7 +137,7 @@ def route(
     history: list[str] | None = None,
     vocab: list[str] | None = None,
     video_path: str | None = None,
-    backend: str = "ollama",
+    backend: str | None = None,  # None = per-language default (config.corrector_backend)
 ) -> RouteResult:
     history, vocab = list(history or []), list(vocab or [])
     timings: list[Timing] = []

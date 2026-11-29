@@ -14,6 +14,12 @@ import pytest
 
 from ankahi.asr import adapters
 
+
+@pytest.fixture(autouse=True)
+def _no_forced_adapters(monkeypatch):
+    # eval/cv_personal.py sets ANKAHI_ASR_FORCE_ADAPTERS=1 at import (pulled in by test_asr_cv); isolate.
+    monkeypatch.delenv("ANKAHI_ASR_FORCE_ADAPTERS", raising=False)
+
 BASE = "openai/whisper-large-v3-turbo"
 
 

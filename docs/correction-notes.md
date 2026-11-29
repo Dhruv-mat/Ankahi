@@ -130,3 +130,34 @@ Data: `logs/real_nbest.jsonl` (60 real, non-simulated clips: 30 en + 30 hi, 3-8 
 ## Known limitation: Tamil minimal pairs
 
 Tamil has one-letter meaning flips (எங்கே "where" / இங்கே "here", also negation and case-ending pairs). CER agreement between the two readings is high, the n-best usually contains both, and the skip rule or the agreement-based confirm rule will treat them as the same sentence. A wrong-but-agreeing output is not flagged (this is the main residual error class for hi/en as well, e.g. a consistent mis-hearing across all beams). There is no Tamil data in the 60-clip set, so skip and confirm thresholds are **untuned for Tamil**; the patient-pick UI (top-3 candidates) is the mitigation. Possible later fix: a small list of Tamil minimal pairs that forces confirmation when both readings appear in the n-best.
+
+## Hindi corrector (29 Nov): Gemma vs Sarvam-105B, Hinglish prompt, per-language backend, Hindi biasing
+
+Script: `scripts/hindi_corrector_cmp.py` (stages decode / correct / report); aggregate numbers in `logs/hindi_corrector_cmp.json` (no transcripts);
+per-clip outputs in `data/cv/hindi_corrector/` (gitignored). All clips are the user's own acted/simulated Hindi speech. **n = 65 clips (35 Personalise takes, out-of-fold
+n-best from the frozen v1 `hi_vaani_personal` fold adapters + 30 hi eval clips, base IndicWhisper n-best); no vocabulary or history was passed; the LLM was called on
+every clip (`skip=False`)** to isolate the LLM. Pooled WER (summed errors / summed reference words), paired clip bootstrap (10,000 resamples) -> wide CIs.
+
+| Pooled WER, all 65 (strict / translit) | top-1 | best-of-5 | Gemma v2 | Gemma v2h | Sarvam v2 | Sarvam v2h |
+|---|---|---|---|---|---|---|
+| strict | 44.4 | 36.3 | **40.4** | 42.8 | 42.5 | 42.5 |
+| translit | 40.9 | 33.9 | **37.9** | 39.6 | 39.3 | 39.6 |
+| gap closed (strict / translit) | | | **50 % / 42 %** | 20 % / 19 % | 23 % / 23 % | 23 % / 19 % |
+| improved / worsened clips (strict) | | | 11 / 1 | 10 / 6 | 6 / 1 | 5 / 1 |
+| latency mean (ms) | | | 3982* | 4182* | 404 | 590 |
+
+\* Gemma was sharing the 16 GB GPU with the VAANI_HI_XL training job (idle-GPU p50 is ~1 s, see Latency above); Sarvam latency is network round trip. Personal subset (n=35): top-1 52.5, best-of-5 39.3, Gemma v2 44.8, Sarvam v2 48.6 (strict). Eval subset (n=30): top-1 36.6, Gemma v2 36.0, Sarvam v2 36.6; slurred eval (n=10) neither helps (74.2 all).
+
+- **Paired bootstrap (95 % CI, delta in WER points, negative = first better):** Gemma v2 vs top-1 -4.1 [-7.6, -1.4] strict (excludes 0), -3.0 [-6.6, -0.3] translit; Sarvam v2 vs top-1 -1.9 [-3.9, -0.3] strict, -1.6 [-3.6, 0.0] translit; **Gemma v2 vs Sarvam v2 -2.2 [-5.7, +0.3] strict, -1.4 [-5.0, +1.4] translit (CI includes 0: Gemma is ahead but not significantly).**
+- **Production skip rule** (LLM skipped on 34 % of these clips): Gemma v2 41.2 / 38.5, Sarvam v2 42.8 / 39.6 (strict / translit); same ordering.
+- **Hinglish prompt `prompts/correct_v2h.md` (`prompt_version="v2h"`) did NOT help.** Gemma v2h is worse than v2 by +2.4 pts strict [0.3, 5.8] (picks a non-top-1 hypothesis on 29 of 65 clips vs 19; worsens 6 clips vs 1); Sarvam v2h is the same as v2 (+0.0 [-3.8, 3.2]). The Hinglish framing makes Gemma over-pick completer-looking lower-ranked hypotheses. Kept selectable, **not the default**. Loanword consistency was never the dominant error: the translit metric moves the same way as strict.
+- **Recommendation: keep local Gemma v2 for Hindi** (no clear win for Sarvam-105B). Sarvam is ~10x lower latency than Gemma on the shared GPU and has no VRAM cost, but it is not better on accuracy here, and it **sends the Hindi transcript text to Sarvam (ToS section 17.5 allows training on inputs)**. It stays the desktop-off fallback only. Do not make it the default without asking the user.
+- Sarvam practicalities: the API returned HTTP 429 on ~15 of 65 rapid calls (the corrector falls back to top-1 correctly); the script retries with back-off and 1 s spacing.
+
+### Per-language backend and prompt
+`config.corrector_backend(lang)`: env `CORRECTOR_BACKEND_HI` / `_EN` / `_TA`, else `CORRECTOR_BACKEND`, else `ollama`. `config.corrector_prompt(lang)`: `CORRECTOR_PROMPT_<LANG>`, else `v2`.
+`correct(asr, ..., backend=None, prompt_version=None)` resolves both from `asr.lang`; an explicit argument still wins. `ankahi/router.py` and `ankahi/api/stages.py` now default to `None` (the per-language choice). Defaults are unchanged (Gemma, v2 for every language). Needs a backend restart to take effect.
+
+### Hindi biasing (Devanagari forms)
+`ankahi/asr/bias_hi.py` + `guard.build_prompt_text`: for `lang="hi"` Roman/English vocabulary is mapped to the Devanagari IndicWhisper writes (curated loanword map, e.g. washroom -> वॉशरूम, time -> टाइम, call -> कॉल; names via ITRANS with final -a read long and no final halant: Dhruv -> ध्रुव, Meera -> मीरा, Dr Sharma -> डॉक्टर शर्मा) instead of being silently dropped. The optional `ANKAHI_HI_BIAS_PHRASES=1` adds the Devanagari loanwords of the Hindi phrase bank (`eval/phrase_bank.csv`) after the personal vocabulary. Tests in `tests/test_asr_guard.py` and `tests/test_correct_v3.py`.
+A/B on the 35 Personalise takes (v1 hi_vaani_personal out-of-fold, top-1 pooled WER strict / translit; prompt used only when >= 1.5 s of speech, 25 of 35 takes): no prompt 52.5 / 49.2; vocab ["Dhruv" -> ध्रुव] 50.8 / 47.0; vocab + phrase-bank loanwords 55.2 / 51.4. So the transliterated vocabulary prompt is a small possible gain (n = 35, not significant, one vocab word), while phrase-bank words in the prompt hurt: **phrase biasing stays off by default**.

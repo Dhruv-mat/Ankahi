@@ -46,7 +46,7 @@ def transcribe(
     return _import("ankahi.asr").transcribe(audio, lang, user_id=user_id, context=context, vocab=vocab)
 
 
-def correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str = "ollama") -> Correction:
+def correct(asr: ASRResult, history: list[str], vocab: list[str], backend: str | None = None) -> Correction:
     return _import("ankahi.correct").correct(asr, history, vocab, backend=backend)
 
 

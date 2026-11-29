@@ -11,10 +11,10 @@ from ankahi.config import ROOT
 from ankahi.types import ASRResult
 
 # v3 = v2 + word-level confidence: low-confidence words are marked and only they may be edited
-# (arXiv:2509.25048). Same JSON reply shape as v2. v2 = constrained pick {choice, edit, confidence}; v1 = free.
+# (arXiv:2509.25048). v2h = v2 + Hinglish rules for Hindi (Devanagari loanwords, never translate). Same JSON reply shape as v2. v2 = constrained pick {choice, edit, confidence}; v1 = free.
 DEFAULT_PROMPT_VERSION = "v2"
-PROMPT_PATHS = {v: ROOT / "prompts" / f"correct_{v}.md" for v in ("v1", "v2", "v3")}
-PICK_VERSIONS = ("v2", "v3")  # versions whose reply is {choice, edit, confidence}
+PROMPT_PATHS = {v: ROOT / "prompts" / f"correct_{v}.md" for v in ("v1", "v2", "v3", "v2h")}
+PICK_VERSIONS = ("v2", "v3", "v2h")  # versions whose reply is {choice, edit, confidence}
 LOW_WORD_CONF = 0.5  # a word whose min token probability is below this is "low confidence" (v3)
 PROMPT_PATH = PROMPT_PATHS["v1"]
 
