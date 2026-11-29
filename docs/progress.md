@@ -119,3 +119,8 @@
 - Done since last check: **all four overnight steps committed, reviewed and pushed.** Step 4 trained (3678d48) and scored on real TORGO (8315f0b): synthetic→real LoRA is worse than real-only (F03 28.2 vs 22.2 %, p=0.002; M01 52.9 vs 46.0 %, bootstrap p=0.016; 5-min case n.s.), so we keep real-only per-user adapters. docs/morning.md complete. 127/127 tests pass.
 - In progress: Hindi synthetic data. The previous voice agent stalled for ~1 h without starting, so it was stopped and a fresh one launched (IndicF5 for Hindi via the consent path). No LoRA training running (all runs DONE; last: SYN_F03_5min).
 - Blockers: none new (Indic Parler gate still 403 for `dhruvxxx`; MCP logins for the morning).
+
+**29 Nov, 05:40 IST (scheduled check)**
+- Done since last check: nothing new (the 05:40 summary entry above covers it).
+- In progress: fresh voice agent adding Hindi IndicF5 routing (ankahi/tts + tests being edited; 0 Hindi clips yet). No LoRA training running: the ablation driver finished at 05:26, all runs DONE.
+- Blockers: none new.
