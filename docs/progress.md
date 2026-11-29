@@ -194,3 +194,8 @@
 - Done since last check: TTS language fix (trailing danda) + Whisper language-ID check, revoke-one-voice, owner/guardian consent labels (5f20098); skip-LLM on agreement (43 % skipped, no WER loss, hi e2e p50 1.47 s) + agreement-based confirm (CV catch 60 %) (5ca7ea8); Vercel serverless fallback + third-party consent form (58d6497). Backend restarted after each change; tunnel URL unchanged.
 - In progress: nothing running. No LoRA training (all runs DONE, last 05:26).
 - Blockers: go/no-go on MediaPipe lip VAD (est. $4–6); Vercel/Cloudflare logins + domain for deploy.
+
+**29 Nov, 12:41 IST**
+- Done since last check: nothing new (all Sunday decisions implemented; see previous entry).
+- In progress: nothing running; app live at the same tunnel URL (HTTP 200). No LoRA training (all runs DONE, last 05:26).
+- Blockers: go/no-go on MediaPipe lip VAD (est. $4–6); Vercel/Cloudflare logins + domain; user's own voice via the consent screen.
