@@ -282,3 +282,69 @@ Personal-only = the same command without `--init-adapter` (same lower-encoder ta
 Ablation rows: base / `VAANI_HI` / `<USER>_only` / `<USER>` (Vaani+personal), each name stored under `data/adapters/`; their own dev-WER fallback rule applies (`ANKAHI_ASR_FORCE_ADAPTERS=1` to
 score a row regardless). Use a lower lr (1e-4) when continuing, and keep the user's held-out sentences out of the manifest. Merge alternative (not needed): `PeftModel.merge_and_unload()` would bake VAANI_HI into the weights, but the app serves adapters on top of one resident base, so continue-training is the supported path.
 Tests: `tests/test_asr_lora.py` (target regex, transcript cleaning, manifest loading).
+
+## Personal LoRA (70 takes) (2026-11-29)
+
+Euphonia-style personalisation (Shor et al. 2019): only the lower encoder adapts, decoder frozen. Scripts: `scripts/asr_personal_prep.py` (manifests), `scripts/asr_lora_train.py`
+(new `--dropout`), `scripts/asr_personal_ablation.py` (ablation, writes `logs/personal_ablation.json`: error counts only, no transcripts). Audio and manifests stay in `data/` (gitignored).
+
+**Data** (the user's 70 mumbled Personalise takes, `eval/personal_manifest.csv`; the `split` column of `eval/personal_sentences.csv` was fixed in advance; each sentence has one take, so no sentence is in two splits):
+
+| lang | train (adapter fit) | val carve-out (from TRAIN sentences, ~20 %) | held-out test (never trained or tuned on) | speech total |
+|---|---|---|---|---|
+| hi | 22 takes, 2.2 min | 6 takes, 0.7 min | 7 takes, 0.7 min | 3.6 min |
+| en | 22 takes, 2.5 min | 5 takes, 0.5 min | 8 takes, 1.0 min | 4.0 min |
+
+All simulated (healthy speaker mumbling), one speaker. The val carve-out is whole sentences chosen with a seeded RNG; it drives early stopping and the `use_adapter` / live-adapter choice only.
+Hindi labels are cleaned with the Vaani normaliser (same as VAANI_HI); English labels are kept as written.
+
+**Recipe** (same for all three adapters; differences noted). LoRA r 16, alpha 32, **dropout 0.1** (re-applied to the stacked adapter too), attention q/k/v/out + fc1/fc2 of the lower half of the encoder
+(hi: layers 0..11 of 24; en: 0..15 of 32), decoder frozen, bf16 base. Light SpecAugment (2 freq <= 15, 2 time <= 40, p 0.8). AdamW wd 0.01, bs 4, 8 epochs = 48 steps, warmup 10 steps then linear decay,
+val loss each epoch, patience 3, 30-min cap, checkpoint every <= 4.5 min. lr 2e-4 from scratch (`DHRUV_HI`, `DHRUV_EN`), 1e-4 when continuing `VAANI_HI` (`DHRUV_HI_VAANI`, `--init-adapter VAANI_HI`, one adapter file).
+Each run took 0.5-0.9 min, peak VRAM 2.2-2.6 GB. No early stop fired and the best val loss was at epoch 7-8, so the adapters are probably still under-trained; the schedule was kept as planned rather than tuned on 5-6 clips.
+Val loss (init -> best): DHRUV_HI 1.163 -> 0.963, DHRUV_HI_VAANI 0.947 (= VAANI_HI itself) -> 0.855, DHRUV_EN 3.080 -> 2.305. A first attempt accidentally trained on the hi+en manifest together; it was killed, deleted and redone per language.
+
+**Held-out ablation** (7 hi / 8 en test clips, 0.7 / 1.0 min; guarded production decoder `transcribe(..., n_best=5)`; WER/CER after `normalize`; corpus-level; best-of-5 = per-clip oracle).
+Delta CIs are a paired bootstrap (10 000 resamples of clips, percentile 95 %) of row minus reference; negative = better. Per-clip = clips better / worse / same on top-1 WER.
+
+| hi (n=7) | top-1 WER | top-1 CER | best-of-5 WER | best-of-5 CER | top-1 WER delta vs base [95 % CI], per-clip |
+|---|---|---|---|---|---|
+| base | 0.629 | 0.428 | 0.514 | 0.333 | |
+| VAANI_HI | 0.714 | 0.403 | 0.629 | 0.352 | +0.086 [-0.032, +0.229], 1/3/3 |
+| DHRUV_HI | 0.600 | 0.428 | 0.486 | 0.314 | -0.029 [-0.147, +0.097], 3/2/2 |
+| DHRUV_HI_VAANI | **0.486** | **0.346** | **0.314** | **0.201** | -0.143 [-0.471, +0.133], 4/2/1 |
+
+| en (n=8) | top-1 WER | top-1 CER | best-of-5 WER | best-of-5 CER | top-1 WER delta vs base [95 % CI], per-clip |
+|---|---|---|---|---|---|
+| base | 0.511 | 0.409 | 0.447 | 0.361 | |
+| DHRUV_EN | **0.404** | **0.332** | **0.298** | **0.231** | -0.106 [-0.419, +0.098], 2/1/5 |
+
+Other paired CIs (delta, 95 % CI): hi DHRUV_HI_VAANI vs VAANI_HI top-1 WER -0.229 [-0.514, 0.000], CER -0.057 [-0.196, +0.065]; vs DHRUV_HI top-1 WER -0.114 [-0.382, +0.114]. Best-of-5 WER: DHRUV_HI_VAANI vs base
+-0.200 [-0.429, -0.050] and vs VAANI_HI -0.314 [-0.600, -0.091]; en DHRUV_EN vs base -0.149 [-0.395, +0.022]. Top-1 CER intervals all include 0 (hi DHRUV_HI_VAANI vs base -0.082 [-0.273, +0.104]; en -0.077 [-0.354, +0.124]).
+
+**Reading it honestly.** The point estimates favour Vaani+personal (hi) and personal (en), but with 7-8 clips (roughly 35-47 reference words per language; 3-4 clips decide each comparison) **almost no difference is statistically significant**:
+every top-1 WER/CER interval includes zero (one is borderline: DHRUV_HI_VAANI vs VAANI_HI, upper bound 0.000). The only intervals that exclude zero are best-of-5 WER for DHRUV_HI_VAANI (vs base and vs VAANI_HI);
+with several comparisons and one speaker, treat even that as suggestive. Vaani-only did not help on the user's mumbled speech (top-1 WER worse, CER slightly better): the gain on healthy Vaani dev speech does not transfer by itself.
+Personal-only is near base for Hindi. Hindi stacking looks better than either ingredient, but that is a 7-clip observation.
+
+**Secondary check, older eval clips** (`eval/manifest.csv`: same speaker, different recording style, zero sentence overlap with the Personalise list; 10 clips per language and condition; top-1 WER, base vs adapter; different conditions from the target use):
+
+| condition | hi base | VAANI_HI | DHRUV_HI | DHRUV_HI_VAANI | en base | DHRUV_EN |
+|---|---|---|---|---|---|---|
+| normal (regression check) | 0.048 | 0.048 | 0.048 | 0.048 (CER 0.019 -> 0.026) | 0.016 | 0.016 |
+| whisper | 0.307 | 0.242 | 0.274 | 0.194 | 0.164 | 0.131 |
+| slurred | 0.742 | 0.823 | 0.726 | 0.742 | 0.738 | 0.508 |
+
+No regression on normal speech. On whisper every adapter moves the point estimate the right way (hi DHRUV_HI_VAANI -0.113 [-0.241, 0.000], en -0.033 [-0.097, 0.000]); on slurred, en improves most
+(-0.230 [-0.533, 0.000], 4 better / 1 worse / 5 same) while hi is flat or worse (VAANI_HI +0.081 [0.000, +0.161]). n = 10 per cell and the intervals touch or include zero: directional only.
+All per-condition CIs are in `logs/personal_ablation.json`.
+
+**Fallback rule and live mapping.** Each adapter's own `meta.json` applies `use_adapter = val WER <= base val WER` on its val carve-out (6 hi / 5 en clips, a weak signal): DHRUV_HI 0.515 vs base 0.545, DHRUV_HI_VAANI 0.485 vs 0.545,
+DHRUV_EN 0.367 vs 0.700, all `true` (training-time decode: production beam decoder without the VAD guard; the ablation's guarded decode of the same val clips gives base 0.515 hi / 0.633 en, VAANI_HI 0.545, DHRUV_HI 0.515, DHRUV_HI_VAANI 0.485, DHRUV_EN 0.367).
+**User id `dhruv`** is a per-language alias: `data/adapters/dhruv/meta.json` holds `alias_by_base_model` = {indicwhisper-medium-hi -> `DHRUV_HI_VAANI`, whisper-large-v3-turbo -> `DHRUV_EN`}. Hindi uses the lowest val WER/CER (val only, never the test clips); English has one candidate.
+Code: `adapters.effective_id` follows the alias before `adapters.resolve`; the target keeps its own `use_adapter` and base-model checks (a failed target falls back to base), and `ASRResult.adapter_id` reports the real adapter.
+Verified in-process: `transcribe(clip, 'hi', user_id='dhruv')` -> adapter DHRUV_HI_VAANI, `'en'` -> DHRUV_EN. The already-running backend needs a restart to pick up the new code; adapters then load lazily on first use.
+Test: `tests/test_asr_lora.py::test_alias_by_base_model`.
+
+**Caveats.** One simulated speaker; 22 train takes per language; val 5-6 clips; test 7-8 clips (so no significance except as noted); real dysarthria will differ. Vaani+personal inherits Vaani's unpunctuated Hindi label style
+(scoring normalises, the corrector works downstream). Not run: k-fold (val >= 5 clips, so not required), lr or epoch sweeps.

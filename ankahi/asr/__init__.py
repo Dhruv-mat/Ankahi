@@ -94,6 +94,7 @@ def transcribe(
             return _sentinel(lang, spec.model_id, None, t0.timing, "vad")
 
     loaded = models.get(spec)
+    user_id = adapters.effective_id(user_id, spec.model_id)  # per-language alias, e.g. "dhruv" -> DHRUV_HI_VAANI
     path = adapters.resolve(user_id, spec.model_id)
     prompt_text = None
     speech_s = (span[1] - span[0] - 2 * vad_mod.PAD_S) if span else audio.size / 16000

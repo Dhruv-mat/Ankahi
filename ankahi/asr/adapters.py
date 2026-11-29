@@ -55,6 +55,25 @@ def read_meta(user_id: str, root: Path | None = None) -> dict | None:
         return None
 
 
+def effective_id(user_id: str | None, base_model_id: str, root: Path | None = None) -> str | None:
+    """Follow a per-language alias: ``data/adapters/<user>/meta.json`` may hold
+    ``{"alias_by_base_model": {"<base model id>": "<adapter name>"}}`` so one user id
+    ("dhruv") maps to a different adapter for each ASR base model (hi vs en). One level only;
+    the target is then resolved with its own ``use_adapter`` / base-model checks. Returns
+    ``user_id`` unchanged when there is no alias.
+    """
+    if not user_id:
+        return user_id
+    try:
+        meta = read_meta(user_id, root)
+    except ValueError:
+        return user_id
+    target = ((meta or {}).get("alias_by_base_model") or {}).get(base_model_id)
+    if isinstance(target, str) and _SAFE_ID.match(target):
+        return target
+    return user_id
+
+
 def decide(base_val_wer: float, lora_val_wer: float) -> bool:
     """Fallback rule: register the adapter only if it is not worse on validation."""
     return lora_val_wer <= base_val_wer

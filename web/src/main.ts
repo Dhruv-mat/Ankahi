@@ -21,7 +21,7 @@ let picked = 0;
 let offline = false;
 
 const lang = () => currentLang;
-const userId = () => $<HTMLInputElement>("user-id").value.trim() || "demo";
+const userId = () => $<HTMLInputElement>("user-id").value.trim() || "dhruv";
 const vocab = () => $<HTMLInputElement>("vocab").value.split(",").map((s) => s.trim()).filter(Boolean);
 
 // Static, trusted SVG snippets (never built from backend text).
