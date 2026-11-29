@@ -292,7 +292,7 @@ def train(a) -> None:
     from ankahi.asr.models import HF_CACHE
 
     name = a.name or a.speaker
-    out_dir = ROOT / "data" / "adapters" / name
+    out_dir = Path(a.out_dir) if a.out_dir else ROOT / "data" / "adapters" / name  # --out-dir: eval/cv_personal.py fold adapters
     log_dir = LOGS / "lora" / name
     log_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -551,6 +551,7 @@ def main() -> None:
     ap.add_argument("--val-n", type=int, default=0, help="cap dev utterances used for val loss (0 = all)")
     ap.add_argument("--wer-n", type=int, default=150, help="dev clips for the final base-vs-adapter WER/CER decode")
     ap.add_argument("--name", default=None, help="adapter/user id (default = speaker)")
+    ap.add_argument("--out-dir", default=None, help="absolute adapter output dir (default data/adapters/<name>); used by the CV harness")
     ap.add_argument("--train-split", default="train", choices=["train", "train5min"])
     ap.add_argument("--rank", type=int, default=32)
     ap.add_argument("--dropout", type=float, default=0.05, help="LoRA dropout (also re-applied to a --init-adapter)")
