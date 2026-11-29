@@ -76,7 +76,16 @@ CONFIGS: dict[str, dict] = {
             "en_personal": dict(lang="en", base="turbo", **_COMMON, encoder_layers=16, lr=2e-4, init=None),
         },
     },
-    # v2 candidates: add a recipe here, e.g. multi-seed or augmented training; reuse the same folds automatically.
+    # v2 candidates reuse the same folds automatically; `reuse` points a row at another config's cached fold adapters/decodes.
+    "v2_xl": {
+        "description": "v1 hi recipe, but the personal LoRA is initialised from VAANI_HI_XL (18 h Vaani, 50 % code-mixed) instead of VAANI_HI",
+        "rows": {
+            "hi_vaani_personal": dict(lang="hi", base="indicwhisper-hi", **_COMMON, encoder_layers=12, lr=1e-4,
+                                      init=str(FROZEN / "VAANI_HI"), reuse="v1"),
+            "hi_xl_personal": dict(lang="hi", base="indicwhisper-hi", **_COMMON, encoder_layers=12, lr=1e-4,
+                                   init=str(ROOT / "data" / "adapters" / "VAANI_HI_XL")),
+        },
+    },
 }
 BASE_FOR_LANG = {"hi": "indicwhisper-hi", "en": "turbo"}
 HI_BASES = ("indicwhisper-hi", "large-v3", "turbo")
@@ -337,12 +346,13 @@ def decode_base(rows, lang, model_key) -> dict[str, dict]:
 # ------------------------------------------------------------------ training
 
 def _sig(spec: dict, train: pd.DataFrame, dev: pd.DataFrame) -> str:
+    spec = {k: v for k, v in spec.items() if k != "reuse"}
     return hashlib.sha256(json.dumps([spec, sorted(train["path"]), sorted(dev["path"]), sorted(train["reference"]),
                                       sorted(dev["reference"])], sort_keys=True).encode()).hexdigest()[:16]
 
 
 def train_fold(config_name: str, row: str, spec: dict, fold: int, train: pd.DataFrame, dev: pd.DataFrame, redo: bool) -> dict:
-    out = CV_ADAPTERS / config_name / row / f"fold{fold}"
+    out = CV_ADAPTERS / spec.get("reuse", config_name) / row / f"fold{fold}"
     sig = _sig(spec, train, dev)
     sigf = out / "cv_sig.txt"
     if not redo and sigf.exists() and sigf.read_text().strip() == sig and (out / "meta.json").exists():
@@ -482,11 +492,11 @@ def run(args) -> dict:
         for row, spec in cfg["rows"].items():
             if spec["lang"] != lang:
                 continue
-            cf = CV_DATA / args.config / f"{row}.json"
+            cf = CV_DATA / spec.get("reuse", args.config) / f"{row}.json"
             if not args.report_only:
                 models.unload()
                 old_dir = adapters.ADAPTER_DIR
-                adapters.ADAPTER_DIR = CV_ADAPTERS / args.config / row
+                adapters.ADAPTER_DIR = CV_ADAPTERS / spec.get("reuse", args.config) / row
                 try:
                     d = decode_clips(t, lang, base_key, user_for_row=lambda r: f"fold{int(r.fold)}",
                                      sig_for_row=lambda r: _sig(spec, *split_train_dev(t[t["fold"] != r.fold], int(r.fold))),
@@ -500,6 +510,8 @@ def run(args) -> dict:
         pairs = [(r, "base") for r in rows_lang if r != "base"]
         if "hi_personal" in rows_lang and "hi_vaani_personal" in rows_lang:
             pairs.append(("hi_vaani_personal", "hi_personal"))
+        if "hi_xl_personal" in rows_lang and "hi_vaani_personal" in rows_lang:
+            pairs.append(("hi_xl_personal", "hi_vaani_personal"))
         summ = summarize_rows(rows_lang, pairs)
         out["langs"][lang].update(summ)
         out["langs"][lang]["adapter_runs"] = {

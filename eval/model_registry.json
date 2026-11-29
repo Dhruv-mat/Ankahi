@@ -360,6 +360,51 @@
           "hi_base_recommendation": "indicwhisper-hi"
         }
       }
+    },
+    "v2_xl": {
+      "status": "candidate (not live): beats v1 on the point estimate but the paired CI includes 0",
+      "lang": "hi",
+      "recipe": "v1 hi recipe, but the personal LoRA is initialised from VAANI_HI_XL (18 h Vaani, 50 % code-mixed) instead of VAANI_HI",
+      "stage1": "data/adapters/VAANI_HI_XL (18 h Vaani, 50 % code-mixed; Vaani val WER 25.6 -> 19.8 %)",
+      "scores": {
+        "cv5": {
+          "folds_file": "eval/cv_folds.json",
+          "folds_sha256": "4758aa5aa781926cccf3a91ee752d0164405293a3ef9036e6612936b6ed85887",
+          "created": "2026-11-29T18:54:23",
+          "n_takes": 35,
+          "top1": {
+            "wer_strict": 0.4973,
+            "wer_translit": 0.4699,
+            "cer_strict": 0.3583,
+            "cer_translit": 0.2693
+          },
+          "best5_wer_strict": 0.4153,
+          "delta_vs_v1_top1": {
+            "wer_strict": -0.0273,
+            "wer_translit": -0.0219
+          },
+          "delta_vs_v1_ci95": {
+            "wer_strict": [
+              -0.1123,
+              0.0517
+            ],
+            "wer_translit": [
+              -0.1055,
+              0.0549
+            ]
+          },
+          "clips_better_worse_same_vs_v1_wer_strict": [
+            10,
+            8,
+            17
+          ],
+          "delta_vs_base_top1_wer_strict": -0.0546,
+          "delta_vs_base_ci95_wer_strict": [
+            -0.1389,
+            0.0282
+          ]
+        }
+      }
     }
   }
 }
