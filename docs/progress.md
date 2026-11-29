@@ -359,3 +359,8 @@
 - Done since last check: item 1 TORGO training finished for F01, F03, F04, M01 (v1 + 3 v2 seeds + average each); M02 v1 + v2 s1234 and M03 v1 done. Item 2 LOSO stage-1 adapters for F03 and F04 trained (excluding 85/71 test prompts from all speakers).
 - In progress: **item 1: M02/M03 v2 seeds (≈13 min each), then M04/M05, then decode (~05:40-06:10). LOSO: personal-on-top for F03/F04, then M01/M05 stage-1. Healthy, not stalled, no crashes.**
 - Blockers: none.
+
+**30 Nov 04:40 IST**
+- Done since last check: item 1: M02 complete, M03 v1 + 2 v2 seeds; item 2 LOSO stage-1 adapters for all 4 held-out speakers (F03, F04, M01, M05) + personal-on-top for F03/F04.
+- In progress: **item 1: M03 seed 2, then M04/M05 (≈1 h) then decode; LOSO: M01/M05 personal-on-top (torgo_M05_stack step 30/408, loss 1.17). Healthy, not stalled.**
+- Blockers: none.
