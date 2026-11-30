@@ -494,3 +494,8 @@
 - Done since last check: the user registered their own voice on the site (self consent, 27.2 s, 13:13 IST) under user id "demo" (the site's default), so the in-page recorder fix works for a real user. Live stack healthy after the reboot (backend, tunnel, prod site 200).
 - In progress: no LoRA training running (0 training processes; no stall/crash).
 - Blockers: none. Note for the user: personal ASR v2 is on user id "dhruv", the voice is on "demo"; to use both, set Settings → User id = dhruv and register the voice there too (voices are not moved between ids, since consent is per id). Remaining: demo video, PIN rotation + public flip on go-ahead (deadline 23:59 IST).
+
+**30 Nov 14:41 IST**
+- Done since last check: nothing new (no site activity since the reboot; live stack healthy: backend, tunnel, prod 200).
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live model v2.
+- Blockers: user-side only: demo video; optional voice re-registration under user id "dhruv"; PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
