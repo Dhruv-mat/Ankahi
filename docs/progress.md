@@ -394,3 +394,8 @@
 - Done since last check: nothing new (idle since 05:46; overnight plan complete, all work pushed).
 - In progress: no LoRA training running (0 training processes; no stall/crash). Live backend healthy, live model v2.
 - Blockers: user-side only: Vercel prod deploy of the merged UI, own-voice consent recording, live phrase-bank decision, PIN rotation + public flip (deadline today 23:59 IST).
+
+**30 Nov 07:11 IST**
+- Done since last check: stopped 4 stale background shells left over from earlier sessions (old wait-loops; working tree verified clean). Goal conditions hold: docs/overnight.md complete, all pushed, live healthy.
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live backend healthy, live model v2.
+- Blockers: user-side only: Vercel prod deploy of the merged UI, own-voice consent recording, live phrase-bank decision, PIN rotation + public flip (deadline today 23:59 IST).
