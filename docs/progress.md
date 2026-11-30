@@ -444,3 +444,8 @@
 - Done since last check: nothing new (idle since 07:11; overnight plan complete, all work pushed).
 - In progress: no LoRA training running (0 training processes; no stall/crash). Live backend healthy, live model v2.
 - Blockers: user-side only: Vercel prod deploy of the merged UI, own-voice consent recording, live phrase-bank decision, PIN rotation + public flip (deadline today 23:59 IST).
+
+**30 Nov 11:50 IST**
+- Done since last check: merged UI deployed to Vercel production on the user's go-ahead (ankahi.dhruvtoocool.in serves the new bundle: phone-readable top-3, third-party voice label; / and /record 200; bundle still points at the current tunnel).
+- In progress: no LoRA training running (no stall/crash). Live backend healthy, live model v2.
+- Blockers: user-side only: demo video, own-voice consent recording (optional), live phrase-bank decision, PIN rotation + public flip (deadline today 23:59 IST).
