@@ -27,7 +27,7 @@ WORK = ROOT / "media" / "work" / "build"
 FONTS = ROOT / "media" / "work" / "fonts"
 OUT = ROOT / "media" / "final" / "ankahi_demo.mp4"
 W, H, FPS = 1920, 1080, 30
-BG, CREAM, TEAL = "1C1512", "F3EBE2", "6FB7AE"
+BG, CREAM, TEAL = "000000", "F3EBE2", "6FB7AE"  # pure black background (v3)
 XF = 0.5  # cross-fade between segments
 WORK.mkdir(parents=True, exist_ok=True)
 OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -118,8 +118,10 @@ def build_segments() -> dict:
     ff("-f", "lavfi", "-i", f"color=c=0x{BG}:s={W}x{H}:r={FPS}:d=12", "-i", str(torgo), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
        "-filter_complex",
        f"[1:a]aformat=channel_layouts=mono,volume=5,adelay=500,apad,atrim=0:12,showwaves=s=1200x200:mode=cline:colors=0x{TEAL}:rate={FPS}:scale=sqrt:draw=full,format=rgba,"
-       f"colorchannelmixer=aa=0.85[w];[0:v][w]overlay=(W-w)/2:(H-h)/2+40[v]",
-       "-map", "[v]", "-map", "2:a", "-t", "12", *ENC, str(p))
+       f"colorchannelmixer=aa=0.85[w];[0:v][w]overlay=(W-w)/2:(H-h)/2+40[v];"
+       # the user's decision (30 Nov): play the real TORGO speaker here (non-profit use, cited on screen)
+       f"[1:a]aresample=48000,aformat=channel_layouts=stereo,adelay=500|500,apad,atrim=0:12[aud]",
+       "-map", "[v]", "-map", "[aud]", "-t", "12", *ENC, str(p))
     add("open", p)
 
     # S2 MAKE THEM FEEL IT
@@ -203,7 +205,113 @@ def build_segments() -> dict:
     return T
 
 
-# ------------------------------------------------------------------ text layer (ASS): captions, labels, cards
+# ------------------------------------------------------------------ text layer v3: glass elements (PIL) + ffmpeg overlay
+
+def build_elements(off: dict, T: dict) -> list:
+    import sys as _sys
+    _sys.path.insert(0, str(ROOT / "scripts"))
+    from demo_text import CREAM as C, MUTED, TEAL as TL, Element, Run
+
+    els: list = []
+    L = 120  # left margin of the editorial grid
+
+    def eyebrow(t):
+        return Run(t.upper(), 22, "SemiBold", TL, tracking=3.2, gap_after=18)
+
+    def label(a, b, text):
+        els.append(Element(a, b, [Run(text, 22, "Medium", C)], x=48, y=40, pad=(20, 12), radius=20, fill_a=26, chip_dot=True, max_w=900))
+
+    def caption(a, b, text, meaning=None, cx=None, y=-56):
+        runs = [Run(text, 36, "Medium", C, gap_after=8)]
+        if meaning:
+            runs.append(Run(meaning, 28, "Regular", TL))
+        els.append(Element(a, b, runs, x=None if cx is None else cx, y=y, align="center", pad=(30, 18), radius=24,
+                           fill_a=22, max_w=1400 if cx is None else 720, fade=0.18))
+
+    def cap(seg, lines, end):
+        o = off[seg]
+        for i, (t, text) in enumerate(lines):
+            t2 = lines[i + 1][0] - 0.05 if i + 1 < len(lines) else end
+            caption(o + t, o + t2, text)
+
+    # S1 OPENING (black, waveform of the real speaker in the middle)
+    o = off["open"]
+    label(o + 0.3, o + 11.8, "Real speaker with severe dysarthria (TORGO)")
+    els.append(Element(o + 1.5, o + 11.6, [Run("He just said something important.", 64, "SemiBold", C)],
+                       x=L, y=150, max_w=1300))
+    els.append(Element(o + 6.0, o + 11.6, [eyebrow("Your phone heard"), Run("“Then I’ve been… slammed around our book.”", 44, "Regular", C)],
+                       x=L, y=-150, max_w=1300))
+    els.append(Element(o + 0.3, o + 11.8, [Run("Real recording: TORGO database (Rudzicz et al., 2012), non-profit research use", 20, "Regular", MUTED)],
+                       x=48, y=-30, glass=False, pad=(0, 0), max_w=1400))
+    # S2 FEEL
+    cap("feel", [(0.40, "Say your head is completely clear,"), (2.60, "and you know exactly what you want to say:"),
+                 (6.30, "my chest hurts, I’m kind of tired, I love you."), (10.50, "But it comes out slurred."),
+                 (13.70, "Your doctor pretends he can understand."), (15.90, "Your wife tries to make sense of what you’re saying."),
+                 (19.45, "Your grandchild probably asks you to stop repeating himself."),
+                 (23.40, "This is the reality for millions of people:"),
+                 (25.80, "people who’ve had ALS, throat cancer, or have gone through a stroke."),
+                 (30.60, "And every single voice app that has been built"), (33.00, "has not been built with their voices in mind.")], 36.4)
+    # S3 TURN
+    o = off["turn"]
+    els.append(Element(o + 0.3, o + 5.3, [eyebrow("Ankahi — Hindi for “the unsaid”"),
+                                          Run("So I built one for the people they left out.", 64, "SemiBold", C)], x=L, y=None, max_w=1600))
+    # S4 PROOF
+    o = off["proof"]
+    pw, ph, xl, xr, y = T["proof_panels"]
+    label(o + 0.2, o + 21.0, "Real speaker with severe dysarthria (TORGO)")
+    els.append(Element(o + 0.4, o + 5.9, [eyebrow("He said · a sentence never used in training"),
+                                          Run("“The dolphins swam around our boat.”", 52, "SemiBold", C)], x=L, y=170, max_w=1400))
+    els.append(Element(o + 6.0, o + 21.0, [eyebrow("Standard model heard")], x=xl - 20, y=y - 78, glass=False, pad=(20, 0), max_w=800))
+    els.append(Element(o + 10.9, o + 21.0, [eyebrow("Ankahi · 5 min of his speech")], x=xr - 20, y=y - 78, glass=False, pad=(20, 0), max_w=800))
+    els.append(Element(o + 12.8, o + 21.0, [Run("Word errors for this speaker", 22, "Medium", MUTED, gap_after=6),
+                                            Run("110%  →  52%", 44, "SemiBold", TL)], x=None, y=70, align="center", pad=(40, 22), radius=26))
+    cap("proof", [(0.55, "This is a real person with severe dysarthria."), (6.35, "The standard model heard nonsense."),
+                  (8.85, "With five minutes of his speech, Ankahi gets it right."),
+                  (12.95, "Eight real speakers tested, and every single one improved."),
+                  (17.75, "The worse the speech, the bigger the gain.")], 20.8)
+    # S5 LIVE
+    o = off["live"]
+    lv = T["live"]
+    fx, fw, ax, aw = lv["panels"]
+    label(o + 0.2, o + lv["reply"][1] + 1.0, "Acted speech · personalised model")
+    caption(o + lv["mumble"][0], o + lv["mumble"][1] + 0.3, "“mujhe saans lene mein takleef ho rahi hai”", "I’m having trouble breathing.",
+            cx=None, y=-40)
+    els.append(Element(o + lv["result"] + 0.3, o + lv["speak"] + 0.6, [Run("Option 2 comes from my phrase bank  ·  tap it", 24, "Medium", C)],
+                       x=None, y=-40, align="center", pad=(26, 14), radius=22, fill_a=22))
+    caption(o + lv["reply"][0], o + lv["reply"][1] + 0.6, "In my cloned voice (synthetic): “saans lene mein takleef ho rahi hai”",
+            "I’m having trouble breathing.", y=-40)
+    # card after the playback
+    o = off["myvoice"]
+    els.append(Element(o + 0.3, o + 4.8, [Run("Not a robot voice. My voice.", 64, "SemiBold", C, gap_after=20),
+                                          Run("It never guesses. If it isn’t sure, it lets you choose.", 36, "Regular", (243, 235, 226, 200))],
+                       x=L, y=None, max_w=1300))
+    # S6 BANK
+    cap("bank", [(0.00, "Here’s the part that I care about the most."), (2.50, "Imagine a person has ALS today."),
+                 (5.20, "They can record their voice on Ankahi,"),
+                 (7.60, "and years from now, when their voice is no longer clear and they can’t speak properly,"),
+                 (12.20, "Ankahi still remembers how to speak exactly as they spoke,"),
+                 (16.60, "and their voice now becomes clear."),
+                 (19.40, "Their kids can hear not a machine, but their parent.")], 24.5)
+    # S7 NEXT
+    cap("next", [(0.15, "Now, this is just version one."),
+                 (2.45, "This works for people who can still make some sound and whose muscles still work."),
+                 (6.75, "Now imagine a person whose throat muscles, larynx, has stopped working altogether."),
+                 (13.05, "We could use EMG sensors to still recover what is left of their voice,"),
+                 (17.95, "because I believe people should never lose the ability to speak,"),
+                 (23.05, "never lose the ability to convey their emotions.")], 27.4)
+    # S8 END
+    o = off["end"]
+    els.append(Element(o + 0.3, o + 7.4, [Run("Ankahi", 132, "SemiBold", C, gap_after=10),
+                                          Run("Kyunki har baat kahi jaani chahiye.", 40, "Regular", TL, gap_after=8),
+                                          Run("Because everything deserves to be said.", 34, "Regular", (243, 235, 226, 200))],
+                       x=None, y=300, align="center", glass=False, pad=(0, 0), max_w=1600))
+    els.append(Element(o + 1.6, o + 7.4, [Run("ankahi.dhruvtoocool.in", 30, "Medium", TL)], x=None, y=700, align="center",
+                       pad=(34, 18), radius=30))
+    caption(o + 1.1, o + 5.4, "Ankahi, because everything deserves to be said.")
+    return els
+
+
+# ------------------------------------------------------------------ text layer (ASS): captions, labels, cards (v2, unused)
 
 def ass_time(t: float) -> str:
     t = max(0.0, t)
@@ -235,7 +343,7 @@ def build_ass(off: dict[str, float], T: dict) -> Path:
     e("Card", o + 1.5, o + 11.6, "He just said something important.", (600, 500), (960, 330))
     e("CardSub", o + 6.0, o + 11.6, "Your phone heard: “Then I’ve been… slammed around our book.”", (600, 500), (960, 760))
     e("Label", o + 0.3, o + 11.8, "Real speaker with severe dysarthria (TORGO)", (400, 400))
-    e("Note", o + 0.3, o + 11.8, "Audio muted: TORGO is licensed for academic use only · Rudzicz et al., 2012", (400, 400))
+    e("Note", o + 0.3, o + 11.8, "Real recording: TORGO database (Rudzicz et al., 2012), used for non-profit research", (400, 400))
     # S2 FEEL
     cap("feel", [(0.40, "Say your head is completely clear,"), (2.60, "and you know exactly what you want to say:"),
                  (6.30, "my chest hurts, I’m kind of tired, I love you."), (10.50, "But it comes out slurred."),
@@ -443,13 +551,18 @@ def main() -> None:
            ("click", off["live"] + lv["mumble"][0] - 0.2), ("chime", off["live"] + lv["result"]),
            ("click", off["live"] + lv["tap"]), ("click", off["live"] + lv["speak"])]
     music = build_sfx(total, sfx)
-    ass = build_ass(off, T)
-    # mix, normalise to -16 LUFS, burn the text layer, final encode
-    fontsdir = str(FONTS).replace("\\", "/").replace(":", "\\:")
-    assp = str(ass).replace("\\", "/").replace(":", "\\:")
-    ff("-i", str(joined), "-i", str(music), "-filter_complex",
-       f"[0:a][1:a]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a];"
-       f"[0:v]subtitles='{assp}':fontsdir='{fontsdir}'[v]",
+    import sys as _sys
+    _sys.path.insert(0, str(ROOT / "scripts"))
+    from demo_text import overlay_args
+
+    els = build_elements(off, T)
+    tdir = WORK / "text"
+    tdir.mkdir(exist_ok=True)
+    t_inputs, t_chain, t_last = overlay_args(els, FONTS, tdir, first_input=2)
+    script = WORK / "overlay_graph.txt"
+    script.write_text(f"[0:a][1:a]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a];"
+                      f"{t_chain};{t_last}null[v]", encoding="utf-8")
+    ff("-i", str(joined), "-i", str(music), *t_inputs, "-filter_complex_script", str(script),
        "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS),
        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(OUT))
     print(f"done: {OUT} ({dur(OUT):.2f} s)")
