@@ -489,3 +489,8 @@
 - Done since last check: desktop rebooted at 13:16 (user shutdown); brought the live stack back: Ollama, backend (local, live model v2), new quick tunnel, Vercel `VITE_API_BASE` updated + redeployed (bundle points at the new tunnel; in-page voice recorder still live), Auto-AVSR worker on :8020. Removed the overnight auto-resume task (plan finished).
 - In progress: no LoRA training running (0 training processes; no stall/crash).
 - Blockers: user-side only: demo video, own-voice registration on the site (optional), PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
+
+**30 Nov 14:11 IST**
+- Done since last check: the user registered their own voice on the site (self consent, 27.2 s, 13:13 IST) under user id "demo" (the site's default), so the in-page recorder fix works for a real user. Live stack healthy after the reboot (backend, tunnel, prod site 200).
+- In progress: no LoRA training running (0 training processes; no stall/crash).
+- Blockers: none. Note for the user: personal ASR v2 is on user id "dhruv", the voice is on "demo"; to use both, set Settings → User id = dhruv and register the voice there too (voices are not moved between ids, since consent is per id). Remaining: demo video, PIN rotation + public flip on go-ahead (deadline 23:59 IST).
