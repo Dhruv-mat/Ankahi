@@ -479,3 +479,8 @@
 - Done since last check: user is shutting the desktop down: everything committed and pushed (main + branch `overnight` in sync with GitHub); raw result JSONs from the overnight run copied into eval/results/30nov/ (statistics only). Not on GitHub by design: data/ (recordings, voices, adapters, TORGO), models/, .env, media/ demo videos (all local on the desktop).
 - In progress: nothing; no LoRA training running.
 - Blockers: while the desktop is off, the live site runs in cloud fallback (stock voice, no cloning).
+
+**30 Nov 13:11 IST**
+- Done since last check: nothing new; everything committed and pushed (main = origin/main) ahead of the desktop shutdown.
+- In progress: no LoRA training running (0 training processes; no stall/crash). Desktop still up: backend healthy, live model v2.
+- Blockers: none. Once the desktop is off, the site runs in cloud fallback; on restart, start backend + tunnel and update the site's backend URL.
