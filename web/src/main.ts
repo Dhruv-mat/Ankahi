@@ -75,7 +75,7 @@ async function loadVoiceLabel() {
   if (vid && !api.cloud && api.mode === "local") {
     try {
       const i = await api.voiceInfo(vid);
-      voiceLabel = i.label || "";
+      voiceLabel = i.label || voiceLabel;  // keep the stored owner label when the server has none
       if (voiceLabel) localStorage.setItem(voiceLabelKey(), voiceLabel);
     } catch { /* keep cached label */ }
   }
@@ -481,7 +481,8 @@ function renderTimings(ts: Timing[]) {
 
 function play(s: SpeakResult, mock: boolean) {
   $("player").hidden = false;
-  const label = s.engine === "sarvam_stock" ? "stock voice, not a clone" : "your cloned voice";
+  const label = s.engine === "sarvam_stock" ? "stock voice, not a clone"
+    : thirdParty() ? `cloned voice of ${voiceLabel || "someone else"}, with their consent` : "your cloned voice";
   $("engine").textContent = `${label}${mock || s.mock ? " (placeholder tone)" : ""}`;
   const audio = $<HTMLAudioElement>("audio");
   audio.src = `data:audio/wav;base64,${s.wav_b64}`;

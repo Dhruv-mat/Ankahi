@@ -72,8 +72,11 @@ for (const sc of scenarios) {
     localStorage.setItem("ankahi.lipcheck", "off");
     localStorage.setItem("ankahi.dev", "1");
     for (const u of users) {
-      if (voice) { localStorage.setItem(`ankahi.voice.${u}`, voice.id); localStorage.setItem(`ankahi.voicelabel.${u}`, voice.label); }
-      else { localStorage.removeItem(`ankahi.voice.${u}`); localStorage.removeItem(`ankahi.voicelabel.${u}`); }
+      if (voice) {
+        localStorage.setItem(`ankahi.voice.${u}`, voice.id); localStorage.setItem(`ankahi.voicelabel.${u}`, voice.label);
+        // a public test voice is NOT the speaker's own: mark it third-party so the UI says "Speaking as: <label>"
+        localStorage.setItem(`ankahi.consent.${u}`, JSON.stringify({ speaker_is_user: false, voice_owner_name: voice.label }));
+      } else { localStorage.removeItem(`ankahi.voice.${u}`); localStorage.removeItem(`ankahi.voicelabel.${u}`); localStorage.removeItem(`ankahi.consent.${u}`); }
     }
   }, [process.env.ANKAHI_API_TOKEN || "", sc.voice, sc.runs.map((r) => r.user)]);
   const page = await ctx.newPage();
@@ -108,7 +111,10 @@ for (const sc of scenarios) {
   t0 = Date.now();
   await cdp.send("Page.startScreencast", { format: "jpeg", quality: 85, maxWidth: vp.width, maxHeight: vp.height, everyNthFrame: 1 });
   for (const run of sc.runs) {
-    await page.evaluate((u) => { const i = document.getElementById("user-id"); i.value = u; i.dispatchEvent(new Event("input")); i.dispatchEvent(new Event("change")); }, run.user);
+    await page.evaluate(([u, v]) => {
+      const i = document.getElementById("user-id"); i.value = u; i.dispatchEvent(new Event("input")); i.dispatchEvent(new Event("change"));
+      const w = document.getElementById("vocab"); if (w) { w.value = v; w.dispatchEvent(new Event("input")); w.dispatchEvent(new Event("change")); }
+    }, [run.user, run.vocab || ""]);
     await caption(page, run.label);
     await sleep(2200);
     const mic = page.locator("#mic");
@@ -120,7 +126,7 @@ for (const sc of scenarios) {
     await page.mouse.up();
     await page.waitForResponse((r) => r.url().includes("/api/v1/utterance"), { timeout: 120000 }).catch(() => {});
     await sleep(4500);
-    if (sc.speak) {
+    if (run.speak ?? sc.speak) {
       await caption(page, run.speakLabel || "Speak it");
       await page.click("#speak");
       await page.waitForResponse((r) => r.url().includes("/api/v1/speak"), { timeout: 180000 }).catch(() => {});
