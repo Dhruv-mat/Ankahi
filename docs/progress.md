@@ -474,3 +474,8 @@
 - Done since last check: **fixed "Give consent and register voice" doing nothing** (user report): no /voices request had reached the backend, because the form refused recordings over 30 s (natural reading with pauses) and showed the reason out of view. Now: silence trimmed per take, the first whole sentences that fit (<=28 s) are used, registration from >=8 s of speech, errors shown under the button, Safari-safe decode. E2E in Edge (Hindi, ~36 s raw): registered, XTTS sample, ECAPA 0.497; test voices revoked. Deployed to production + desktop.
 - In progress: nothing; no LoRA training running.
 - Blockers: none; user to re-record on the site (recordings from before the fix were only in that browser tab).
+
+**30 Nov 13:25 IST**
+- Done since last check: user is shutting the desktop down: everything committed and pushed (main + branch `overnight` in sync with GitHub); raw result JSONs from the overnight run copied into eval/results/30nov/ (statistics only). Not on GitHub by design: data/ (recordings, voices, adapters, TORGO), models/, .env, media/ demo videos (all local on the desktop).
+- In progress: nothing; no LoRA training running.
+- Blockers: while the desktop is off, the live site runs in cloud fallback (stock voice, no cloning).

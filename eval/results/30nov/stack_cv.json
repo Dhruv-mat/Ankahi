@@ -1,0 +1,74 @@
+{
+ "hi": {
+  "cv": {
+   "pass": false,
+   "n_takes": 35,
+   "first_seed_gate": {
+    "v2_seed1234": 0.4208,
+    "v3_seed1234": 0.459,
+    "delta": 0.0383,
+    "ci95": [
+     -0.0217,
+     0.0925
+    ]
+   },
+   "rows": {
+    "v2_seed1234": {
+     "top1": 0.4208,
+     "best3": 0.3825
+    },
+    "v3_seed1234": {
+     "top1": 0.459,
+     "best3": 0.4098
+    }
+   },
+   "v3_minus_v2": {
+    "top1": {
+     "delta": 0.0383,
+     "ci95": [
+      -0.0217,
+      0.0925
+     ]
+    }
+   },
+   "note": "stopped after seed 1234: the stack's single seed is worse than v2's seed 1234"
+  },
+  "decision": "keep v2: CV gate failed (v3 not reliably better than v2 on the 5-fold CV)"
+ },
+ "en": {
+  "cv": {
+   "pass": false,
+   "n_takes": 35,
+   "first_seed_gate": {
+    "v2_seed1234": 0.3429,
+    "v3_seed1234": 0.3762,
+    "delta": 0.0333,
+    "ci95": [
+     -0.0146,
+     0.0794
+    ]
+   },
+   "rows": {
+    "v2_seed1234": {
+     "top1": 0.3429,
+     "best3": 0.281
+    },
+    "v3_seed1234": {
+     "top1": 0.3762,
+     "best3": 0.2857
+    }
+   },
+   "v3_minus_v2": {
+    "top1": {
+     "delta": 0.0333,
+     "ci95": [
+      -0.0146,
+      0.0794
+     ]
+    }
+   },
+   "note": "stopped after seed 1234: the stack's single seed is worse than v2's seed 1234"
+  },
+  "decision": "keep v2: CV gate failed (v3 not reliably better than v2 on the 5-fold CV)"
+ }
+}
