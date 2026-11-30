@@ -514,3 +514,8 @@
 - Done since last check: nothing new (no site activity; live stack healthy: backend, tunnel, prod 200).
 - In progress: no LoRA training running (0 training processes; no stall/crash). Live model v2.
 - Blockers: user-side only: demo video; optional voice re-registration under user id "dhruv"; PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
+
+**30 Nov 16:41 IST**
+- Done since last check: demo video prep: downloaded the user's 5 raw takes (Drive) into media/raw_takes (gitignored, originals untouched), transcribed them with our Whisper pipeline, mapped them to the script (PROOF narration, Hindi mumble, part of VOICE BANKING and WHAT'S NEXT covered; MAKE THEM FEEL IT, THE TURN, the post-playback line, ONLY YOU and two closing lines missing), checked the TORGO licence (academic/non-profit only, so TORGO audio will be muted with transcripts shown), found an honest male severe-speaker clip (M01) matching the 110→52 % card.
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
+- Blockers: waiting on the user's re-recorded lines (or a go-ahead to build without them) before rendering media/final/ankahi_demo.mp4; PIN rotation + public flip on go-ahead (deadline 23:59 IST).
