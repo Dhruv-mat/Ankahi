@@ -504,3 +504,8 @@
 - Done since last check: nothing new (no site activity; live stack healthy: backend, tunnel, prod 200).
 - In progress: no LoRA training running (0 training processes; no stall/crash). Live model v2.
 - Blockers: user-side only: demo video; optional voice re-registration under user id "dhruv"; PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
+
+**30 Nov 15:41 IST**
+- Done since last check: nothing new (no site activity; live stack healthy: backend, tunnel, prod 200).
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live model v2.
+- Blockers: user-side only: demo video; optional voice re-registration under user id "dhruv"; PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
