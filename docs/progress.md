@@ -484,3 +484,8 @@
 - Done since last check: nothing new; everything committed and pushed (main = origin/main) ahead of the desktop shutdown.
 - In progress: no LoRA training running (0 training processes; no stall/crash). Desktop still up: backend healthy, live model v2.
 - Blockers: none. Once the desktop is off, the site runs in cloud fallback; on restart, start backend + tunnel and update the site's backend URL.
+
+**30 Nov 13:50 IST**
+- Done since last check: desktop rebooted at 13:16 (user shutdown); brought the live stack back: Ollama, backend (local, live model v2), new quick tunnel, Vercel `VITE_API_BASE` updated + redeployed (bundle points at the new tunnel; in-page voice recorder still live), Auto-AVSR worker on :8020. Removed the overnight auto-resume task (plan finished).
+- In progress: no LoRA training running (0 training processes; no stall/crash).
+- Blockers: user-side only: demo video, own-voice registration on the site (optional), PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
