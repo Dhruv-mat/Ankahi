@@ -334,3 +334,43 @@
 - Done since last check: item 0: scripts/resume_overnight.ps1 + Task Scheduler job AnkahiResumeOvernight (every 30 min until 10:00, resumes `claude -c -p` headless only when no session is active), tested. Branch `overnight` + worktree ../Ankahi-overnight (own venv, data/models junctions).
 - In progress: item 1 (TORGO, v2 recipe on every dysarthric speaker). No LoRA training running yet.
 - Blockers: none.
+
+**30 Nov 02:36 IST**
+- Done since last check: item 3 nested check (hi 44.8 % nested vs 39.9 % naive, en 33.8 % both); item 6 UI polish on branch (tests pass); item 5 pre-public checklist + full-history scans clean; item 2/4 harnesses written (branch overnight).
+- In progress: **item 1 TORGO (2 GPU workers): F01 + F03 v1 done, F01 v2 seed 1234 done; F03 v2 s1234 at step ~280/720 (loss 0.69). Stage-1 TORGO_DYS_EN_ALL step 40/372 (loss 3.63). Healthy, not stalled.** Stack CV chained after stage-1.
+- Blockers: none. No "Hello my name is Dhruv Mathur" recording and no consented clone of the user's voice → demo (b)/(c) adapted (see docs/overnight.md item 4).
+
+**30 Nov 02:58 IST**
+- Done since last check: stage-1 TORGO_DYS_EN_ALL (926 s) + TORGO_DYS_HI_ALL (647 s) trained (742 TORGO utts, 39.8 min, 0 overlap with Personalise sentences); item 6 phone check (Edge, 360/414 px: no horizontal overflow, consent screen tidy); Playwright's Chromium download stalled twice → skipped, demo recorder switched to system Edge + DevTools screencast + system ffmpeg.
+- In progress: **item 1 TORGO: F01 + F03 v1 and v2 seeds 1234/1 done, F01 seed 2 done (each ~13 min); stack CV (item 2) started 02:55 (hi seed 1234). 3 GPU jobs, healthy, not stalled.**
+- Blockers: none.
+
+**30 Nov 03:25 IST**
+- Done since last check: **item 2 Hindi stack (IndicWhisper → Vaani XL → TORGO-dysarthric → personal) seed 1234: 45.9 % CV top-1 vs v2 recipe seed 1234 42.1 % (+3.8 pts, CI [−2.2, +9.3]) → first-seed gate fails, Hindi stays on v2.** Added the first-seed gate to save GPU. Note: in the worktree the v1 CV reference was retrained (path string in its spec differs) → v1 reference reads 50.3 % there (retraining noise; live and registry unaffected).
+- In progress: **en stack seed 1234 (CV, ~40 min); item 1 TORGO: F01/F03 complete, F04 v1 done, F04/M01 v2 seeds training. Healthy, not stalled.**
+- Blockers: none.
+
+**30 Nov 03:50 IST**
+- Done since last check: **item 2 stack decision: NOT promoted.** English stack (turbo → TORGO-dysarthric → personal) seed 1234: 37.6 % CV top-1 vs v2 recipe 34.3 % (+3.3, CI [−1.5, +7.9]); Hindi +3.8 earlier. Live stays v2 (untouched). docs/stack-v3.md on branch.
+- In progress: **item 1 TORGO: F01/F03/F04 complete or nearly, M01 seeds, M02 started (each ~13 min, 2 workers); item 2 LOSO (4 speakers) launched as 3rd GPU job. Healthy, not stalled.**
+- Blockers: none.
+
+**30 Nov 04:10 IST**
+- Done since last check: item 1 TORGO training finished for F01, F03, F04, M01 (v1 + 3 v2 seeds + average each); M02 v1 + v2 s1234 and M03 v1 done. Item 2 LOSO stage-1 adapters for F03 and F04 trained (excluding 85/71 test prompts from all speakers).
+- In progress: **item 1: M02/M03 v2 seeds (≈13 min each), then M04/M05, then decode (~05:40-06:10). LOSO: personal-on-top for F03/F04, then M01/M05 stage-1. Healthy, not stalled, no crashes.**
+- Blockers: none.
+
+**30 Nov 04:40 IST**
+- Done since last check: item 1: M02 complete, M03 v1 + 2 v2 seeds; item 2 LOSO stage-1 adapters for all 4 held-out speakers (F03, F04, M01, M05) + personal-on-top for F03/F04.
+- In progress: **item 1: M03 seed 2, then M04/M05 (≈1 h) then decode; LOSO: M01/M05 personal-on-top (torgo_M05_stack step 30/408, loss 1.17). Healthy, not stalled.**
+- Blockers: none.
+
+**30 Nov 05:01 IST**
+- Done since last check: item 1: M03 complete, M04/M05 v1 + v2 seed 1234 done. Item 2 LOSO first results (TORGO WER top-1): F04 mild base 12.9 → stage-1 only (unseen speaker) 9.9 → personal 11.1 → stack 9.3 %; F03 moderate 28.2 → 27.5 → 23.6 → 23.1 %. Item 5: Docker smoke on a FRESH clone of main (a923ced), no .env: main 200 (title Ankahi), /record 200, health fallback, /utterance 200, /speak 200.
+- In progress: **item 1: M04/M05 seeds 1 and 2 (~30 min) then decode; LOSO M01/M05 evaluation. Healthy, not stalled.**
+- Blockers: none.
+
+**30 Nov 05:41 IST**
+- Done since last check: **item 1 TORGO done** (v2 better than base and than v1 on 8/8 dysarthric speakers; severe M01 109.9 → 51.8 %). **Item 2 done, nothing promoted** (stack worse for the user; LOSO stage-1 helps unseen TORGO speakers; top-3 near-dup filter rejected). **Item 3 done** (nested hi 44.8 %, en 33.8 %). **Item 4 done** (3 demo videos in media/demo_raw, not committed). UI label fix for third-party voices (branch).
+- In progress: no training running (GPU idle; all jobs finished cleanly). Next: item 5 docs + merge + final Docker smoke.
+- Blockers: none. User actions in the morning: own-voice consent recording (for an own-voice demo), decide whether to enrol the live phrase bank, PIN rotation + public flip (docs/prepublic-checklist.md).
