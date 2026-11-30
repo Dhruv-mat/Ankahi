@@ -272,3 +272,12 @@ def test_pin_lockout_after_repeated_wrong_attempts(client, monkeypatch):
     assert client.get("/api/v1/record/status?lang=en&condition=normal", headers=good).status_code == 429
     other = {"Authorization": "Bearer 2468", "CF-Connecting-IP": "198.51.100.8"}
     assert client.get("/api/v1/record/status?lang=en&condition=normal", headers=other).status_code != 429
+
+
+def test_speak_without_voice_uses_stock_voice(client, monkeypatch):
+    """Local mode, no registered voice: speak in the stock (non-cloned) voice instead of failing."""
+    monkeypatch.setattr("ankahi.config.SARVAM_API_KEY", "")
+    r = client.post("/api/v1/speak", json={"text": "I want water", "lang": "hi", "user_id": "nobody_here"})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["engine"] == "sarvam_stock" and j["mock"] is True and j["wav_b64"]

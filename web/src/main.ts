@@ -3,6 +3,7 @@
 import "./style.css";
 import { Api, CLOUD_BASE, PRIMARY_BASE, TOKEN_KEY, type ConsentRecord, type Lang, type SpeakResult, type Timing, type UtteranceResponse } from "./api";
 import { getVisualVadState, startVad, stopVad, cameraActive, cameraAvailable, videoStream, setLipCheck, beginActivity, endActivity } from "./vad";
+import { MAX_TOTAL_S, MIN_TOTAL_S, RefRecorder, SAMPLE_SENTENCE } from "./voice-recorder";
 
 const MAX_SECONDS = 30;
 const HOLD_MS = 350; // a press shorter than this is a tap (toggle mode)
@@ -439,7 +440,7 @@ function speechStatusText(s: string): string {
 }
 
 function updateSpeakButton() {
-  $("speak").textContent = api.mode === "fallback" ? "Speak (stock voice)" : "Speak in my voice";
+  $("speak").textContent = api.mode === "fallback" || !getVoiceId() ? "Speak (stock voice)" : "Speak in my voice";
   if (api.mode !== "fallback" && getVoiceId() && thirdParty() && voiceLabel) $("speak").textContent = `Speak in my voice (Speaking as: ${voiceLabel})`;
 }
 
@@ -481,7 +482,8 @@ function renderTimings(ts: Timing[]) {
 
 function play(s: SpeakResult, mock: boolean) {
   $("player").hidden = false;
-  const label = s.engine === "sarvam_stock" ? "stock voice, not a clone"
+  const label = s.engine === "sarvam_stock"
+    ? (api.mode === "fallback" ? "stock voice, not a clone" : "stock voice, not a clone: no voice registered yet (Voice and consent tab); only the text goes to Sarvam")
     : thirdParty() ? `cloned voice of ${voiceLabel || "someone else"}, with their consent` : "your cloned voice";
   $("engine").textContent = `${label}${mock || s.mock ? " (placeholder tone)" : ""}`;
   const audio = $<HTMLAudioElement>("audio");
@@ -522,12 +524,25 @@ async function registerVoice(ev: SubmitEvent) {
   const status = $("voice-status");
   const stmts = Array.from(document.querySelectorAll<HTMLInputElement>(".stmt"));
   if (!stmts.every((c) => c.checked)) { status.textContent = "All three consent statements must be ticked."; return; }
-  const file = $<HTMLInputElement>("ref-file").files?.[0];
-  if (!file) { status.textContent = "Choose a reference recording."; return; }
-  try {
-    const d = await audioDuration(file);
-    if (Number.isFinite(d) && (d < 10 || d > 30)) { status.textContent = `Recording is ${d.toFixed(1)} s; it must be 10-30 s.`; return; }
-  } catch { /* let the backend decide */ }
+  const upload = $<HTMLInputElement>("ref-file").files?.[0];
+  let file: File;
+  let refText: string;
+  if (upload) {
+    file = upload;
+    refText = $<HTMLTextAreaElement>("ref-text").value.trim();
+    if (!refText) { status.textContent = "Type the exact transcript of the uploaded recording."; return; }
+    try {
+      const d = await audioDuration(file);
+      if (Number.isFinite(d) && (d < 10 || d > 30)) { status.textContent = `Recording is ${d.toFixed(1)} s; it must be 10-30 s.`; return; }
+    } catch { /* let the backend decide */ }
+  } else {
+    if (!refRec.complete) { status.textContent = "Record every sentence above (or upload a recording instead)."; return; }
+    const t = refRec.totalSeconds;
+    if (t < MIN_TOTAL_S) { status.textContent = `The recording is ${t.toFixed(1)} s; it needs at least ${MIN_TOTAL_S} s. Read a little more slowly.`; return; }
+    if (t > MAX_TOTAL_S) { status.textContent = `The recording is ${t.toFixed(1)} s; it must be under ${MAX_TOTAL_S} s. Re-record a sentence with fewer pauses.`; return; }
+    file = new File([refRec.wav()], "reference.wav", { type: "audio/wav" });
+    refText = refRec.transcript();
+  }
   const consent: ConsentRecord = {
     user_id: userId(),
     voice_owner_name: $<HTMLInputElement>("owner").value.trim(),
@@ -545,17 +560,41 @@ async function registerVoice(ev: SubmitEvent) {
   }
   status.textContent = "Registering voice (first time can take a minute)...";
   try {
-    const { voice_id } = await api.registerVoice(file, $<HTMLTextAreaElement>("ref-text").value.trim(), consent);
+    const { voice_id } = await api.registerVoice(file, refText, consent);
     localStorage.setItem(voiceKey(), voice_id);
     localStorage.setItem(consentKey(), JSON.stringify(consent));
     localStorage.removeItem(voiceLabelKey());
-    status.textContent = "Voice registered.";
+    status.textContent = "Voice registered. Making a short sample so you can check it...";
     $("consent-form").hidden = true;
+    void playVoiceSample(voice_id);
   } catch (e) {
     status.textContent = String(e);
   }
   void loadVoiceLabel();
 }
+
+async function playVoiceSample(voiceId: string) {
+  const status = $("voice-status");
+  const l = lang();
+  try {
+    const s = await api.speak(SAMPLE_SENTENCE[l] ?? SAMPLE_SENTENCE.en, l, voiceId, userId());
+    const a = $<HTMLAudioElement>("voice-sample");
+    a.src = `data:audio/wav;base64,${s.wav_b64}`;
+    $("voice-sample-box").hidden = false;
+    status.textContent = "Voice registered. Listen to the sample; if it does not sound like you, record the reference again.";
+    a.play().catch(() => { /* autoplay blocked: press play */ });
+  } catch (e) {
+    status.textContent = `Voice registered, but the sample could not be made: ${e}`;
+  }
+}
+
+function updateRefTotal() {
+  const t = refRec.totalSeconds;
+  $("ref-total").textContent = refRec.started
+    ? `${t.toFixed(1)} s recorded${refRec.complete ? ". Ready to register." : ` so far (all ${refRec.prompts.length} sentences, ${MIN_TOTAL_S}-${MAX_TOTAL_S} s in total).`}`
+    : "";
+}
+const refRec = new RefRecorder($("ref-rec"), updateRefTotal);
 
 async function revokeVoice() {
   const vid = getVoiceId();
@@ -585,6 +624,7 @@ $("t-voice").addEventListener("click", () => showTab("voice"));
 for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>("#lang-seg button"))) {
   b.addEventListener("click", () => {
     currentLang = b.dataset.lang as Lang;
+    if (!$("consent-form").hidden) refRec.setLang(currentLang);
     document.querySelectorAll("#lang-seg button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
   });
 }
@@ -617,7 +657,12 @@ $<HTMLInputElement>("edit").addEventListener("input", () => {
 $("recheck").addEventListener("click", () => { showError(""); selectBackend(); });
 $("open-settings").addEventListener("click", () => $<HTMLDialogElement>("settings").showModal());
 $("user-id").addEventListener("change", refreshVoiceUi);
-$("rerecord").addEventListener("click", () => { $("consent-form").hidden = false; $("owner").focus(); });
+$("rerecord").addEventListener("click", () => {
+  $("consent-form").hidden = false;
+  $("voice-sample-box").hidden = true;
+  refRec.setLang(lang());
+  $("owner").focus();
+});
 
 const tokenInput = $<HTMLInputElement>("api-token");
 tokenInput.value = localStorage.getItem(TOKEN_KEY) ?? "";

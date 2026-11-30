@@ -123,6 +123,10 @@
             <button id="revoke" class="btn" type="button" disabled>Revoke consent and delete my voice</button>
           </div>
           <p id="voice-status" class="muted" role="status"></p>
+          <div id="voice-sample-box" hidden>
+            <p class="label">Sample of the registered voice <span class="chip">Synthetic voice</span></p>
+            <audio id="voice-sample" controls></audio>
+          </div>
         </section>
 
         <form id="consent-form" class="card" hidden>
@@ -143,9 +147,15 @@
           <label class="check"><input type="checkbox" class="stmt" required /><span>The purpose is only to speak on my behalf in Ankahi.</span></label>
           <label class="check"><input type="checkbox" class="stmt" required /><span>I understand I can revoke this at any time, which deletes the reference recording and voice data.</span></label>
           <h2 class="label">Reference recording</h2>
-          <label class="field">Audio file, 10 to 30 seconds of clear speech<input id="ref-file" class="input" type="file" accept="audio/*" required /></label>
-          <p id="ref-info" class="muted"></p>
-          <label class="field">Exact transcript of the recording<textarea id="ref-text" class="input" rows="3" required></textarea></label>
+          <p class="muted">Read each sentence aloud in a quiet room, at your normal pace, mouth about a hand's width from the mic. About 20 seconds in total. You can listen back and record any sentence again.</p>
+          <div id="ref-rec" class="ref-list"></div>
+          <p id="ref-total" class="muted" role="status"></p>
+          <details id="ref-upload">
+            <summary>Or upload a recording instead</summary>
+            <label class="field">Audio file, 10 to 30 seconds of clear speech<input id="ref-file" class="input" type="file" accept="audio/*" /></label>
+            <p id="ref-info" class="muted"></p>
+            <label class="field">Exact transcript of the recording<textarea id="ref-text" class="input" rows="3"></textarea></label>
+          </details>
           <button id="register" class="btn primary" type="submit">Give consent and register voice</button>
         </form>
       </main>

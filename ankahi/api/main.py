@@ -352,9 +352,12 @@ def speak(body: SpeakBody, mode: str | None = Query(None), x_ankahi_mode: str | 
         else:
             vid = body.voice_id or voices.voice_for(body.user_id)
             if not vid:
-                raise HTTPException(400, "no registered voice: register one on the consent screen first")
-            _check_id(vid, "voice_id")
-            res = clock.run("tts", stages.speak, body.text, body.lang, vid)
+                # No consented voice yet: speak in a stock (non-cloned) voice so the patient is never silent.
+                # Sarvam bulbul stock speaker; only the sentence text is sent. Labelled engine "sarvam_stock".
+                res, is_mock = clock.run("tts", stages.fallback_tts, body.text, body.lang)
+            else:
+                _check_id(vid, "voice_id")
+                res = clock.run("tts", stages.speak, body.text, body.lang, vid)
     except StageUnavailable as e:
         raise HTTPException(503, f"speech unavailable: {e}") from e
     except SarvamError as e:
