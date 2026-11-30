@@ -6,7 +6,7 @@ Inputs (gitignored, local): media/raw_takes (the user's camera takes), data/phra
 Ankahi-overnight/media/demo_raw/v_* (real app screen recordings made with scripts/demo_record.mjs), TORGO clip (audio
 is NEVER played: TORGO is licensed for academic use only, so it is shown as a waveform + transcript).
 Output: media/final/ankahi_demo.mp4 (1920x1080, 30 fps, H.264 + AAC, speech normalised to -16 LUFS).
-Style: background #1C1512, cream #F3EBE2, teal #6FB7AE, Inter; 0.5 s fades; music = a locally generated soft pad.
+Style: background #1C1512, cream #F3EBE2, teal #6FB7AE, Inter; 0.5 s fades; no music (added later by the user), basic generated sound effects.
 """
 
 from __future__ import annotations
@@ -91,11 +91,12 @@ def silent_card(name: str, seconds: float) -> None:
     add(name, p)
 
 
-def take(name: str, src: Path, a: float, b: float, extra_v: str = "") -> Path:
+def take(name: str, src: Path, a: float, b: float, extra_v: str = "", noauto: bool = False) -> Path:
     """Trim a landscape camera take to [a, b] at 1920x1080, light noise reduction on the voice."""
     p = WORK / f"{name}.mkv"
     v = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS},setsar=1{extra_v}"
-    ff("-ss", f"{a}", "-to", f"{b}", "-i", str(src), "-vf", v, "-af", VOICE_FX, *ENC, str(p))
+    pre = ["-noautorotate"] if noauto else []  # 170000 carries a wrong rotation flag
+    ff(*pre, "-ss", f"{a}", "-to", f"{b}", "-i", str(src), "-vf", v, "-af", VOICE_FX, *ENC, str(p))
     return p
 
 
@@ -151,62 +152,48 @@ def build_segments() -> dict:
     add("proof", p)
     T["proof_panels"] = (pw, ph, xl, xr, y)
 
-    # S5 LIVE, IN HINDI: split screen. Left = real webcam take (pb04 take 2), right = real app recording replaying
-    # that take. Part A = mumble + "working"; part B = result, tap, cloned voice playing in full (model loading cut).
-    rec = OV / "v_live_pb04" / "v_live_pb04.mp4"
-    cam_v, cam_a = ROOT / "data" / "phrasebank" / "pb04" / "take2.webm", ROOT / "data" / "phrasebank" / "pb04" / "take2.wav"
-    fr = WORK / "live_pill.png"
-    ff("-ss", "41", "-i", str(rec), "-frames:v", "1", str(fr))
-    # header strip from a frame BEFORE the recorder's caption pill appears (t=30 s): pasted over the same strip so the
-    # pill (a recording-tool overlay, not part of the app) is hidden without changing any app content
-    patch = WORK / "header_patch.png"
-    ff("-ss", "30", "-i", str(rec), "-frames:v", "1", "-vf", "crop=360:100:780:0", str(patch))
-    cw, chh = 840, 630
+    # S5 LIVE, IN HINDI: split screen. Left = the user's vertical seated take (155210, portrait panel), right = the
+    # real app replaying that take: the phrase bank offers the right sentence as option 2, it is tapped, then spoken in
+    # the user's consented cloned voice. One continuous recording, no cuts.
+    rec = OV / "v_live_155210b" / "v_live_155210b.mp4"
+    face = RAW / "20261130_155210.mp4"
+    patch = WORK / "header_patch.png"  # header strip before the recorder's caption pill appears (pixel-identical UI)
+    ff("-ss", "12", "-i", str(rec), "-frames:v", "1", "-vf", "crop=360:100:780:0", str(patch))
+    fh = 900
+    fw = round(fh * 1080 / 1920)
     aw = 860
     ah = round(1080 * aw / 960)
-    mcam = rounded_mask(cw, chh, 26, WORK / "mask_cam.png")
+    mface = rounded_mask(fw, fh, 28, WORK / "mask_face.png")
     mapp = rounded_mask(aw, ah, 26, WORK / "mask_app.png")
-    shc, sha = shadow(cw, chh, 26, WORK / "sh_cam.png"), shadow(aw, ah, 26, WORK / "sh_app.png")
-    cx, cy, ax, ay = 90, (H - chh) // 2, 990, (H - ah) // 2
-    clip_start = 2.55 - 0.08  # recording time of the take's first sample (sound onset 2.55 s, take onset 0.08 s)
-
-    def live_part(name: str, a: float, b: float, cam_offset: float | None, audio: str) -> Path:
-        Lp = b - a
-        p = WORK / f"{name}.mkv"
-        inputs = ["-f", "lavfi", "-i", f"color=c=0x{BG}:s={W}x{H}:r={FPS}:d={Lp}", "-ss", f"{a}", "-to", f"{b}", "-i", str(rec),
-                  "-loop", "1", "-t", f"{Lp}", "-i", str(mapp), "-loop", "1", "-t", f"{Lp}", "-i", str(sha),
-                  "-loop", "1", "-t", f"{Lp}", "-i", str(shc), "-loop", "1", "-t", f"{Lp}", "-i", str(mcam)]
-        pidx = 8 if cam_offset is not None else 7  # header patch input (added last)
-        app = (f"[1:v]fps={FPS},crop=960:1080:480:0[r0];[r0][{pidx}:v]overlay=300:0,"
-               f"scale={aw}:{ah},format=rgba[app0];[2:v]format=gray[ma];[app0][ma]alphamerge[app]")
-        if cam_offset is not None:
-            inputs += ["-i", str(cam_v), "-i", str(cam_a)]
-            cam = (f"[6:v]fps={FPS},scale={cw}:{chh},format=rgba,tpad=start_duration={cam_offset:.3f}:start_mode=clone[c0];"
-                   f"[5:v]format=gray[mc];[c0][mc]alphamerge[cam]")
-        else:
-            inputs += ["-loop", "1", "-t", f"{Lp}", "-i", str(WORK / "cam_still.png")]
-            cam = f"[6:v]format=rgba[c0];[5:v]format=gray[mc];[c0][mc]alphamerge[cam]"
-        inputs += ["-loop", "1", "-t", f"{Lp}", "-i", str(patch)]
-        g = (f"{app};{cam};[0:v][3:v]overlay={ax - 60}:{ay - 60}[v1];[v1][app]overlay={ax}:{ay}[v2];"
-             f"[v2][4:v]overlay={cx - 60}:{cy - 60}[v3];[v3][cam]overlay={cx}:{cy}:eof_action=repeat[v];{audio}")
-        ff(*inputs, "-filter_complex", g, "-map", "[v]", "-map", "[aud]", "-t", f"{Lp}", *ENC, str(p))
-        return p
-
-    a0, a1 = 1.6, 8.5
-    off = clip_start - a0
-    # last webcam frame, used as the still face in part B (the take has ended by then)
-    ff("-sseof", "-0.2", "-i", str(cam_v), "-frames:v", "1", "-vf", f"scale={cw}:{chh}", str(WORK / "cam_still.png"))
-    pA = live_part("s5a", a0, a1, off, f"[7:a]{VOICE_FX},adelay={int(off * 1000)}|{int(off * 1000)},apad,atrim=0:{a1 - a0}[aud]")
-    b0, b1 = 27.6, 40.6
-    pB = live_part("s5b", b0, b1, None, f"[1:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{b1 - b0}[aud]")
-    join2("live", pA, pB, xf=0.4)
-    T["live"] = {"mumble": (off, off + 4.32), "cut": a1 - a0 - 0.4, "reply": (a1 - a0 - 0.4 + 34.0 - b0, a1 - a0 - 0.4 + 37.85 - b0)}
+    shf, sha = shadow(fw, fh, 28, WORK / "sh_face.png"), shadow(aw, ah, 26, WORK / "sh_app.png")
+    fx, fy = 230, (H - fh) // 2
+    ax, ay = fx + fw + 120, (H - ah) // 2
+    a0, a1 = 1.8, 22.0
+    Lp = a1 - a0
+    face_start = 2.40 - 0.30 - a0  # take's first sample in segment time (sound onset 2.40 s, take onset 0.30 s)
+    p = WORK / "s5_live.mkv"
+    ff("-f", "lavfi", "-i", f"color=c=0x{BG}:s={W}x{H}:r={FPS}:d={Lp}", "-ss", f"{a0}", "-to", f"{a1}", "-i", str(rec),
+       "-i", str(face),
+       "-loop", "1", "-t", f"{Lp}", "-i", str(mapp), "-loop", "1", "-t", f"{Lp}", "-i", str(mface),
+       "-loop", "1", "-t", f"{Lp}", "-i", str(sha), "-loop", "1", "-t", f"{Lp}", "-i", str(shf),
+       "-loop", "1", "-t", f"{Lp}", "-i", str(patch),
+       "-filter_complex",
+       f"[1:v]fps={FPS},crop=960:1080:480:0[r0];[r0][7:v]overlay=300:0,scale={aw}:{ah},format=rgba[app0];[3:v]format=gray[ma];[app0][ma]alphamerge[app];"
+       f"[2:v]fps={FPS},scale={fw}:{fh},format=rgba,tpad=start_duration={face_start:.3f}:start_mode=clone:stop_mode=clone:stop_duration={Lp}[f0];"
+       f"[4:v]format=gray[mf];[f0][mf]alphamerge[fc];"
+       f"[0:v][5:v]overlay={ax - 60}:{ay - 60}[v1];[v1][app]overlay={ax}:{ay}[v2];[v2][6:v]overlay={fx - 60}:{fy - 60}[v3];"
+       f"[v3][fc]overlay={fx}:{fy}[v];"
+       f"[1:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{Lp}[aud]",
+       "-map", "[v]", "-map", "[aud]", "-t", f"{Lp}", *ENC, str(p))
+    add("live", p)
+    T["live"] = {"mumble": [2.40 - a0, 7.2 - a0], "result": 9.25 - a0, "tap": 13.75 - a0, "speak": 15.25 - a0,
+                 "reply": [16.85 - a0, 19.95 - a0], "panels": [fx, fw, ax, aw]}
 
     silent_card("myvoice", 5.0)
 
     # S6 VOICE BANKING, S7 WHAT'S NEXT + CLOSE (landscape takes, full frame)
-    join2("bank", take("s6a", RAW / "20261130_155324~2.mp4", 0.6, 15.6), take("s6b", B2 / "20261130_165817.mp4", 0.85, 5.40))
-    join2("next", take("s7a", RAW / "20261130_155421~2.mp4", 0.75, 11.0), take("s7b", B2 / "20261130_170259.mp4", 25.65, 35.6))
+    add("bank", take("s6_bank", B2 / "20261130_170000.mp4", 3.0, 27.7, noauto=True))
+    add("next", take("s7_next", B2 / "20261130_170259.mp4", 7.95, 35.5))
 
     # S8 END CARD with the spoken line (camera on the wall -> audio only)
     p = WORK / "s8_end.mkv"
@@ -277,25 +264,30 @@ def build_ass(off: dict[str, float], T: dict) -> Path:
     # S5 LIVE
     o = off["live"]
     lv = T["live"]
+    fx, fw, ax, aw = lv["panels"]
+    cx = fx + fw // 2
     e("Label", o + 0.2, o + lv["reply"][1] + 1.0, "Acted speech · personalised model", (300, 300))
-    e("CapL", o + lv["mumble"][0], o + lv["mumble"][1] + 0.3, "“saans lene mein takleef ho rahi hai”\\N{\\fs34\\c&HAEB76F&}I’m having trouble breathing.", (120, 120), (510, 1060))
-    e("Small", o + lv["cut"] - 0.6, o + lv["cut"] + 1.4, "model-loading wait cut", (200, 300), (1420, 1050))
-    e("CapL", o + lv["reply"][0], o + lv["reply"][1] + 0.4, "Ankahi, in my cloned voice (synthetic):\\N“saans lene mein takleef ho rahi hai”\\N{\\fs34\\c&HAEB76F&}I’m having trouble breathing.", (120, 120), (510, 1060))
+    e("CapL", o + lv["mumble"][0], o + lv["mumble"][1] + 0.3, "“mujhe saans lene mein takleef ho rahi hai”\\N{\\fs34\\c&HAEB76F&}I’m having trouble breathing.", (120, 120), (cx, 1062))
+    e("Small", o + lv["result"] + 0.3, o + lv["speak"] + 0.6, "Option 2 comes from my phrase bank: tap it", (300, 300), (ax + aw // 2, 1062))
+    e("CapL", o + lv["reply"][0], o + lv["reply"][1] + 0.6, "Ankahi, in my cloned voice (synthetic):\\N“saans lene mein takleef ho rahi hai”\\N{\\fs34\\c&HAEB76F&}I’m having trouble breathing.", (120, 120), (cx, 1062))
     # card after the playback
     o = off["myvoice"]
     e("Card", o + 0.3, o + 4.8, "Not a robot voice. My voice.", (500, 400), (960, 470))
     e("CardSub", o + 1.2, o + 4.8, "It never guesses. If it isn’t sure, it lets you choose.", (500, 400), (960, 590))
-    # S6 BANK
-    cap("bank", [(0.20, "Here’s the part I care about the most."), (2.10, "Someone who is diagnosed with ALS today"),
-                 (5.10, "can record their voice on the app while it’s still clear."),
-                 (7.40, "And years from now, when it gets hard for them to speak,"),
-                 (10.50, "Ankahi can still speak for them in their own voice."),
-                 (14.83, "Their kids no longer hear a machine. They hear a parent.")], 19.2)
-    # S7 NEXT
-    cap("next", [(0.13, "So this is just version one."), (2.05, "Next, we can add muscle sensors for people who cannot make any sound at all,"),
-                 (6.85, "and create a voice lock that is individually theirs."),
-                 (10.20, "Because I believe people should never lose the ability to speak,"),
-                 (15.30, "never lose the ability to convey their emotions.")], 19.8)
+    # S6 BANK (170000, trimmed from 3.0 s)
+    cap("bank", [(0.00, "Here’s the part that I care about the most."), (2.50, "Imagine a person has ALS today."),
+                 (5.20, "They can record their voice on Ankahi,"),
+                 (7.60, "and years from now, when their voice is no longer clear and they can’t speak properly,"),
+                 (12.20, "Ankahi still remembers how to speak exactly as they spoke,"),
+                 (16.60, "and their voice now becomes clear."),
+                 (19.40, "Their kids can hear not a machine, but their parent.")], 24.5)
+    # S7 NEXT (170259, second attempt, trimmed from 7.95 s)
+    cap("next", [(0.15, "Now, this is just version one."),
+                 (2.45, "This works for people who can still make some sound and whose muscles still work."),
+                 (6.75, "Now imagine a person whose throat muscles, larynx, has stopped working altogether."),
+                 (13.05, "We could use EMG sensors to still recover what is left of their voice,"),
+                 (17.95, "because I believe people should never lose the ability to speak,"),
+                 (23.05, "never lose the ability to convey their emotions.")], 27.4)
     # S8 END
     o = off["end"]
     e("Title", o + 0.3, o + 7.4, "Ankahi", (700, 500), (960, 380))
@@ -334,7 +326,40 @@ def build_ass(off: dict[str, float], T: dict) -> Path:
     return p
 
 
-# ------------------------------------------------------------------ music: a soft generated pad
+# ------------------------------------------------------------------ sound effects (generated, basic)
+
+def build_sfx(total: float, events: list) -> Path:
+    from scipy.signal import butter, lfilter
+
+    sr = 48000
+    y = np.zeros((int(total * sr) + sr, 2), np.float32)
+    rng = np.random.default_rng(7)
+
+    def click():
+        t = np.arange(int(0.05 * sr)) / sr
+        return (np.sin(2 * np.pi * 1800 * t) * np.exp(-t * 90) * 0.35).astype(np.float32)
+
+    def chime():
+        t = np.arange(int(0.7 * sr)) / sr
+        return ((np.sin(2 * np.pi * 880 * t) + 0.6 * np.sin(2 * np.pi * 1320 * t)) * np.exp(-t * 6) * 0.12).astype(np.float32)
+
+    def whoosh():
+        n = int(0.6 * sr)
+        b, a = butter(2, [300 / (sr / 2), 2500 / (sr / 2)], btype="band")
+        x = lfilter(b, a, rng.standard_normal(n)).astype(np.float32)
+        return (x * np.sin(np.linspace(0, np.pi, n)) ** 2 * 0.06).astype(np.float32)
+
+    gen = {"click": click, "chime": chime, "whoosh": whoosh}
+    for kind, t0 in events:
+        w = gen[kind]()
+        a = int(max(0.0, t0) * sr)
+        y[a:a + len(w)] += w[:, None]
+    p = WORK / "sfx.wav"
+    sf.write(p, y[: int(total * sr)], sr, subtype="PCM_16")
+    return p
+
+
+# ------------------------------------------------------------------ music pad (unused since v2; kept for reference)
 
 def build_music(total: float, start: float, quiet: list[tuple[float, float]], loud: list[tuple[float, float]]) -> Path:
     sr = 48000
@@ -411,11 +436,13 @@ def main() -> None:
         acc_v, acc_a, acc_t = f"[v{i}]", f"[a{i}]", acc_t + segs[i][2] - XF
     joined = WORK / "joined.mkv"
     ff(*inputs, "-filter_complex", ";".join(fv + fa), "-map", acc_v, "-map", acc_a, *ENC, str(joined))
-    # music: from THE TURN onward; louder on silent cards; silent during the cloned-voice playback
+    # basic sound effects (no music; the user adds music later): soft clicks for mic press / tap / speak, a gentle
+    # chime when the options appear, a quiet whoosh into each text card
     lv = T["live"]
-    quiet = [(off["live"] + lv["reply"][0] - 0.8, off["live"] + lv["reply"][1] + 0.8)]
-    loud = [(off["turn"], off["turn"] + 5.5), (off["myvoice"], off["myvoice"] + 5.0), (off["end"] + 5.4, total)]
-    music = build_music(total, off["turn"], quiet, loud)
+    sfx = [("whoosh", off["turn"]), ("whoosh", off["myvoice"]), ("whoosh", off["end"]),
+           ("click", off["live"] + lv["mumble"][0] - 0.2), ("chime", off["live"] + lv["result"]),
+           ("click", off["live"] + lv["tap"]), ("click", off["live"] + lv["speak"])]
+    music = build_sfx(total, sfx)
     ass = build_ass(off, T)
     # mix, normalise to -16 LUFS, burn the text layer, final encode
     fontsdir = str(FONTS).replace("\\", "/").replace(":", "\\:")
