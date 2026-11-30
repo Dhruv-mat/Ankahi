@@ -459,3 +459,8 @@
 - Done since last check: nothing new since the in-page voice recording + stock-voice default landed (80e100d, live on the desktop backend).
 - In progress: no LoRA training running (0 training processes; no stall/crash). Live backend healthy, live model v2.
 - Blockers: production site (Vercel) still on the previous UI (no in-page recorder yet): user to run `cd web; npx vercel@latest deploy --prod --yes`. Then demo video, PIN rotation + public flip (deadline today 23:59 IST).
+
+**30 Nov 12:25 IST**
+- Done since last check: deployed to Vercel production (user: run deploys automatically from now on): ankahi.dhruvtoocool.in now has the in-page voice recorder + stock-voice default; bundle points at the current tunnel.
+- In progress: nothing; no LoRA training running. Live backend healthy, live model v2.
+- Blockers: user-side only: demo video, PIN rotation + public flip (deadline today 23:59 IST).
