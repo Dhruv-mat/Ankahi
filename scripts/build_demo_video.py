@@ -30,6 +30,7 @@ W, H, FPS = 1920, 1080, 30
 BG, CREAM, TEAL = "000000", "F3EBE2", "6FB7AE"  # pure black background (v3)
 XF = 0.5  # cross-fade between segments
 WORK.mkdir(parents=True, exist_ok=True)
+PLATE = WORK / "bg_plate.png"
 OUT.parent.mkdir(parents=True, exist_ok=True)
 
 
@@ -86,7 +87,7 @@ def add(name: str, path: Path) -> None:
 
 def silent_card(name: str, seconds: float) -> None:
     p = WORK / f"{name}.mkv"
-    ff("-f", "lavfi", "-i", f"color=c=0x{BG}:s={W}x{H}:r={FPS}:d={seconds}", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+    ff("-loop", "1", "-framerate", str(FPS), "-t", f"{seconds}", "-i", str(PLATE), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
        "-t", f"{seconds}", *ENC, str(p))
     add(name, p)
 
@@ -110,12 +111,17 @@ def join2(name: str, p1: Path, p2: Path, xf: float = 0.3) -> None:
 
 
 def build_segments() -> dict:
+    import sys as _sys
+    _sys.path.insert(0, str(ROOT / "scripts"))
+    from demo_text import background_plate
+
+    background_plate(PLATE)
     T = {}
     torgo = OV / "clips" / "torgo_M01_dolphins.wav"
 
     # S1 OPENING: black, teal waveform of the real TORGO clip (audio muted), text from the ASS layer. 12 s.
     p = WORK / "s1_open.mkv"
-    ff("-f", "lavfi", "-i", f"color=c=0x{BG}:s={W}x{H}:r={FPS}:d=12", "-i", str(torgo), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+    ff("-loop", "1", "-framerate", str(FPS), "-t", "12", "-i", str(PLATE), "-i", str(torgo), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
        "-filter_complex",
        f"[1:a]aformat=channel_layouts=mono,volume=5,adelay=500,apad,atrim=0:12,showwaves=s=1200x200:mode=cline:colors=0x{TEAL}:rate={FPS}:scale=sqrt:draw=full,format=rgba,"
        f"colorchannelmixer=aa=0.85[w];[0:v][w]overlay=(W-w)/2:(H-h)/2+40[v];"
@@ -139,7 +145,7 @@ def build_segments() -> dict:
     L = 21.2
     xl, xr, y = 110, 990, 330
     p = WORK / "s4_proof.mkv"
-    ff("-f", "lavfi", "-i", f"color=c=0x{BG}:s={W}x{H}:r={FPS}:d={L}",
+    ff("-loop", "1", "-framerate", str(FPS), "-t", f"{L}", "-i", str(PLATE),
        "-loop", "1", "-t", f"{L}", "-i", str(pb), "-loop", "1", "-t", f"{L}", "-i", str(pa), "-loop", "1", "-t", f"{L}", "-i", str(sh),
        "-i", str(torgo), "-ss", "0.05", "-to", "20.3", "-i", str(narr),
        "-filter_complex",
@@ -154,42 +160,78 @@ def build_segments() -> dict:
     add("proof", p)
     T["proof_panels"] = (pw, ph, xl, xr, y)
 
-    # S5 LIVE, IN HINDI: split screen. Left = the user's vertical seated take (155210, portrait panel), right = the
-    # real app replaying that take: the phrase bank offers the right sentence as option 2, it is tapped, then spoken in
-    # the user's consented cloned voice. One continuous recording, no cuts.
+    # S5 LIVE, IN HINDI: split screen, centred. Left = the user's vertical seated takes (161201 introduces the test,
+    # 155210 is the mumble); right = the real app replaying 155210 (phrase bank offers the right sentence as option 2,
+    # tapped, spoken in the user's consented cloned voice). Idle screen time is cut; every kept moment is real.
     rec = OV / "v_live_155210b" / "v_live_155210b.mp4"
     face = RAW / "20261130_155210.mp4"
-    patch = WORK / "header_patch.png"  # header strip before the recorder's caption pill appears (pixel-identical UI)
+    intro = RAW / "20261130_161201.mp4"
+    patch = WORK / "header_patch.png"
     ff("-ss", "12", "-i", str(rec), "-frames:v", "1", "-vf", "crop=360:100:780:0", str(patch))
-    fh = 900
+    idle = WORK / "app_idle.png"
+    ff("-ss", "1.6", "-i", str(rec), "-frames:v", "1", str(idle))
+    fh, aw = 830, 740
     fw = round(fh * 1080 / 1920)
-    aw = 860
     ah = round(1080 * aw / 960)
-    mface = rounded_mask(fw, fh, 28, WORK / "mask_face.png")
-    mapp = rounded_mask(aw, ah, 26, WORK / "mask_app.png")
-    shf, sha = shadow(fw, fh, 28, WORK / "sh_face.png"), shadow(aw, ah, 26, WORK / "sh_app.png")
-    fx, fy = 230, (H - fh) // 2
-    ax, ay = fx + fw + 120, (H - ah) // 2
-    a0, a1 = 1.8, 22.0
-    Lp = a1 - a0
-    face_start = 2.40 - 0.30 - a0  # take's first sample in segment time (sound onset 2.40 s, take onset 0.30 s)
+    gap = 100
+    fx = (W - (fw + gap + aw)) // 2
+    ax = fx + fw + gap
+    fy, ay = 84, 84
+    mface = rounded_mask(fw, fh, 30, WORK / "mask_face.png")
+    mapp = rounded_mask(aw, ah, 28, WORK / "mask_app.png")
+    shf, sha = shadow(fw, fh, 30, WORK / "sh_face.png"), shadow(aw, ah, 28, WORK / "sh_app.png")
+    face_last = WORK / "face_last.png"
+    ff("-sseof", "-0.2", "-i", str(face), "-frames:v", "1", "-vf", f"scale={fw}:{fh}", str(face_last))
+
+    def live_clip(name, d, app, face_in, audio):
+        """app = ("video", a) or ("image", png); face_in = ("video", src, ss, offset) or ("image", png)."""
+        p = WORK / f"{name}.mkv"
+        inp = ["-loop", "1", "-framerate", str(FPS), "-t", f"{d}", "-i", str(PLATE)]
+        if app[0] == "video":
+            inp += ["-ss", f"{app[1]}", "-t", f"{d}", "-i", str(rec)]
+        else:
+            inp += ["-loop", "1", "-framerate", str(FPS), "-t", f"{d}", "-i", str(app[1])]
+        if face_in[0] == "video":
+            inp += ["-ss", f"{face_in[2]}", "-i", str(face_in[1])]
+            fchain = (f"[2:v]fps={FPS},scale={fw}:{fh},format=rgba,"
+                      f"tpad=start_duration={face_in[3]:.3f}:start_mode=clone:stop_mode=clone:stop_duration={d}[f0]")
+        else:
+            inp += ["-loop", "1", "-framerate", str(FPS), "-t", f"{d}", "-i", str(face_in[1])]
+            fchain = "[2:v]format=rgba[f0]"
+        for x in (mapp, mface, sha, shf, patch):
+            inp += ["-loop", "1", "-framerate", str(FPS), "-t", f"{d}", "-i", str(x)]
+        g = (f"[1:v]fps={FPS},crop=960:1080:480:0[r0];[r0][7:v]overlay=300:0,scale={aw}:{ah},format=rgba[app0];"
+             f"[3:v]format=gray[ma];[app0][ma]alphamerge[app];{fchain};[4:v]format=gray[mf];[f0][mf]alphamerge[fc];"
+             f"[0:v]fps={FPS},format=yuv420p[bg];[bg][5:v]overlay={ax - 60}:{ay - 60}[v1];[v1][app]overlay={ax}:{ay}[v2];"
+             f"[v2][6:v]overlay={fx - 60}:{fy - 60}[v3];[v3][fc]overlay={fx}:{fy}[v];{audio}")
+        ff(*inp, "-filter_complex", g, "-map", "[v]", "-map", "[aud]", "-t", f"{d}", *ENC, str(p))
+        return p
+
+    XL = 0.25
+    L0d, L1a, L1d, L2a, L2d, L3a, L3d = 9.3, 1.9, 5.6, 8.9, 1.2, 13.4, 7.2
+    silence = f"anullsrc=r=48000:cl=stereo"
+    c0 = live_clip("s5_0", L0d, ("image", idle), ("video", intro, 0.0, 0.0),
+                   f"[2:a]{VOICE_FX},apad,atrim=0:{L0d}[aud]")
+    c1 = live_clip("s5_1", L1d, ("video", L1a), ("video", face, 0.0, 2.40 - 0.30 - L1a),
+                   f"[1:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{L1d}[aud]")
+    c2 = live_clip("s5_2", L2d, ("video", L2a), ("image", face_last),
+                   f"[1:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{L2d}[aud]")
+    c3 = live_clip("s5_3", L3d, ("video", L3a), ("image", face_last),
+                   f"[1:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{L3d}[aud]")
+    # chain the four clips with short cross-fades
+    o1 = L0d - XL
+    o2 = o1 + L1d - XL
+    o3 = o2 + L2d - XL
     p = WORK / "s5_live.mkv"
-    ff("-f", "lavfi", "-i", f"color=c=0x{BG}:s={W}x{H}:r={FPS}:d={Lp}", "-ss", f"{a0}", "-to", f"{a1}", "-i", str(rec),
-       "-i", str(face),
-       "-loop", "1", "-t", f"{Lp}", "-i", str(mapp), "-loop", "1", "-t", f"{Lp}", "-i", str(mface),
-       "-loop", "1", "-t", f"{Lp}", "-i", str(sha), "-loop", "1", "-t", f"{Lp}", "-i", str(shf),
-       "-loop", "1", "-t", f"{Lp}", "-i", str(patch),
-       "-filter_complex",
-       f"[1:v]fps={FPS},crop=960:1080:480:0[r0];[r0][7:v]overlay=300:0,scale={aw}:{ah},format=rgba[app0];[3:v]format=gray[ma];[app0][ma]alphamerge[app];"
-       f"[2:v]fps={FPS},scale={fw}:{fh},format=rgba,tpad=start_duration={face_start:.3f}:start_mode=clone:stop_mode=clone:stop_duration={Lp}[f0];"
-       f"[4:v]format=gray[mf];[f0][mf]alphamerge[fc];"
-       f"[0:v][5:v]overlay={ax - 60}:{ay - 60}[v1];[v1][app]overlay={ax}:{ay}[v2];[v2][6:v]overlay={fx - 60}:{fy - 60}[v3];"
-       f"[v3][fc]overlay={fx}:{fy}[v];"
-       f"[1:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{Lp}[aud]",
-       "-map", "[v]", "-map", "[aud]", "-t", f"{Lp}", *ENC, str(p))
+    ff("-i", str(c0), "-i", str(c1), "-i", str(c2), "-i", str(c3), "-filter_complex",
+       f"[0:v][1:v]xfade=transition=fade:duration={XL}:offset={o1:.3f}[x1];[x1][2:v]xfade=transition=fade:duration={XL}:offset={o2:.3f}[x2];"
+       f"[x2][3:v]xfade=transition=fade:duration={XL}:offset={o3:.3f}[v];"
+       f"[0:a][1:a]acrossfade=d={XL}[y1];[y1][2:a]acrossfade=d={XL}[y2];[y2][3:a]acrossfade=d={XL}[a]",
+       "-map", "[v]", "-map", "[a]", *ENC, str(p))
     add("live", p)
-    T["live"] = {"mumble": [2.40 - a0, 7.2 - a0], "result": 9.25 - a0, "tap": 13.75 - a0, "speak": 15.25 - a0,
-                 "reply": [16.85 - a0, 19.95 - a0], "panels": [fx, fw, ax, aw]}
+    T["live"] = {"intro": [0.0, L0d], "mumble": [o1 + 2.40 - L1a, o1 + 7.2 - L1a], "result": o2 + 9.25 - L2a,
+                 "tap": o3 + 13.75 - L3a, "speak": o3 + 15.25 - L3a, "reply": [o3 + 16.85 - L3a, o3 + 19.95 - L3a],
+                 "panels": [fx, fw, ax, aw, fy, fh]}
 
     silent_card("myvoice", 5.0)
 
@@ -199,7 +241,7 @@ def build_segments() -> dict:
 
     # S8 END CARD with the spoken line (camera on the wall -> audio only)
     p = WORK / "s8_end.mkv"
-    ff("-f", "lavfi", "-i", f"color=c=0x{BG}:s={W}x{H}:r={FPS}:d=7.5", "-ss", "0.4", "-to", "4.7", "-i", str(B2 / "20261130_170438.mp4"),
+    ff("-loop", "1", "-framerate", str(FPS), "-t", "7.5", "-i", str(PLATE), "-ss", "0.4", "-to", "4.7", "-i", str(B2 / "20261130_170438.mp4"),
        "-filter_complex", f"[1:a]{VOICE_FX},adelay=1000|1000,apad,atrim=0:7.5[aud]", "-map", "0:v", "-map", "[aud]", "-t", "7.5", *ENC, str(p))
     add("end", p)
     return T
@@ -210,23 +252,25 @@ def build_segments() -> dict:
 def build_elements(off: dict, T: dict) -> list:
     import sys as _sys
     _sys.path.insert(0, str(ROOT / "scripts"))
-    from demo_text import CREAM as C, MUTED, TEAL as TL, Element, Run
+    from demo_text import AMBER, CREAM as C, MUTED, SOFT, TEAL as TL, Element, Run
 
     els: list = []
-    L = 120  # left margin of the editorial grid
 
-    def eyebrow(t):
-        return Run(t.upper(), 22, "SemiBold", TL, tracking=3.2, gap_after=18)
+    def eyebrow(t, col=AMBER):
+        return Run(t, 22, "SemiBold", col, upper=True, gap_after=20)
 
-    def label(a, b, text):
-        els.append(Element(a, b, [Run(text, 22, "Medium", C)], x=48, y=40, pad=(20, 12), radius=20, fill_a=26, chip_dot=True, max_w=900))
+    def chip(a, b, text, x=48, y=44, dot=True):
+        els.append(Element(a, b, [Run(text, 22, "Medium", C)], x=x, y=y, pad=(22, 12), radius=22, style="chip", dot=dot, max_w=900))
 
-    def caption(a, b, text, meaning=None, cx=None, y=-56):
-        runs = [Run(text, 36, "Medium", C, gap_after=8)]
+    def chapter(a, text):
+        els.append(Element(a, a + 3.0, [Run(text, 20, "SemiBold", C, upper=True)], x=None, y=22, pad=(24, 11), radius=22,
+                           style="caption", max_w=900, fade=0.5))
+
+    def caption(a, b, text, meaning=None, y=-60, max_w=1400):
+        runs = [Run(text, 34, "Medium", C, tracking=0, gap_after=6)]
         if meaning:
-            runs.append(Run(meaning, 28, "Regular", TL))
-        els.append(Element(a, b, runs, x=None if cx is None else cx, y=y, align="center", pad=(30, 18), radius=24,
-                           fill_a=22, max_w=1400 if cx is None else 720, fade=0.18))
+            runs.append(Run(meaning, 26, "Regular", (232, 150, 86, 255), tracking=0))
+        els.append(Element(a, b, runs, x=None, y=y, pad=(32, 18), radius=26, style="caption", max_w=max_w, fade=0.18))
 
     def cap(seg, lines, end):
         o = off[seg]
@@ -234,16 +278,18 @@ def build_elements(off: dict, T: dict) -> list:
             t2 = lines[i + 1][0] - 0.05 if i + 1 < len(lines) else end
             caption(o + t, o + t2, text)
 
-    # S1 OPENING (black, waveform of the real speaker in the middle)
+    def card(a, b, runs, y=None, max_w=1300):
+        els.append(Element(a, b, runs, x=None, y=y, max_w=max_w))
+
+    # S1 OPENING
     o = off["open"]
-    label(o + 0.3, o + 11.8, "Real speaker with severe dysarthria (TORGO)")
-    els.append(Element(o + 1.5, o + 11.6, [Run("He just said something important.", 64, "SemiBold", C)],
-                       x=L, y=150, max_w=1300))
-    els.append(Element(o + 6.0, o + 11.6, [eyebrow("Your phone heard"), Run("“Then I’ve been… slammed around our book.”", 44, "Regular", C)],
-                       x=L, y=-150, max_w=1300))
-    els.append(Element(o + 0.3, o + 11.8, [Run("Real recording: TORGO database (Rudzicz et al., 2012), non-profit research use", 20, "Regular", MUTED)],
-                       x=48, y=-30, glass=False, pad=(0, 0), max_w=1400))
+    chip(o + 0.3, o + 11.8, "Real speaker with severe dysarthria (TORGO)")
+    card(o + 1.5, o + 11.6, [Run("He just said something important.", 72, "Bold", C)], y=190)
+    card(o + 6.0, o + 11.6, [eyebrow("Your phone heard"), Run("“Then I’ve been… slammed around our book.”", 44, "Medium", SOFT)], y=-170)
+    els.append(Element(o + 0.3, o + 11.8, [Run("TORGO database · Rudzicz et al., 2012 · non-profit research use", 18, "Regular", MUTED)],
+                       x=None, y=-34, style="none", pad=(0, 0)))
     # S2 FEEL
+    chapter(off["feel"] + 0.2, "The problem")
     cap("feel", [(0.40, "Say your head is completely clear,"), (2.60, "and you know exactly what you want to say:"),
                  (6.30, "my chest hurts, I’m kind of tired, I love you."), (10.50, "But it comes out slurred."),
                  (13.70, "Your doctor pretends he can understand."), (15.90, "Your wife tries to make sense of what you’re saying."),
@@ -253,18 +299,21 @@ def build_elements(off: dict, T: dict) -> list:
                  (30.60, "And every single voice app that has been built"), (33.00, "has not been built with their voices in mind.")], 36.4)
     # S3 TURN
     o = off["turn"]
-    els.append(Element(o + 0.3, o + 5.3, [eyebrow("Ankahi — Hindi for “the unsaid”"),
-                                          Run("So I built one for the people they left out.", 64, "SemiBold", C)], x=L, y=None, max_w=1600))
+    card(o + 0.3, o + 5.3, [eyebrow("The idea"), Run("So I built one for the people they left out.", 72, "Bold", C, gap_after=22),
+                            Run("Ankahi  ·  Hindi for “the unsaid”", 32, "Regular", SOFT)], max_w=1500)
     # S4 PROOF
     o = off["proof"]
     pw, ph, xl, xr, y = T["proof_panels"]
-    label(o + 0.2, o + 21.0, "Real speaker with severe dysarthria (TORGO)")
-    els.append(Element(o + 0.4, o + 5.9, [eyebrow("He said · a sentence never used in training"),
-                                          Run("“The dolphins swam around our boat.”", 52, "SemiBold", C)], x=L, y=170, max_w=1400))
-    els.append(Element(o + 6.0, o + 21.0, [eyebrow("Standard model heard")], x=xl - 20, y=y - 78, glass=False, pad=(20, 0), max_w=800))
-    els.append(Element(o + 10.9, o + 21.0, [eyebrow("Ankahi · 5 min of his speech")], x=xr - 20, y=y - 78, glass=False, pad=(20, 0), max_w=800))
-    els.append(Element(o + 12.8, o + 21.0, [Run("Word errors for this speaker", 22, "Medium", MUTED, gap_after=6),
-                                            Run("110%  →  52%", 44, "SemiBold", TL)], x=None, y=70, align="center", pad=(40, 22), radius=26))
+    chapter(o + 0.2, "Proof · real patients")
+    chip(o + 0.2, o + 21.0, "Real speaker with severe dysarthria (TORGO)")
+    card(o + 0.4, o + 5.9, [eyebrow("He said · never used in training"), Run("“The dolphins swam around our boat.”", 56, "Bold", C)],
+         y=190, max_w=1500)
+    els.append(Element(o + 6.0, o + 21.0, [Run("Standard model heard", 22, "SemiBold", MUTED, upper=True)], cx=xl + pw // 2,
+                       y=y - 74, style="none", pad=(0, 0)))
+    els.append(Element(o + 10.9, o + 21.0, [Run("Ankahi · 5 min of his speech", 22, "SemiBold", AMBER + (255,), upper=True)],
+                       cx=xr + pw // 2, y=y - 74, style="none", pad=(0, 0)))
+    els.append(Element(o + 12.8, o + 21.0, [Run("Word errors for this speaker", 20, "Medium", MUTED, tracking=0, gap_after=4),
+                                            Run("110%  →  52%", 46, "Bold", C)], x=None, y=96, pad=(40, 20), radius=28))
     cap("proof", [(0.55, "This is a real person with severe dysarthria."), (6.35, "The standard model heard nonsense."),
                   (8.85, "With five minutes of his speech, Ankahi gets it right."),
                   (12.95, "Eight real speakers tested, and every single one improved."),
@@ -272,20 +321,21 @@ def build_elements(off: dict, T: dict) -> list:
     # S5 LIVE
     o = off["live"]
     lv = T["live"]
-    fx, fw, ax, aw = lv["panels"]
-    label(o + 0.2, o + lv["reply"][1] + 1.0, "Acted speech · personalised model")
-    caption(o + lv["mumble"][0], o + lv["mumble"][1] + 0.3, "“mujhe saans lene mein takleef ho rahi hai”", "I’m having trouble breathing.",
-            cx=None, y=-40)
-    els.append(Element(o + lv["result"] + 0.3, o + lv["speak"] + 0.6, [Run("Option 2 comes from my phrase bank  ·  tap it", 24, "Medium", C)],
-                       x=None, y=-40, align="center", pad=(26, 14), radius=22, fill_a=22))
+    chapter(o + 0.2, "Live demo")
+    chip(o + 0.2, o + lv["reply"][1] + 1.0, "Acted speech · personalised model")
+    caption(o + 0.1, o + 2.15, "Okay, so in the demonstration now,")
+    caption(o + 2.2, o + 6.35, "I will just try to mumble a sentence in Hindi,")
+    caption(o + 6.4, o + lv["intro"][1] - 0.3, "and the AI will make perfect sense out of this.")
+    caption(o + lv["mumble"][0], o + lv["mumble"][1] + 0.3, "“mujhe saans lene mein takleef ho rahi hai”", "I’m having trouble breathing.")
+    caption(o + lv["result"] + 0.2, o + lv["speak"] + 0.4, "Option 2 comes from my phrase bank  ·  tap it")
     caption(o + lv["reply"][0], o + lv["reply"][1] + 0.6, "In my cloned voice (synthetic): “saans lene mein takleef ho rahi hai”",
-            "I’m having trouble breathing.", y=-40)
+            "I’m having trouble breathing.")
     # card after the playback
     o = off["myvoice"]
-    els.append(Element(o + 0.3, o + 4.8, [Run("Not a robot voice. My voice.", 64, "SemiBold", C, gap_after=20),
-                                          Run("It never guesses. If it isn’t sure, it lets you choose.", 36, "Regular", (243, 235, 226, 200))],
-                       x=L, y=None, max_w=1300))
+    card(o + 0.3, o + 4.8, [Run("Not a robot voice. My voice.", 72, "Bold", C, gap_after=22),
+                            Run("It never guesses. If it isn’t sure, it lets you choose.", 34, "Regular", SOFT)], max_w=1500)
     # S6 BANK
+    chapter(off["bank"] + 0.2, "Voice banking")
     cap("bank", [(0.00, "Here’s the part that I care about the most."), (2.50, "Imagine a person has ALS today."),
                  (5.20, "They can record their voice on Ankahi,"),
                  (7.60, "and years from now, when their voice is no longer clear and they can’t speak properly,"),
@@ -293,6 +343,7 @@ def build_elements(off: dict, T: dict) -> list:
                  (16.60, "and their voice now becomes clear."),
                  (19.40, "Their kids can hear not a machine, but their parent.")], 24.5)
     # S7 NEXT
+    chapter(off["next"] + 0.2, "What’s next")
     cap("next", [(0.15, "Now, this is just version one."),
                  (2.45, "This works for people who can still make some sound and whose muscles still work."),
                  (6.75, "Now imagine a person whose throat muscles, larynx, has stopped working altogether."),
@@ -301,12 +352,12 @@ def build_elements(off: dict, T: dict) -> list:
                  (23.05, "never lose the ability to convey their emotions.")], 27.4)
     # S8 END
     o = off["end"]
-    els.append(Element(o + 0.3, o + 7.4, [Run("Ankahi", 132, "SemiBold", C, gap_after=10),
-                                          Run("Kyunki har baat kahi jaani chahiye.", 40, "Regular", TL, gap_after=8),
-                                          Run("Because everything deserves to be said.", 34, "Regular", (243, 235, 226, 200))],
-                       x=None, y=300, align="center", glass=False, pad=(0, 0), max_w=1600))
-    els.append(Element(o + 1.6, o + 7.4, [Run("ankahi.dhruvtoocool.in", 30, "Medium", TL)], x=None, y=700, align="center",
-                       pad=(34, 18), radius=30))
+    els.append(Element(o + 0.3, o + 7.4, [Run("Ankahi", 150, "Bold", C, gap_after=18),
+                                          Run("Kyunki har baat kahi jaani chahiye.", 40, "Medium", AMBER + (255,), tracking=0, gap_after=8),
+                                          Run("Because everything deserves to be said.", 32, "Regular", SOFT, tracking=0)],
+                       x=None, y=270, style="none", pad=(0, 0), max_w=1600))
+    els.append(Element(o + 1.6, o + 7.4, [Run("ankahi.dhruvtoocool.in", 28, "SemiBold", C, tracking=0)], x=None, y=690,
+                       pad=(40, 20), radius=40, style="button"))
     caption(o + 1.1, o + 5.4, "Ankahi, because everything deserves to be said.")
     return els
 
@@ -548,7 +599,7 @@ def main() -> None:
     # chime when the options appear, a quiet whoosh into each text card
     lv = T["live"]
     sfx = [("whoosh", off["turn"]), ("whoosh", off["myvoice"]), ("whoosh", off["end"]),
-           ("click", off["live"] + lv["mumble"][0] - 0.2), ("chime", off["live"] + lv["result"]),
+           ("click", off["live"] + lv["mumble"][0] - 0.25), ("chime", off["live"] + lv["result"]),
            ("click", off["live"] + lv["tap"]), ("click", off["live"] + lv["speak"])]
     music = build_sfx(total, sfx)
     import sys as _sys
