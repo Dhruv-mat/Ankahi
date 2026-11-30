@@ -479,3 +479,48 @@
 - Done since last check: user is shutting the desktop down: everything committed and pushed (main + branch `overnight` in sync with GitHub); raw result JSONs from the overnight run copied into eval/results/30nov/ (statistics only). Not on GitHub by design: data/ (recordings, voices, adapters, TORGO), models/, .env, media/ demo videos (all local on the desktop).
 - In progress: nothing; no LoRA training running.
 - Blockers: while the desktop is off, the live site runs in cloud fallback (stock voice, no cloning).
+
+**30 Nov 13:11 IST**
+- Done since last check: nothing new; everything committed and pushed (main = origin/main) ahead of the desktop shutdown.
+- In progress: no LoRA training running (0 training processes; no stall/crash). Desktop still up: backend healthy, live model v2.
+- Blockers: none. Once the desktop is off, the site runs in cloud fallback; on restart, start backend + tunnel and update the site's backend URL.
+
+**30 Nov 13:50 IST**
+- Done since last check: desktop rebooted at 13:16 (user shutdown); brought the live stack back: Ollama, backend (local, live model v2), new quick tunnel, Vercel `VITE_API_BASE` updated + redeployed (bundle points at the new tunnel; in-page voice recorder still live), Auto-AVSR worker on :8020. Removed the overnight auto-resume task (plan finished).
+- In progress: no LoRA training running (0 training processes; no stall/crash).
+- Blockers: user-side only: demo video, own-voice registration on the site (optional), PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
+
+**30 Nov 14:11 IST**
+- Done since last check: the user registered their own voice on the site (self consent, 27.2 s, 13:13 IST) under user id "demo" (the site's default), so the in-page recorder fix works for a real user. Live stack healthy after the reboot (backend, tunnel, prod site 200).
+- In progress: no LoRA training running (0 training processes; no stall/crash).
+- Blockers: none. Note for the user: personal ASR v2 is on user id "dhruv", the voice is on "demo"; to use both, set Settings → User id = dhruv and register the voice there too (voices are not moved between ids, since consent is per id). Remaining: demo video, PIN rotation + public flip on go-ahead (deadline 23:59 IST).
+
+**30 Nov 14:41 IST**
+- Done since last check: nothing new (no site activity since the reboot; live stack healthy: backend, tunnel, prod 200).
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live model v2.
+- Blockers: user-side only: demo video; optional voice re-registration under user id "dhruv"; PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
+
+**30 Nov 15:11 IST**
+- Done since last check: nothing new (no site activity; live stack healthy: backend, tunnel, prod 200).
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live model v2.
+- Blockers: user-side only: demo video; optional voice re-registration under user id "dhruv"; PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
+
+**30 Nov 15:41 IST**
+- Done since last check: nothing new (no site activity; live stack healthy: backend, tunnel, prod 200).
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live model v2.
+- Blockers: user-side only: demo video; optional voice re-registration under user id "dhruv"; PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
+
+**30 Nov 16:11 IST**
+- Done since last check: nothing new (no site activity; live stack healthy: backend, tunnel, prod 200).
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live model v2.
+- Blockers: user-side only: demo video; optional voice re-registration under user id "dhruv"; PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
+
+**30 Nov 16:41 IST**
+- Done since last check: demo video prep: downloaded the user's 5 raw takes (Drive) into media/raw_takes (gitignored, originals untouched), transcribed them with our Whisper pipeline, mapped them to the script (PROOF narration, Hindi mumble, part of VOICE BANKING and WHAT'S NEXT covered; MAKE THEM FEEL IT, THE TURN, the post-playback line, ONLY YOU and two closing lines missing), checked the TORGO licence (academic/non-profit only, so TORGO audio will be muted with transcripts shown), found an honest male severe-speaker clip (M01) matching the 110→52 % card.
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
+- Blockers: waiting on the user's re-recorded lines (or a go-ahead to build without them) before rendering media/final/ankahi_demo.mp4; PIN rotation + public flip on go-ahead (deadline 23:59 IST).
+
+**30 Nov 17:11 IST**
+- Done since last check: nothing new (no new takes received; still 5 in media/raw_takes).
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
+- Blockers: demo video waits on the user's re-recorded lines or a go-ahead to build without them; PIN rotation + public flip on go-ahead (deadline 23:59 IST, ~6 h 50 min left).
