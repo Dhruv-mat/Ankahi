@@ -519,3 +519,8 @@
 - Done since last check: demo video prep: downloaded the user's 5 raw takes (Drive) into media/raw_takes (gitignored, originals untouched), transcribed them with our Whisper pipeline, mapped them to the script (PROOF narration, Hindi mumble, part of VOICE BANKING and WHAT'S NEXT covered; MAKE THEM FEEL IT, THE TURN, the post-playback line, ONLY YOU and two closing lines missing), checked the TORGO licence (academic/non-profit only, so TORGO audio will be muted with transcripts shown), found an honest male severe-speaker clip (M01) matching the 110→52 % card.
 - In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
 - Blockers: waiting on the user's re-recorded lines (or a go-ahead to build without them) before rendering media/final/ankahi_demo.mp4; PIN rotation + public flip on go-ahead (deadline 23:59 IST).
+
+**30 Nov 17:11 IST**
+- Done since last check: nothing new (no new takes received; still 5 in media/raw_takes).
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
+- Blockers: demo video waits on the user's re-recorded lines or a go-ahead to build without them; PIN rotation + public flip on go-ahead (deadline 23:59 IST, ~6 h 50 min left).
