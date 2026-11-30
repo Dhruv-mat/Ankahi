@@ -524,3 +524,8 @@
 - Done since last check: nothing new (no new takes received; still 5 in media/raw_takes).
 - In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
 - Blockers: demo video waits on the user's re-recorded lines or a go-ahead to build without them; PIN rotation + public flip on go-ahead (deadline 23:59 IST, ~6 h 50 min left).
+
+**30 Nov 18:50 IST**
+- Done since last check: **demo video rendered**: media/final/ankahi_demo.mp4 (local, not committed): 2:22.6, 1920x1080, 30 fps, H.264/AAC, -16.1 LUFS; real footage only (user's takes, real app screen recordings, webcam take); TORGO audio muted (academic licence) with waveform + transcript; captions checked against speech (median offset 0.19 s); music silent in the opening and during the cloned-voice playback. Build: scripts/build_demo_video.py.
+- In progress: nothing; no LoRA training running.
+- Blockers: user to review/upload the video; PIN rotation + public flip on go-ahead (deadline 23:59 IST).
