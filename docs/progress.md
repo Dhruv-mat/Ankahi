@@ -559,3 +559,8 @@
 - Done since last check: nothing new (waiting on the user's review of demo v3).
 - In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
 - Blockers: user review of v3; decision on the XTTS Hindi output check + retry; PIN rotation + public flip on go-ahead (deadline 23:59 IST, ~3 h 45 min left; public repo is a submission requirement).
+
+**30 Nov 20:44 IST**
+- Done since last check: demo video v4 (2:39, -15.6 LUFS) in the user's reference aesthetic: warm black with amber glow, bold tightly-tracked headlines, frosted glass cards/captions, cream pill button, centred layout, chapter chips; live demo now opens with the user's intro (161201) and the idle "working" time is cut. 720p in chat, 540p in Drive "Helloo", 1080p on the desktop; scripts pushed.
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
+- Blockers: user review of v4; PIN rotation + public flip on go-ahead (required for submission; deadline 23:59 IST, ~3 h 15 min left); optional XTTS Hindi output check + retry.
