@@ -379,3 +379,8 @@
 - Done since last check: **overnight plan complete** (docs/overnight.md): item 5 docs (README rewrite, ARCHITECTURE.md, RESULTS.md), branch merged into main after 316 Python + 18 web tests passed, Docker smoke on a fresh clone of the final code commit passed, live backend serves the new UI. Nothing promoted; live = v2.
 - In progress: nothing. No LoRA training running (all jobs finished cleanly; GPU holds only the live stack).
 - Blockers: Vercel production deploy was blocked by the permission classifier, so the user should run it. Also user-side: own-voice consent recording, live phrase-bank decision, PIN rotation + public flip.
+
+**30 Nov 05:46 IST**
+- Done since last check: overnight plan closed (docs/overnight.md, STATUS: ALL ITEMS DONE, 1f59938); resume job now skips itself.
+- In progress: nothing. No LoRA training running (0 training processes; all jobs finished cleanly, no stall/crash). Live backend healthy, live model v2.
+- Blockers: user-side only: Vercel prod deploy of the merged UI (blocked for the agent), own-voice consent recording, live phrase-bank decision, PIN rotation + public flip (deadline today 23:59 IST).
