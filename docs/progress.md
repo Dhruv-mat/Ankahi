@@ -554,3 +554,8 @@
 - Done since last check: nothing new (waiting on the user's review of demo v3).
 - In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
 - Blockers: user review of v3; decision on the XTTS Hindi output check + retry; PIN rotation + public flip on go-ahead (deadline 23:59 IST, ~4 h 15 min left).
+
+**30 Nov 20:11 IST**
+- Done since last check: nothing new (waiting on the user's review of demo v3).
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
+- Blockers: user review of v3; decision on the XTTS Hindi output check + retry; PIN rotation + public flip on go-ahead (deadline 23:59 IST, ~3 h 45 min left; public repo is a submission requirement).
