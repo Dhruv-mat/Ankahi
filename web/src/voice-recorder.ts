@@ -21,7 +21,7 @@ export const PROMPTS: Record<PromptLang, string[]> = {
 };
 
 export const SAMPLE_SENTENCE: Record<string, string> = {
-  hi: "नमस्ते, यह Ankahi में मेरी आवाज़ है।",
+  hi: "नमस्ते, यह अनकही में मेरी आवाज़ है।",
   en: "Hello, this is my voice in Ankahi.",
   ta: "வணக்கம், இது அன்கஹியில் என் குரல்.",
 };
@@ -29,8 +29,9 @@ export const SAMPLE_SENTENCE: Record<string, string> = {
 export const REF_SR = 24000;
 const MAX_TAKE_S = 15;
 const GAP_S = 0.3;
-export const MIN_TOTAL_S = 10;
-export const MAX_TOTAL_S = 30;
+export const MIN_TOTAL_S = 8;   // backend needs >= 6 s of speech after trimming; keep a margin
+export const MAX_TOTAL_S = 28;  // backend accepts <= 30 s; longer recordings use the first sentences that fit
+const TRIM_PAD_S = 0.15;
 
 type Take = { pcm: Float32Array; seconds: number; url: string };
 
@@ -42,6 +43,51 @@ function encodeWav(x: Float32Array, sr: number): Blob {
   v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, x.length * 2, true);
   for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
   return new Blob([buf], { type: "audio/wav" });
+}
+
+/** Cut leading/trailing silence (frames below 4 % of the peak RMS, floor 0.003), keeping a short pad. */
+export function trimSilence(x: Float32Array, sr: number, padS = TRIM_PAD_S): Float32Array {
+  const fl = Math.max(1, Math.round(0.02 * sr));
+  const n = Math.floor(x.length / fl);
+  if (n < 2) return x;
+  const rms = new Float32Array(n);
+  let peak = 0;
+  for (let f = 0; f < n; f++) {
+    let e = 0;
+    for (let i = f * fl; i < (f + 1) * fl; i++) e += x[i] * x[i];
+    rms[f] = Math.sqrt(e / fl);
+    if (rms[f] > peak) peak = rms[f];
+  }
+  const th = Math.max(0.003, 0.04 * peak);
+  let a = 0, b = n - 1;
+  while (a < n && rms[a] < th) a++;
+  while (b > a && rms[b] < th) b--;
+  if (a >= n) return x.slice(0, 0);
+  const pad = Math.round(padS * sr);
+  return x.slice(Math.max(0, a * fl - pad), Math.min(x.length, (b + 1) * fl + pad));
+}
+
+/** Linear resampling (only used when the browser cannot decode at REF_SR directly). */
+export function resample(x: Float32Array, from: number, to: number): Float32Array {
+  if (from === to) return x;
+  const n = Math.round(x.length * to / from), out = new Float32Array(n), r = from / to;
+  for (let i = 0; i < n; i++) {
+    const p = i * r, j = Math.floor(p), f = p - j;
+    out[i] = (x[j] ?? 0) * (1 - f) + (x[j + 1] ?? x[j] ?? 0) * f;
+  }
+  return out;
+}
+
+/** Which recorded takes to use: in order, as many whole sentences as fit under maxS. */
+export function selectTakes(seconds: (number | null)[], maxS = MAX_TOTAL_S, gapS = GAP_S): { idx: number[]; total: number } {
+  const idx: number[] = [];
+  let total = 0;
+  seconds.forEach((s, i) => {
+    if (s == null) return;
+    const add = s + (idx.length ? gapS : 0);
+    if (total + add <= maxS) { idx.push(i); total += add; }
+  });
+  return { idx, total };
 }
 
 /** Join takes with short pauses; pure so it can be unit-tested. */
@@ -97,14 +143,19 @@ export class RefRecorder {
     return this.takes.reduce((a, t) => a + (t ? t.seconds : 0), 0) + GAP_S * Math.max(0, this.takes.filter(Boolean).length - 1);
   }
 
+  /** The takes that will be sent (whole sentences, in order, within MAX_TOTAL_S). */
+  get selection(): { idx: number[]; total: number } { return selectTakes(this.takes.map((t) => (t ? t.seconds : null))); }
+
+  get ready(): boolean { return this.selection.total >= MIN_TOTAL_S; }
+
   get complete(): boolean { return this.takes.length > 0 && this.takes.every(Boolean); }
 
   get started(): boolean { return this.takes.some(Boolean); }
 
-  transcript(): string { return this.prompts.join(" "); }
+  transcript(): string { return this.selection.idx.map((i) => this.prompts[i]).join(" "); }
 
   wav(): Blob {
-    return encodeWav(joinTakes(this.takes.map((t) => (t as Take).pcm), REF_SR), REF_SR);
+    return encodeWav(joinTakes(this.selection.idx.map((i) => (this.takes[i] as Take).pcm), REF_SR), REF_SR);
   }
 
   private async start(i: number): Promise<void> {
@@ -121,15 +172,22 @@ export class RefRecorder {
       window.clearTimeout(this.stopTimer);
       const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
       try {
-        const ctx = new AudioContext({ sampleRate: REF_SR });
+        let ctx: AudioContext;
+        try { ctx = new AudioContext({ sampleRate: REF_SR }); } catch { ctx = new AudioContext(); }
         const dec = await ctx.decodeAudioData(await blob.arrayBuffer());
         ctx.close().catch(() => { /* ignore */ });
-        const pcm = dec.getChannelData(0).slice();
+        const pcm = trimSilence(resample(dec.getChannelData(0).slice(), dec.sampleRate, REF_SR), REF_SR);
         const old = this.takes[i];
         if (old) URL.revokeObjectURL(old.url);
-        this.takes[i] = { pcm, seconds: pcm.length / REF_SR, url: URL.createObjectURL(encodeWav(pcm, REF_SR)) };
-      } catch {
+        if (pcm.length < 0.5 * REF_SR) {
+          this.takes[i] = null;
+          this.status("We didn't hear anything in that take. Check the microphone, then record the sentence again.");
+        } else {
+          this.takes[i] = { pcm, seconds: pcm.length / REF_SR, url: URL.createObjectURL(encodeWav(pcm, REF_SR)) };
+        }
+      } catch (e) {
         this.takes[i] = null;
+        this.status(`Could not read that recording (${e}). Please try again, or upload a recording instead.`);
       }
       this.rec = null;
       this.active = -1;
@@ -186,7 +244,9 @@ export class RefRecorder {
   }
 
   private status(msg: string): void {
-    const s = document.getElementById("voice-status");
-    if (s) s.textContent = msg;
+    for (const id of ["voice-status", "register-status"]) {
+      const s = document.getElementById(id);
+      if (s) s.textContent = msg;
+    }
   }
 }

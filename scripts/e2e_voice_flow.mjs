@@ -33,7 +33,7 @@ const setUser = (u) => page.evaluate((u) => { const i = document.getElementById(
 
 // ---- 1. voice registration on the site
 await setUser(TEST_USER);
-await page.click('#lang-seg button[data-lang="en"]');
+await page.click(`#lang-seg button[data-lang="${process.env.REC_LANG || "en"}"]`);
 await page.click("text=Voice and consent");
 await page.click("#rerecord");
 await page.check('input[name="speaker"][value="other"]');
@@ -45,11 +45,12 @@ const rows = await page.locator(".ref-row").count();
 step(`prompt rows: ${rows}`);
 for (let i = 0; i < rows; i++) {
   await page.locator(".ref-row").nth(i).locator("button").click();
-  await sleep(5500);
+  await sleep(Number(process.env.TAKE_MS || 5500));
   await page.locator(".ref-row").nth(i).locator("button").click();
   await page.waitForFunction((i) => document.querySelectorAll(".ref-row")[i]?.querySelector(".ref-status")?.textContent?.startsWith("✓"), i, { timeout: 15000 });
 }
 step(`total: ${await page.textContent("#ref-total")}`);
+step(`register status before click: "${await page.textContent("#register-status")}"`);
 await page.screenshot({ path: path.join(out, "1_recorded.png"), fullPage: true });
 const regResp = page.waitForResponse((r) => r.url().includes("/api/v1/voices") && r.request().method() === "POST", { timeout: 300000 });
 const sampleResp = page.waitForResponse((r) => r.url().includes("/api/v1/speak"), { timeout: 300000 });
@@ -64,6 +65,7 @@ step(`sample: HTTP ${sr.status()} engine=${sj.engine}`);
 if (sj.wav_b64) fs.writeFileSync(path.join(out, "sample.wav"), Buffer.from(sj.wav_b64, "base64"));
 await sleep(1500);
 step(`voice status: ${await page.textContent("#voice-status")}`);
+step(`status under the button: ${await page.textContent("#register-status")}`);
 step(`sample player visible: ${await page.isVisible("#voice-sample-box")}`);
 await page.screenshot({ path: path.join(out, "2_registered.png"), fullPage: true });
 

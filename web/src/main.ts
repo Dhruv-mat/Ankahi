@@ -3,7 +3,7 @@
 import "./style.css";
 import { Api, CLOUD_BASE, PRIMARY_BASE, TOKEN_KEY, type ConsentRecord, type Lang, type SpeakResult, type Timing, type UtteranceResponse } from "./api";
 import { getVisualVadState, startVad, stopVad, cameraActive, cameraAvailable, videoStream, setLipCheck, beginActivity, endActivity } from "./vad";
-import { MAX_TOTAL_S, MIN_TOTAL_S, RefRecorder, SAMPLE_SENTENCE } from "./voice-recorder";
+import { MIN_TOTAL_S, RefRecorder, SAMPLE_SENTENCE } from "./voice-recorder";
 
 const MAX_SECONDS = 30;
 const HOLD_MS = 350; // a press shorter than this is a tap (toggle mode)
@@ -519,9 +519,15 @@ function audioDuration(file: File): Promise<number> {
   });
 }
 
+/** Status shown both at the top of the voice card and right under the Register button (where the user is looking). */
+function regStatus(msg: string) {
+  $("voice-status").textContent = msg;
+  $("register-status").textContent = msg;
+}
+
 async function registerVoice(ev: SubmitEvent) {
   ev.preventDefault();
-  const status = $("voice-status");
+  const status = { set textContent(m: string) { regStatus(m); } };
   const stmts = Array.from(document.querySelectorAll<HTMLInputElement>(".stmt"));
   if (!stmts.every((c) => c.checked)) { status.textContent = "All three consent statements must be ticked."; return; }
   const upload = $<HTMLInputElement>("ref-file").files?.[0];
@@ -536,10 +542,12 @@ async function registerVoice(ev: SubmitEvent) {
       if (Number.isFinite(d) && (d < 10 || d > 30)) { status.textContent = `Recording is ${d.toFixed(1)} s; it must be 10-30 s.`; return; }
     } catch { /* let the backend decide */ }
   } else {
-    if (!refRec.complete) { status.textContent = "Record every sentence above (or upload a recording instead)."; return; }
-    const t = refRec.totalSeconds;
-    if (t < MIN_TOTAL_S) { status.textContent = `The recording is ${t.toFixed(1)} s; it needs at least ${MIN_TOTAL_S} s. Read a little more slowly.`; return; }
-    if (t > MAX_TOTAL_S) { status.textContent = `The recording is ${t.toFixed(1)} s; it must be under ${MAX_TOTAL_S} s. Re-record a sentence with fewer pauses.`; return; }
+    if (!refRec.ready) {
+      status.textContent = refRec.started
+        ? `Only ${refRec.selection.total.toFixed(1)} s of speech so far; record ${refRec.complete ? "the sentences again a little more slowly" : "the remaining sentences"} (at least ${MIN_TOTAL_S} s).`
+        : "Record the sentences above first (or upload a recording instead).";
+      return;
+    }
     file = new File([refRec.wav()], "reference.wav", { type: "audio/wav" });
     refText = refRec.transcript();
   }
@@ -574,7 +582,7 @@ async function registerVoice(ev: SubmitEvent) {
 }
 
 async function playVoiceSample(voiceId: string) {
-  const status = $("voice-status");
+  const status = { set textContent(m: string) { regStatus(m); } };
   const l = lang();
   try {
     const s = await api.speak(SAMPLE_SENTENCE[l] ?? SAMPLE_SENTENCE.en, l, voiceId, userId());
@@ -589,10 +597,12 @@ async function playVoiceSample(voiceId: string) {
 }
 
 function updateRefTotal() {
-  const t = refRec.totalSeconds;
-  $("ref-total").textContent = refRec.started
-    ? `${t.toFixed(1)} s recorded${refRec.complete ? ". Ready to register." : ` so far (all ${refRec.prompts.length} sentences, ${MIN_TOTAL_S}-${MAX_TOTAL_S} s in total).`}`
-    : "";
+  const sel = refRec.selection, n = refRec.prompts.length;
+  const used = sel.idx.length < refRec.prompts.filter((_, i) => i < n).length && refRec.complete
+    ? ` The first ${sel.idx.length} sentences (${sel.total.toFixed(1)} s) will be used; that is plenty.` : "";
+  $("ref-total").textContent = !refRec.started ? ""
+    : refRec.ready ? `${sel.total.toFixed(1)} s of speech. Ready to register.${used}`
+    : `${sel.total.toFixed(1)} s of speech so far (needs at least ${MIN_TOTAL_S} s).`;
 }
 const refRec = new RefRecorder($("ref-rec"), updateRefTotal);
 
