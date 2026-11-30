@@ -369,3 +369,8 @@
 - Done since last check: item 1: M03 complete, M04/M05 v1 + v2 seed 1234 done. Item 2 LOSO first results (TORGO WER top-1): F04 mild base 12.9 → stage-1 only (unseen speaker) 9.9 → personal 11.1 → stack 9.3 %; F03 moderate 28.2 → 27.5 → 23.6 → 23.1 %. Item 5: Docker smoke on a FRESH clone of main (a923ced), no .env: main 200 (title Ankahi), /record 200, health fallback, /utterance 200, /speak 200.
 - In progress: **item 1: M04/M05 seeds 1 and 2 (~30 min) then decode; LOSO M01/M05 evaluation. Healthy, not stalled.**
 - Blockers: none.
+
+**30 Nov 05:41 IST**
+- Done since last check: **item 1 TORGO done** (v2 better than base and than v1 on 8/8 dysarthric speakers; severe M01 109.9 → 51.8 %). **Item 2 done, nothing promoted** (stack worse for the user; LOSO stage-1 helps unseen TORGO speakers; top-3 near-dup filter rejected). **Item 3 done** (nested hi 44.8 %, en 33.8 %). **Item 4 done** (3 demo videos in media/demo_raw, not committed). UI label fix for third-party voices (branch).
+- In progress: no training running (GPU idle; all jobs finished cleanly). Next: item 5 docs + merge + final Docker smoke.
+- Blockers: none. User actions in the morning: own-voice consent recording (for an own-voice demo), decide whether to enrol the live phrase bank, PIN rotation + public flip (docs/prepublic-checklist.md).
