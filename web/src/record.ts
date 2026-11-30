@@ -1,7 +1,7 @@
 // Guided, automatic recording session. Plain page, no styling work.
 // Audio: lossless PCM via AudioWorklet -> 16-bit WAV. Video: MediaRecorder, only during a take.
 
-import { PRIMARY_BASE, TOKEN_KEY } from "./api";
+import { PRIMARY_BASE } from "./api";
 import { Endpointer, estimateFloor, trimRange, FLOOR_WINDOW_S, MAX_TAKE_S } from "./endpoint";
 import { FramingGuide } from "./framing";
 
@@ -36,10 +36,8 @@ function syncCam(): void {
 }
 
 // ------------------------------------------------------------------ api
-const auth = (): Record<string, string> => {
-  const t = (localStorage.getItem(TOKEN_KEY) ?? "").trim();
-  return t ? { Authorization: `Bearer ${t}` } : {};
-};
+// No PIN: recording sessions are only served to the Ankahi desktop itself (the backend refuses remote requests).
+const auth = (): Record<string, string> => ({});
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(BASE + "/api/v1" + path, { ...init, headers: { ...auth(), ...(init?.headers ?? {}) } });
   if (!res.ok) throw new Error(`${res.status}`);
@@ -289,22 +287,16 @@ guide.onChange = (s, msg) => {
   m.textContent = msg;
   m.className = s === "ok" ? "ok" : "";
 };
-const tokenEl = $<HTMLInputElement>("token");
-tokenEl.value = localStorage.getItem(TOKEN_KEY) ?? "";
-
 function updateStart(): void { $<HTMLButtonElement>("start").disabled = !(tokenOk && mic.live); }
 async function checkToken(): Promise<void> {
-  localStorage.setItem(TOKEN_KEY, tokenEl.value.trim());
-  try { await apiJson("/record/status?lang=en&condition=normal"); tokenOk = true; $("token-state").textContent = "✓"; }
-  catch (e) {
+  try { await apiJson("/record/status?lang=en&condition=normal"); tokenOk = true; $("token-state").textContent = ""; }
+  catch {
     tokenOk = false;
-    const locked = String(e instanceof Error ? e.message : e).includes("429");
-    $("token-state").textContent = locked ? "Too many wrong tries: wait 15 minutes" : tokenEl.value.trim() ? "Wrong PIN" : "";
+    $("token-state").textContent = "Recording is only available on the Ankahi desktop.";
   }
   updateStart();
 }
-// Check only once the PIN looks complete: every wrong attempt counts toward the server's lockout.
-tokenEl.addEventListener("input", () => { if (tokenEl.value.trim().length >= 4) void checkToken(); });
+void checkToken();
 
 async function refreshDevices(): Promise<void> {
   const sel = $<HTMLSelectElement>("device");
@@ -679,7 +671,7 @@ $("start").addEventListener("click", async () => {
     if (!camOn && !camTried) { camTried = true; await openMic(true); }
     await loadSession();
   } catch {
-    $("mic-note").textContent = "Couldn't reach the server. Check the PIN and try again.";
+    $("mic-note").textContent = "Couldn’t reach the server. Recording works on the Ankahi desktop only.";
     updateStart();
     return;
   }

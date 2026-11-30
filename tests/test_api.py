@@ -72,10 +72,11 @@ def client(monkeypatch, tmp_path):
     return TestClient(main.app)
 
 
-def post_utt(client, data: bytes, **params):
+def post_utt(client, data: bytes, headers=None, **params):
     return client.post(
         "/api/v1/utterance",
         params=params,
+        headers=headers or {},
         files={"audio": ("clip.wav", data, "audio/wav")},
         data={"lang": "en", "user_id": "u1", "history": json.dumps(["hello"])},
     )
@@ -225,28 +226,45 @@ def test_real_end_to_end(tmp_path, monkeypatch):
     assert [t["stage"] for t in j["timings"]][-1] == "total"
 
 
-# --- auth (added by orchestrator after the M4 review) ---------------------------
+# --- public try mode: no PIN, invisible guardrails ---------------------------------
 
-def test_tunnel_request_refused_without_server_token(client, monkeypatch):
-    monkeypatch.delenv("ANKAHI_API_TOKEN", raising=False)
-    r = client.post("/api/v1/speak", json={"text": "hi", "lang": "en", "voice_id": "x"},
-                    headers={"CF-Connecting-IP": "203.0.113.5"})
-    assert r.status_code == 403
+PUBLIC = {"CF-Connecting-IP": "203.0.113.5"}  # what a request through the tunnel looks like
 
 
-def test_token_required_when_configured(client, monkeypatch):
-    monkeypatch.setenv("ANKAHI_API_TOKEN", "s3cret")
-    body = {"text": "hi", "lang": "en", "voice_id": "x"}
-    assert client.post("/api/v1/speak", json=body).status_code == 401
-    assert client.post("/api/v1/speak", json=body, headers={"Authorization": "Bearer wrong"}).status_code == 401
-    ok = client.post("/api/v1/speak", json=body, headers={"Authorization": "Bearer s3cret"})
-    assert ok.status_code not in (401, 403)
-    assert client.delete("/api/v1/voices/x").status_code == 401
+def test_health_is_open_and_reports_public(client):
+    j = client.get("/api/v1/health", headers=PUBLIC).json()
+    assert j["public"] is True and "consented enrolment" in j["cloning_note"]
+    assert client.get("/api/v1/health").json()["public"] is False  # the desktop itself
 
 
-def test_health_is_open(client, monkeypatch):
-    monkeypatch.setenv("ANKAHI_API_TOKEN", "s3cret")
-    assert client.get("/api/v1/health").status_code == 200
+def test_public_cannot_enrol_delete_or_record_voices(client):
+    assert client.post("/api/v1/voices", headers=PUBLIC).status_code == 403
+    assert client.delete("/api/v1/voices/x", headers=PUBLIC).status_code == 403
+    assert client.get("/api/v1/voices/x", headers=PUBLIC).status_code == 403
+    assert client.get("/api/v1/record/status?lang=en&condition=normal", headers=PUBLIC).status_code == 403
+
+
+def test_public_speech_never_uses_a_cloned_voice(client, monkeypatch):
+    seen = {}
+
+    def fake_speak(text, lang, voice_id):
+        seen["vid"] = voice_id
+        raise ValueError("stop here")
+
+    monkeypatch.setattr(stages, "speak", fake_speak)
+    client.post("/api/v1/speak", json={"text": "hi", "lang": "en", "voice_id": "v_owner", "user_id": "dhruv"}, headers=PUBLIC)
+    assert seen.get("vid") != "v_owner"
+
+
+def test_public_rate_limit(client, monkeypatch):
+    monkeypatch.setattr(main, "RATE_PER_MIN", 3)
+    codes = [client.post("/api/v1/speak", json={"text": "", "lang": "en"}, headers=PUBLIC).status_code for _ in range(4)]
+    assert codes[:3] == [400, 400, 400] and codes[3] == 429
+
+
+def test_public_audio_cap(client):
+    assert post_utt(client, wav_bytes(20.0), headers=PUBLIC).status_code == 413
+    assert post_utt(client, wav_bytes(20.0)).status_code != 413  # the desktop owner is not capped
 
 
 def test_fallback_provider_error_is_502(client, monkeypatch):
@@ -260,18 +278,6 @@ def test_fallback_provider_error_is_502(client, monkeypatch):
     assert post_utt(client, wav_bytes(2.0), mode="fallback").status_code == 502
     r = client.post("/api/v1/speak", params={"mode": "fallback"}, json={"text": "hi", "lang": "en"})
     assert r.status_code == 502
-
-
-def test_pin_lockout_after_repeated_wrong_attempts(client, monkeypatch):
-    monkeypatch.setenv("ANKAHI_API_TOKEN", "2468")
-    monkeypatch.setattr(main, "MAX_FAILS", 3)
-    bad = {"Authorization": "Bearer 1234", "CF-Connecting-IP": "198.51.100.7"}
-    for _ in range(3):
-        assert client.get("/api/v1/record/status?lang=en&condition=normal", headers=bad).status_code == 401
-    good = {"Authorization": "Bearer 2468", "CF-Connecting-IP": "198.51.100.7"}
-    assert client.get("/api/v1/record/status?lang=en&condition=normal", headers=good).status_code == 429
-    other = {"Authorization": "Bearer 2468", "CF-Connecting-IP": "198.51.100.8"}
-    assert client.get("/api/v1/record/status?lang=en&condition=normal", headers=other).status_code != 429
 
 
 def test_speak_without_voice_uses_stock_voice(client, monkeypatch):

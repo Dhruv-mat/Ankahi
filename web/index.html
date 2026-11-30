@@ -123,6 +123,7 @@
             <button id="revoke" class="btn" type="button" disabled>Revoke consent and delete my voice</button>
           </div>
           <p id="voice-status" class="muted" role="status"></p>
+          <p id="try-note" class="try-note" hidden></p>
           <div id="voice-sample-box" hidden>
             <p class="label">Sample of the registered voice <span class="chip">Synthetic voice</span></p>
             <audio id="voice-sample" controls></audio>
@@ -165,7 +166,6 @@
     <dialog id="settings" aria-labelledby="settings-h">
       <form method="dialog" class="card dlg">
         <h2 id="settings-h" class="label">Settings</h2>
-        <label class="field">PIN<input id="api-token" class="input" type="password" autocomplete="off" placeholder="only for the remote backend" /></label>
         <label class="field">User id<input id="user-id" class="input" value="demo" pattern="[A-Za-z0-9_.\-]{1,64}" /></label>
         <label class="field">Personal vocabulary (comma separated)<input id="vocab" class="input" /></label>
         <label class="field">Theme

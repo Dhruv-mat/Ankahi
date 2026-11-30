@@ -1,7 +1,7 @@
 // Ankahi single page: Talk (hold-to-talk, candidates, sentence, voice), Voice and consent, Developer view.
 
 import "./style.css";
-import { Api, CLOUD_BASE, PRIMARY_BASE, TOKEN_KEY, type ConsentRecord, type Lang, type SpeakResult, type Timing, type UtteranceResponse } from "./api";
+import { Api, CLOUD_BASE, PRIMARY_BASE, type ConsentRecord, type Lang, type SpeakResult, type Timing, type UtteranceResponse } from "./api";
 import { getVisualVadState, startVad, stopVad, cameraActive, cameraAvailable, videoStream, setLipCheck, beginActivity, endActivity } from "./vad";
 import { MIN_TOTAL_S, RefRecorder, SAMPLE_SENTENCE } from "./voice-recorder";
 
@@ -40,14 +40,9 @@ function setChip(el: HTMLElement, kind: "ok" | "warn" | "bad" | "", icon: keyof 
 }
 
 function showError(msg: string) {
-  // A missing/wrong PIN is not a recognition failure: say so and open the PIN field.
-  // (The PIN lives in localStorage, which is per site address, so a new address needs it once.)
-  if (/\b(401|403)\b|invalid API token|requires ANKAHI_API_TOKEN/i.test(msg)) {
-    msg = "Please enter your PIN (Settings, top right) to continue.";
-    const dlg = $<HTMLDialogElement>("settings");
-    if (!dlg.open) dlg.showModal();
-    $<HTMLInputElement>("api-token").focus();
-  }
+  // Server refusals carry a plain-language reason (rate limit, clip too long, desktop-only feature): show just that.
+  const m = /"detail"\s*:\s*"([^"]+)"/.exec(msg);
+  if (m) msg = m[1];
   const e = $("error");
   e.hidden = !msg;
   e.innerHTML = msg ? ICON.bad + " " : "";
@@ -110,6 +105,18 @@ function refreshVoiceUi() {
 
 // ---------------------------------------------------------------- backend selection
 
+let tryMode = false;
+/** Public visitors: recognition, correction and speech in a public sample voice; no voice cloning or enrolment. */
+function setTryMode(on: boolean, note: string) {
+  tryMode = on;
+  document.body.classList.toggle("try-mode", on);
+  $("try-note").textContent = on ? note : "";
+  $("try-note").hidden = !on;
+  $<HTMLButtonElement>("rerecord").hidden = on;
+  $<HTMLButtonElement>("revoke").hidden = on;
+  if (on) $("voice-current").textContent = "Try mode: speech uses a public sample voice";
+}
+
 async function selectBackend() {
   setChip($("mode-chip"), "", "", "Checking...");
   try {
@@ -118,6 +125,7 @@ async function selectBackend() {
     api = new Api(PRIMARY_BASE, h.mode);
     offline = false;
     setModeUi(h.mode, h.mock);
+    setTryMode(!!h.public, h.cloning_note || "Own-voice cloning is available after consented enrolment.");
   } catch {
     // Desktop unreachable: use the fallback backend in fallback mode.
     api = new Api(CLOUD_BASE, "fallback", true);
@@ -125,6 +133,7 @@ async function selectBackend() {
     try {
       const h = await api.health();
       setModeUi("fallback", h.mock);
+      setTryMode(true, "Own-voice cloning is available after consented enrolment.");
     } catch {
       setModeUi("fallback", false);
       // Never render backend URLs: they would expose the tunnel address.
@@ -140,7 +149,8 @@ function setModeUi(mode: string, mock: boolean) {
   const b = $("banner");
   b.hidden = mode !== "fallback" && !mock;
   const parts: string[] = [];
-  if (mode === "fallback") parts.push(offline ? "Cloud fallback: stock voice, no cloning. Your audio goes to Sarvam, which may use it to train its models." : "Fallback mode: stock voice, not your voice.");
+  if (mode === "fallback") parts.push(offline ? "The Ankahi desktop is offline: cloud fallback with a stock voice, no cloning."
+    : "Full mode needs a GPU (the Ankahi desktop). This is the no-GPU fallback: stock voice, no cloning.");
   if (mock) parts.push("Key not set: SARVAM_API_KEY is empty, so results are placeholders. Add it to .env to enable real speech services.");
   b.textContent = parts.join(" ");
   $("dev-meta").dataset.mode = mode;
@@ -440,7 +450,7 @@ function speechStatusText(s: string): string {
 }
 
 function updateSpeakButton() {
-  $("speak").textContent = api.mode === "fallback" || !getVoiceId() ? "Speak (stock voice)" : "Speak in my voice";
+  $("speak").textContent = tryMode ? "Speak (public sample voice)" : api.mode === "fallback" || !getVoiceId() ? "Speak (stock voice)" : "Speak in my voice";
   if (api.mode !== "fallback" && getVoiceId() && thirdParty() && voiceLabel) $("speak").textContent = `Speak in my voice (Speaking as: ${voiceLabel})`;
 }
 
@@ -496,7 +506,7 @@ async function speakText(text: string) {
   if (!text.trim()) return;
   $("speech-status").textContent = "Speaking...";
   try {
-    const s = await api.speak(text, lang(), api.mode === "fallback" ? null : getVoiceId(), userId());
+    const s = await api.speak(text, lang(), api.mode === "fallback" || tryMode ? null : getVoiceId(), userId());
     $("speech-status").textContent = "";
     play(s, !!s.mock);
     if (s.timings) renderTimings(s.timings);
@@ -674,12 +684,6 @@ $("rerecord").addEventListener("click", () => {
   $("owner").focus();
 });
 
-const tokenInput = $<HTMLInputElement>("api-token");
-tokenInput.value = localStorage.getItem(TOKEN_KEY) ?? "";
-tokenInput.addEventListener("change", () => {
-  const t = tokenInput.value.trim();
-  if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY);
-});
 
 const themeSel = $<HTMLSelectElement>("theme");
 function applyTheme() {

@@ -4,7 +4,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\serve_remote.ps1          # start
 #   powershell -ExecutionPolicy Bypass -File scripts\serve_remote.ps1 -Stop    # stop both
 #
-# Requires ANKAHI_API_TOKEN in .env: without it, tunnel requests are refused (403).
+# Tunnel visitors get the public "try mode" (rate limit, 15 s clips, no voice cloning); admin features stay on the desktop.
 param([switch]$Stop, [int]$Port = 8000)
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -21,9 +21,6 @@ if ($Stop) {
     exit 0
 }
 
-if (-not (Select-String -Path (Join-Path $root ".env") -Pattern '^ANKAHI_API_TOKEN=.+' -Quiet)) {
-    Write-Error "Set ANKAHI_API_TOKEN in .env first"; exit 1
-}
 
 $apiLog = Join-Path $logs "serve_api.log"
 $tunLog = Join-Path $logs "serve_tunnel.log"

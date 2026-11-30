@@ -43,13 +43,15 @@ def post_take(c, data=None, **form):
     return c.post("/api/v1/record/take", headers=H, data=f, files={"audio": ("a.wav", data or wav(2), "audio/wav")})
 
 
-def test_token_required(client):
-    assert client.get("/api/v1/record/prompts?lang=hi").status_code == 401
-    assert client.get("/api/v1/record/status?lang=hi&condition=normal").status_code == 401
-    r = client.post("/api/v1/record/take", data={}, files={"audio": ("a.wav", wav(1), "audio/wav")})
-    assert r.status_code == 401
-    assert client.get("/api/v1/record/session").status_code == 401
-    assert client.get("/api/v1/record/prompts?lang=hi", headers=H).status_code == 200
+def test_recording_is_admin_only(client):
+    """Recording sessions are only reachable from the desktop itself, never through the tunnel."""
+    pub = {"CF-Connecting-IP": "203.0.113.5"}
+    assert client.get("/api/v1/record/prompts?lang=hi", headers=pub).status_code == 403
+    assert client.get("/api/v1/record/status?lang=hi&condition=normal", headers=pub).status_code == 403
+    r = client.post("/api/v1/record/take", data={}, files={"audio": ("a.wav", wav(1), "audio/wav")}, headers=pub)
+    assert r.status_code == 403
+    assert client.get("/api/v1/record/session", headers=pub).status_code == 403
+    assert client.get("/api/v1/record/prompts?lang=hi").status_code == 200  # desktop
 
 
 def test_prompts(client):
@@ -214,11 +216,12 @@ def _rows(path):
         return list(csv.DictReader(f))
 
 
-def test_new_endpoints_need_token(client):
+def test_new_endpoints_are_admin_only(client):
+    pub = {"CF-Connecting-IP": "203.0.113.5"}
     for path in ("personal/session", "personal/status", "phrasebank/session", "phrasebank/status"):
-        assert client.get(f"{R}/{path}").status_code == 401, path
-    r = client.post(f"{R}/personal/take", data={}, files={"audio": ("a.wav", wav(1), "audio/wav")})
-    assert r.status_code == 401
+        assert client.get(f"{R}/{path}", headers=pub).status_code == 403, path
+    r = client.post(f"{R}/personal/take", data={}, files={"audio": ("a.wav", wav(1), "audio/wav")}, headers=pub)
+    assert r.status_code == 403
 
 
 def test_personal_session_shape(client):

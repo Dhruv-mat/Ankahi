@@ -26,6 +26,7 @@ export interface UtteranceResponse {
 export interface Health {
   status: string; mode: Mode; models_loaded: Record<string, unknown>; mock: boolean;
   mocked: Record<string, boolean>; tts_available: boolean; warmup: string;
+  public?: boolean; cloning_note?: string; max_audio_s?: number;
 }
 export interface ConsentRecord {
   user_id: string; voice_owner_name: string; speaker_is_user: boolean; purpose: string;
@@ -39,13 +40,8 @@ export const PRIMARY_BASE: string = (env.VITE_API_BASE || (env.DEV ? "http://loc
 // Cloud fallback = Vercel serverless functions on the page origin (/api/fallback/*), which call Sarvam.
 export const CLOUD_BASE: string = window.location.origin;
 
-// Shared API token (ANKAHI_API_TOKEN on the server). Typed into the page once and
-// kept in localStorage; never baked into the public bundle.
-export const TOKEN_KEY = "ankahi.token";
-const authHeaders = (): Record<string, string> => {
-  const t = localStorage.getItem(TOKEN_KEY);
-  return t ? { Authorization: `Bearer ${t}` } : {};
-};
+// No PIN: the backend protects itself (rate limit, short clips, public "try mode", admin features desktop-only).
+const authHeaders = (): Record<string, string> => ({});
 
 export class Api {
   constructor(public base: string, public mode: Mode, public cloud = false) {}

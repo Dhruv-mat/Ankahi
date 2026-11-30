@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { utterance, speak, fails } from "../api/_lib/fallback.js";
 
-const env = { ANKAHI_API_TOKEN: "1234", SARVAM_API_KEY: "k" };
-const hdr = (tok = "1234", ip = "1.1.1.1") => ({ authorization: `Bearer ${tok}`, "x-forwarded-for": ip });
+const env = { ANKAHI_PUBLIC_FALLBACK: "1", SARVAM_API_KEY: "k" };
+const hdr = (_tok = "", ip = "1.1.1.1") => ({ "x-forwarded-for": ip });
 const mkFetch = (payload, status = 200, calls = []) => async (url, init) => {
   calls.push({ url, init });
   return new Response(JSON.stringify(payload), { status });
@@ -37,14 +37,14 @@ test("speak returns a labelled stock voice", async () => {
   assert.equal(j.wav_b64, "QUJD");
 });
 
-test("wrong or missing token is rejected, then rate limited", async () => {
+test("no PIN; public requests are rate limited per IP", async () => {
   fails.clear();
-  for (let i = 0; i < 10; i++) assert.equal((await utterance(uttReq(hdr("bad", "9.9.9.9")), env, mkFetch({}))).status, 401);
-  assert.equal((await utterance(uttReq(hdr("1234", "9.9.9.9")), env, mkFetch({}))).status, 429);
-  assert.equal((await utterance(uttReq({}), env, mkFetch({}))).status, 401);
+  for (let i = 0; i < 20; i++) assert.notEqual((await utterance(uttReq(hdr("", "9.9.9.9")), env, mkFetch({}))).status, 429);
+  assert.equal((await utterance(uttReq(hdr("", "9.9.9.9")), env, mkFetch({}))).status, 429);
+  assert.notEqual((await utterance(uttReq(hdr("", "8.8.8.8")), env, mkFetch({}))).status, 429);
 });
 
-test("refuses when the server token is not configured; upstream error gives 502", async () => {
+test("paid cloud fallback is off unless enabled; upstream error gives 502", async () => {
   assert.equal((await utterance(uttReq(hdr()), { SARVAM_API_KEY: "k" }, mkFetch({}))).status, 503);
   assert.equal((await utterance(uttReq(hdr("1234", "2.2.2.2")), env, mkFetch({}, 500))).status, 502);
 });

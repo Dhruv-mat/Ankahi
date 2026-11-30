@@ -47,3 +47,8 @@ eval/phrasebank_manifest.csv
 # demo screen recordings (never committed)
 media/
 node_modules/
+
+# agent/orchestration notes (kept locally, not part of the submission)
+CLAUDE.md
+AGENTS.md
+.claude/

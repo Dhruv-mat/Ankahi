@@ -18,7 +18,13 @@ The container starts the full web app (Talk screen at `/`, recorder at `/record`
 secret keys**. Without keys it runs in fallback mode: recognition, correction and stock-voice speech return clearly
 labelled placeholders and a "Key not set" banner explains why. Add `SARVAM_API_KEY` to `.env` (copy `.env.example`) for
 real cloud speech. The image is CPU-only and ships no model weights; the GPU pipeline below runs on the desktop
-(live demo: https://ankahi.dhruvtoocool.in, PIN-protected).
+(live demo: https://ankahi.dhruvtoocool.in, open to try: no sign-in or PIN).
+
+**Demo video:** <!-- YOUTUBE_LINK --> (link added at submission)
+
+**Trying the live demo:** visitors get *try mode*: speech recognition, LLM correction, the top-3 pick and speech output in
+a public sample voice. Audio is processed in memory and never stored; requests are rate-limited and clips capped at 15 s.
+Own-voice cloning is available after consented enrolment, which only the voice owner can do on the Ankahi desktop.
 
 ## Results (real speech only)
 
@@ -75,7 +81,7 @@ Details, fallbacks and data boundaries: [ARCHITECTURE.md](ARCHITECTURE.md).
 | Stage | Choice | Why |
 |---|---|---|
 | Lip gate | MediaPipe Face Landmarker in the browser | only transcribe when *this* person's lips move |
-| ASR | IndicWhisper-medium (hi/ta), whisper-large-v3-turbo (en), 5-best | strongest open Hindi model on the user's data (55 % vs 85 % for large-v3) |
+| ASR | IndicWhisper-medium (hi/ta), whisper-large-v3-turbo (en), 5-best | strongest open Hindi model in our comparison on the user's data |
 | Personalisation | per-user LoRA, lower encoder, ~5 min of speech | Project Euphonia-style; v2 recipe above |
 | Correction | Gemma-3-12B local; OpenAI retry; Sarvam-105B fallback | picks among hypotheses or makes a minimal edit; Hindi 44.4 → 40.4 % on 65 clips |
 | Phrase bank | WavLM DTW (+ Auto-AVSR visual features) | 30 personal phrases: 77 % top-1, 84 % top-3 |

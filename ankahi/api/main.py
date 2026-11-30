@@ -21,7 +21,6 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-import hmac
 import tempfile
 
 from fastapi import APIRouter, Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
@@ -157,63 +156,74 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=config.ALLOWED_ORIGINS,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Ankahi-Mode", "Authorization"],
+    allow_headers=["Content-Type", "X-Ankahi-Mode"],
 )
 
 # Requests that came through Cloudflare Tunnel / a proxy carry these headers.
 _PROXY_HEADERS = ("cf-connecting-ip", "x-forwarded-for", "cf-ray")
 
 
-# Brute-force guard: the shared secret may be a short PIN, so lock out a client after
-# repeated wrong attempts. Cloudflare sets CF-Connecting-IP and overwrites any client value.
-MAX_FAILS = int(os.getenv("ANKAHI_MAX_AUTH_FAILS", "10"))
-LOCKOUT_S = int(os.getenv("ANKAHI_LOCKOUT_S", "900"))
-_fails: dict[str, list[float]] = {}
-_fails_lock = threading.Lock()
+# Public "try mode" guardrails. Anything that reaches the backend through the tunnel or another machine is a
+# public visitor; only the desktop itself (loopback, no proxy headers) is the admin.
+RATE_PER_MIN = int(os.getenv("ANKAHI_RATE_PER_MIN", "20"))
+PUBLIC_MAX_AUDIO_S = float(os.getenv("ANKAHI_PUBLIC_MAX_AUDIO_S", "15"))
+CLONING_NOTE = "Own-voice cloning is available after consented enrolment."
+_hits: dict[str, list[float]] = {}
+_hits_lock = threading.Lock()
 
 
 def _client_id(request: Request) -> str:
     return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "unknown")
 
 
-def require_token(request: Request) -> None:
-    """Shared-token auth for everything except /health.
+def is_public(request: Request) -> bool:
+    if any(h in request.headers for h in _PROXY_HEADERS):
+        return True
+    host = request.client.host if request.client else ""
+    return host not in ("127.0.0.1", "::1", "localhost", "testclient")
 
-    ANKAHI_API_TOKEN set   -> every request needs `Authorization: Bearer <token>`.
-    ANKAHI_API_TOKEN unset -> local development only: requests arriving via the
-    tunnel/proxy are refused, so the cloned voice can never be driven from the
-    internet without a token.
-    """
-    token = os.getenv("ANKAHI_API_TOKEN", "")
-    if not token:
-        if any(h in request.headers for h in _PROXY_HEADERS):
-            raise HTTPException(403, "remote access requires ANKAHI_API_TOKEN to be set on the server")
+
+def guard(request: Request) -> None:
+    """Per-IP rate limit for public visitors (default 20 requests / minute)."""
+    request.state.public = is_public(request)
+    if not request.state.public or request.method == "GET":
         return
     client, now = _client_id(request), time.time()
-    with _fails_lock:
-        recent = [t for t in _fails.get(client, []) if now - t < LOCKOUT_S]
-        _fails[client] = recent
-        if len(recent) >= MAX_FAILS:
-            raise HTTPException(429, f"too many wrong attempts; try again in {LOCKOUT_S // 60} minutes")
-    auth = request.headers.get("authorization", "")
-    given = auth[7:] if auth.lower().startswith("bearer ") else ""
-    if not hmac.compare_digest(given.encode(), token.encode()):
-        with _fails_lock:
-            _fails.setdefault(client, []).append(now)
-        raise HTTPException(401, "missing or invalid API token")
-    with _fails_lock:
-        _fails.pop(client, None)
+    with _hits_lock:
+        recent = [t for t in _hits.get(client, []) if now - t < 60]
+        if len(recent) >= RATE_PER_MIN:
+            _hits[client] = recent
+            raise HTTPException(429, "Too many requests from this address; please wait a minute and try again.")
+        recent.append(now)
+        _hits[client] = recent
+
+
+def admin_only(request: Request) -> None:
+    """Enrolment, recording sessions, voice management and personal models: only from the desktop itself."""
+    if is_public(request):
+        raise HTTPException(403, f"This feature is only available on the Ankahi desktop. {CLONING_NOTE}")
+
+
+# Public sample voices (public-domain / CC-BY dataset speakers, registered through the consent path) used for
+# public visitors' speech output. Override with ANKAHI_PUBLIC_VOICE_<LANG>.
+PUBLIC_VOICE = {"en": os.getenv("ANKAHI_PUBLIC_VOICE_EN", "v_7dfbe7372f9b"),
+                "hi": os.getenv("ANKAHI_PUBLIC_VOICE_HI", "v_5cd1fc1cdbe8"),
+                "ta": os.getenv("ANKAHI_PUBLIC_VOICE_TA", "v_0a6bdcd9a47d")}
 
 
 router = APIRouter(prefix="/api/v1")
-protected = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
+protected = APIRouter(prefix="/api/v1", dependencies=[Depends(guard)])
+admin = APIRouter(prefix="/api/v1", dependencies=[Depends(guard), Depends(admin_only)])
 
 
 @router.get("/health")
-def health(mode: str | None = Query(None), x_ankahi_mode: str | None = Header(None)):
+def health(request: Request, mode: str | None = Query(None), x_ankahi_mode: str | None = Header(None)):
     m = resolve_mode(mode, x_ankahi_mode)
     mocked = _mocked(m)
     return {
+        "public": is_public(request),
+        "cloning_note": CLONING_NOTE,
+        "max_audio_s": PUBLIC_MAX_AUDIO_S,
         "status": "ok",
         "mode": m,
         "default_mode": default_mode(),
@@ -244,6 +254,7 @@ def _save_video(video: UploadFile | None) -> str | None:
 
 @protected.post("/utterance")
 def utterance(
+    request: Request,
     audio_file: UploadFile = File(..., alias="audio"),
     lang: str = Form(...),
     user_id: str = Form(""),
@@ -262,6 +273,12 @@ def utterance(
     clock = Clock()
     data = audio_file.file.read()
     y = clock.run("decode", _decode, data)
+    del data  # audio is processed in memory only and never stored
+    public = getattr(request.state, "public", False)
+    if public:
+        user_id = ""  # personal models / phrase banks / cloned voices are for the enrolled owner only
+        if len(y) / 16000 > PUBLIC_MAX_AUDIO_S + 0.5:
+            raise HTTPException(413, f"In try mode a clip can be at most {PUBLIC_MAX_AUDIO_S:.0f} seconds.")
 
     mocked = {"stt": False, "correct": False, "tts": False}
     speech, speech_status, voice_id = None, "ok", None
@@ -340,7 +357,7 @@ class SpeakBody(BaseModel):
 
 
 @protected.post("/speak")
-def speak(body: SpeakBody, mode: str | None = Query(None), x_ankahi_mode: str | None = Header(None)):
+def speak(request: Request, body: SpeakBody, mode: str | None = Query(None), x_ankahi_mode: str | None = Header(None)):
     m = resolve_mode(mode, x_ankahi_mode)
     if not body.text.strip():
         raise HTTPException(400, "text is empty")
@@ -350,7 +367,13 @@ def speak(body: SpeakBody, mode: str | None = Query(None), x_ankahi_mode: str | 
         if m == "fallback":
             res, is_mock = clock.run("tts", stages.fallback_tts, body.text, body.lang)
         else:
-            vid = body.voice_id or voices.voice_for(body.user_id)
+            if getattr(request.state, "public", False):
+                # public visitors: never a cloned voice; a consented public sample voice for the language
+                vid = PUBLIC_VOICE.get(body.lang)
+                if not vid or not (config.DATA / "voices" / vid / "meta.json").exists():
+                    vid = None
+            else:
+                vid = body.voice_id or voices.voice_for(body.user_id)
             if not vid:
                 # No consented voice yet: speak in a stock (non-cloned) voice so the patient is never silent.
                 # Sarvam bulbul stock speaker; only the sentence text is sent. Labelled engine "sarvam_stock".
@@ -373,7 +396,7 @@ def speak(body: SpeakBody, mode: str | None = Query(None), x_ankahi_mode: str | 
     return {**res.model_dump(mode="json"), "mode": m, "mock": is_mock, "timings": [t.model_dump() for t in timings]}
 
 
-@protected.post("/voices")
+@admin.post("/voices")
 def register(
     reference: UploadFile | None = File(None),
     ref_text: str = Form(""),
@@ -419,7 +442,7 @@ def register(
     return {"voice_id": voice_id}
 
 
-@protected.get("/voices/{voice_id}")
+@admin.get("/voices/{voice_id}")
 def voice_meta(voice_id: str):
     """Public voice metadata for the UI (who, relationship, consent by, label). No audio."""
     _check_id(voice_id, "voice_id")
@@ -431,7 +454,7 @@ def voice_meta(voice_id: str):
         raise HTTPException(404, "unknown voice") from e
 
 
-@protected.delete("/voices/{voice_id}")
+@admin.delete("/voices/{voice_id}")
 def revoke(voice_id: str):
     _check_id(voice_id, "voice_id")
     try:
@@ -444,9 +467,10 @@ def revoke(voice_id: str):
     return {"revoked": True}
 
 
-protected.include_router(record.router)
+admin.include_router(record.router)
 app.include_router(router)
 app.include_router(protected)
+app.include_router(admin)
 
 # Built frontend (web/dist) served from the same origin, AFTER the API routers.
 WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"

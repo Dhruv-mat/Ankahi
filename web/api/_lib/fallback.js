@@ -1,6 +1,5 @@
 // Cloud fallback logic (Vercel Node 20 functions, no dependencies). Mirrors ankahi/fallback/sarvam.py.
 // The Sarvam key comes from the SARVAM_API_KEY env var only; it is never sent to the browser.
-import { timingSafeEqual } from "node:crypto";
 
 const BASE = "https://api.sarvam.ai";
 const LANG = { hi: "hi-IN", en: "en-IN", ta: "ta-IN" };
@@ -8,10 +7,10 @@ const STT_MODEL = "saaras:v4";
 const TTS_MODEL = "bulbul:v3";
 const TTS_SPEAKER = "priya";
 const TTS_SR = 22050;
-const MAX_FAILS = 10;
-const WINDOW_MS = 10 * 60 * 1000;
+const MAX_FAILS = 20; // requests per IP per minute
+const WINDOW_MS = 60 * 1000;
 
-// Per-instance failure counter. Serverless instances do not share memory, so this is best effort only.
+// Per-instance request counter. Serverless instances do not share memory, so this is best effort only.
 export const fails = new Map();
 
 const json = (obj, status = 200) =>
@@ -19,26 +18,19 @@ const json = (obj, status = 200) =>
 
 const ip = (req) => (req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
 
-function safeEq(a, b) {
-  const x = Buffer.from(a), y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
-
-/** Returns a Response when the request must be refused, else null. */
+/** Public guardrails (no PIN). Returns a Response when the request must be refused, else null.
+ * Paid Sarvam calls for public traffic are OFF unless ANKAHI_PUBLIC_FALLBACK=1, and rate-limited per IP
+ * (best effort: serverless instances do not share memory). */
 export function authorize(req, env = process.env, now = Date.now()) {
-  const token = env.ANKAHI_API_TOKEN || "";
-  if (!token) return json({ detail: "ANKAHI_API_TOKEN is not configured on the server" }, 503);
+  if (env.ANKAHI_PUBLIC_FALLBACK !== "1") {
+    return json({ detail: "The Ankahi desktop is offline right now, and the paid cloud fallback is switched off. Please try again later." }, 503);
+  }
   const who = ip(req);
   const f = fails.get(who);
-  if (f && now - f.first < WINDOW_MS && f.n >= MAX_FAILS) return json({ detail: "too many failed attempts, try later" }, 429);
-  const m = /^Bearer (.+)$/.exec(req.headers.get("authorization") || "");
-  if (!m || !safeEq(m[1], token)) {
-    const cur = f && now - f.first < WINDOW_MS ? f : { n: 0, first: now };
-    cur.n += 1;
-    fails.set(who, cur);
-    return json({ detail: "missing or invalid API token" }, 401);
-  }
-  fails.delete(who);
+  const cur = f && now - f.first < WINDOW_MS ? f : { n: 0, first: now };
+  if (cur.n >= MAX_FAILS) return json({ detail: "Too many requests from this address; please wait a minute and try again." }, 429);
+  cur.n += 1;
+  fails.set(who, cur);
   return null;
 }
 
