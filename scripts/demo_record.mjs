@@ -32,6 +32,7 @@ async function caption(page, text) {
       document.body.append(el);
     }
     el.textContent = t;
+    el.style.display = t ? "" : "none";
   }, text);
 }
 
@@ -75,7 +76,7 @@ for (const sc of scenarios) {
       if (voice) {
         localStorage.setItem(`ankahi.voice.${u}`, voice.id); localStorage.setItem(`ankahi.voicelabel.${u}`, voice.label);
         // a public test voice is NOT the speaker's own: mark it third-party so the UI says "Speaking as: <label>"
-        localStorage.setItem(`ankahi.consent.${u}`, JSON.stringify({ speaker_is_user: false, voice_owner_name: voice.label }));
+        localStorage.setItem(`ankahi.consent.${u}`, JSON.stringify({ speaker_is_user: !!voice.own, voice_owner_name: voice.label }));
       } else { localStorage.removeItem(`ankahi.voice.${u}`); localStorage.removeItem(`ankahi.voicelabel.${u}`); localStorage.removeItem(`ankahi.consent.${u}`); }
     }
   }, [process.env.ANKAHI_API_TOKEN || "", sc.voice, sc.runs.map((r) => r.user)]);
