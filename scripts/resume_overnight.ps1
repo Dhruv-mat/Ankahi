@@ -44,6 +44,10 @@ if ($now.Hour -ge 10 -and $now.Hour -lt 22) {
     Write-ResumeLog "skip: past 10:00 IST cut-off"
     exit 0
 }
+if (Select-String -Path (Join-Path $Repo "docs\overnight.md") -Pattern "STATUS: ALL ITEMS DONE" -Quiet) {
+    Write-ResumeLog "skip: docs/overnight.md says all items are done"
+    exit 0
+}
 if (Test-Path $Lock) {
     $old = (Get-Content $Lock -ErrorAction SilentlyContinue | Select-Object -First 1)
     if ($old -and (Get-Process -Id ([int]$old) -ErrorAction SilentlyContinue)) {

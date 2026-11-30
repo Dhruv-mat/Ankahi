@@ -374,3 +374,8 @@
 - Done since last check: **item 1 TORGO done** (v2 better than base and than v1 on 8/8 dysarthric speakers; severe M01 109.9 → 51.8 %). **Item 2 done, nothing promoted** (stack worse for the user; LOSO stage-1 helps unseen TORGO speakers; top-3 near-dup filter rejected). **Item 3 done** (nested hi 44.8 %, en 33.8 %). **Item 4 done** (3 demo videos in media/demo_raw, not committed). UI label fix for third-party voices (branch).
 - In progress: no training running (GPU idle; all jobs finished cleanly). Next: item 5 docs + merge + final Docker smoke.
 - Blockers: none. User actions in the morning: own-voice consent recording (for an own-voice demo), decide whether to enrol the live phrase bank, PIN rotation + public flip (docs/prepublic-checklist.md).
+
+**30 Nov 05:52 IST**
+- Done since last check: **overnight plan complete** (docs/overnight.md): item 5 docs (README rewrite, ARCHITECTURE.md, RESULTS.md), branch merged into main after 316 Python + 18 web tests passed, Docker smoke on a fresh clone of the final code commit passed, live backend serves the new UI. Nothing promoted; live = v2.
+- In progress: nothing. No LoRA training running (all jobs finished cleanly; GPU holds only the live stack).
+- Blockers: Vercel production deploy was blocked by the permission classifier, so the user should run it. Also user-side: own-voice consent recording, live phrase-bank decision, PIN rotation + public flip.
