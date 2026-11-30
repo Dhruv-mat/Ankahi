@@ -539,3 +539,8 @@
 - Done since last check: demo video v2 (2:36, -15.7 LUFS): standing takes from the "Helloo" folder (FEEL 165630, VOICE BANKING 170000 upright via -noautorotate, WHAT'S NEXT 170259 second attempt, end 170438); live Hindi = the user's vertical seated take (155210) as a portrait panel beside a real app replay of that take, one continuous recording; music removed, basic generated SFX (clicks, chime, whooshes). Product fix found while making it (d7c3dce): the router now consults the phrase bank even when ASR is confident and offers a clear, different bank match as option 2 with a confirm (tests pass, live backend restarted). Found: XTTS Hindi babbles on ~1 in 3 attempts (needs an output check + retry). 720p preview in chat, 540p in Drive.
 - In progress: no LoRA training running.
 - Blockers: user review of v2; PIN rotation + public flip on go-ahead (deadline 23:59 IST).
+
+**30 Nov 18:41 IST**
+- Done since last check: demo video v2 delivered (720p preview in chat, 540p in Drive "Helloo", 1080p master on the desktop); router phrase-bank fix live.
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
+- Blockers: user review of v2; decision on the XTTS Hindi output check + retry (~20 min); PIN rotation + public flip on go-ahead (deadline 23:59 IST).
