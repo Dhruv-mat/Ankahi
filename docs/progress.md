@@ -464,3 +464,8 @@
 - Done since last check: deployed to Vercel production (user: run deploys automatically from now on): ankahi.dhruvtoocool.in now has the in-page voice recorder + stock-voice default; bundle points at the current tunnel.
 - In progress: nothing; no LoRA training running. Live backend healthy, live model v2.
 - Blockers: user-side only: demo video, PIN rotation + public flip (deadline today 23:59 IST).
+
+**30 Nov 12:41 IST**
+- Done since last check: gave the user deck-ready statistics (TORGO per speaker, personal v1/v2 + nested estimate, components, rejected ideas, caveats) from RESULTS.md and docs/.
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live backend + production site healthy, live model v2.
+- Blockers: user-side only: demo video; PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
