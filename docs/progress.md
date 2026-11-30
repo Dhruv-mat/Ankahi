@@ -449,3 +449,8 @@
 - Done since last check: merged UI deployed to Vercel production on the user's go-ahead (ankahi.dhruvtoocool.in serves the new bundle: phone-readable top-3, third-party voice label; / and /record 200; bundle still points at the current tunnel).
 - In progress: no LoRA training running (no stall/crash). Live backend healthy, live model v2.
 - Blockers: user-side only: demo video, own-voice consent recording (optional), live phrase-bank decision, PIN rotation + public flip (deadline today 23:59 IST).
+
+**30 Nov 12:15 IST**
+- Done since last check: **voice cloning on the site**: the consent form now records the reference in-page (4 prompted sentences in hi/en, playback, re-record, auto transcript; upload kept as fallback) and plays a synthetic sample after registering. **Talk: stock voice by default** when no voice is registered (Sarvam bulbul, labelled "stock voice, not a clone"; only text is sent). E2E in Edge with the public-domain LJSpeech test voice (then revoked): registered OK, XTTS sample intelligible, ECAPA 0.537 (vs 0.036 different speaker); stock Hindi transcribed exactly. 317 Python + 20 web tests pass. Merged (80e100d), live backend restarted and verified (no-voice speak → sarvam_stock).
+- In progress: nothing; no LoRA training running.
+- Blockers: Vercel production deploy blocked by the permission classifier: user to run `cd web; npx vercel@latest deploy --prod --yes`. Then demo video, PIN rotation + public flip.
