@@ -469,3 +469,8 @@
 - Done since last check: gave the user deck-ready statistics (TORGO per speaker, personal v1/v2 + nested estimate, components, rejected ideas, caveats) from RESULTS.md and docs/.
 - In progress: no LoRA training running (0 training processes; no stall/crash). Live backend + production site healthy, live model v2.
 - Blockers: user-side only: demo video; PIN rotation + public flip on the user's go-ahead (deadline today 23:59 IST).
+
+**30 Nov 13:15 IST**
+- Done since last check: **fixed "Give consent and register voice" doing nothing** (user report): no /voices request had reached the backend, because the form refused recordings over 30 s (natural reading with pauses) and showed the reason out of view. Now: silence trimmed per take, the first whole sentences that fit (<=28 s) are used, registration from >=8 s of speech, errors shown under the button, Safari-safe decode. E2E in Edge (Hindi, ~36 s raw): registered, XTTS sample, ECAPA 0.497; test voices revoked. Deployed to production + desktop.
+- In progress: nothing; no LoRA training running.
+- Blockers: none; user to re-record on the site (recordings from before the fix were only in that browser tab).
