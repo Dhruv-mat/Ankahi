@@ -127,6 +127,10 @@ for (const sc of scenarios) {
     await page.mouse.up();
     await page.waitForResponse((r) => r.url().includes("/api/v1/utterance"), { timeout: 120000 }).catch(() => {});
     await sleep(4500);
+    if (run.pick) {  // tap the candidate the patient means (top-3 pick), like a real user would
+      const btn = page.locator(".cand", { hasText: run.pick }).first();
+      if (await btn.count()) { await btn.click(); await sleep(1500); }
+    }
     if (run.speak ?? sc.speak) {
       await caption(page, run.speakLabel || "Speak it");
       await page.click("#speak");

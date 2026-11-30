@@ -66,6 +66,19 @@ def should_skip(asr: ASRResult) -> bool:
 _banks: dict = {}
 
 
+def has_phrase_bank(user_id: str | None = None) -> bool:
+    """Cheap on-disk check (same lookup as phrase_match): does this user (or the shared root) have an enrolled bank?"""
+    try:
+        from ankahi.match import bank as bank_mod
+
+        root = bank_mod.ROOT
+        if user_id and (root / user_id / "meta.json").exists():
+            return True
+        return (root / "meta.json").exists()
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def phrase_match(
     audio: np.ndarray, user_id: str | None = None, video_path: str | None = None, k: int = 3,
     asr_logprob: float | None = None, no_speech_prob: float | None = None,

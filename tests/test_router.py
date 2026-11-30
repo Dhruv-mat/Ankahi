@@ -67,6 +67,7 @@ def mocks(monkeypatch):
 
         monkeypatch.setattr(stages, "transcribe", transcribe)
         monkeypatch.setattr(stages, "phrase_match", phrase_match)
+        monkeypatch.setattr(stages, "has_phrase_bank", lambda user_id=None: bank[1] > 0)
         monkeypatch.setattr(stages, "correct", correct)
         return calls
 
@@ -76,13 +77,28 @@ def mocks(monkeypatch):
 # ---- decision table ----------------------------------------------------------------------
 
 
-def test_confident_asr_is_tier_asr_and_never_touches_the_bank(mocks):
+def test_confident_asr_with_agreeing_bank_stays_tier_asr(mocks):
     calls = mocks(CONFIDENT, BANK_CLEAR, corr("I need some water", 0.95, backend="skip"))
     r = router.route(AUDIO, "en", user_id="u1", history=["hello"], vocab=["Meera"])
-    assert r.tier == "asr" and r.match == [] and calls["match"] == []
+    assert r.tier == "asr" and r.match == []  # bank consulted, agrees ("... water" in "... water, please.")
     assert r.sentence == "I need some water" and not r.needs_confirm
     assert calls["transcribe"] == [("u1", "hello", ["Meera"])]  # personal-LoRA path: user_id passed through
-    assert [t.stage for t in r.timings] == ["asr", "correct"]
+    assert [t.stage for t in r.timings] == ["asr", "match", "correct"]
+
+
+def test_confident_asr_without_bank_is_tier_asr(mocks):
+    mocks(CONFIDENT, NO_BANK, corr("I need some water", 0.95, backend="skip"))
+    r = router.route(AUDIO, "en", user_id="u1")
+    assert r.tier == "asr" and r.match == [] and not r.needs_confirm
+
+
+def test_confident_but_different_from_a_clear_bank_match_offers_the_phrase_and_confirms(mocks):
+    bank = ([hit("b", "Call the nurse.", 3.1), hit("a", "I need some water, please.", 1.0), hit("c", "I am in pain.", 0.5)], 12)
+    mocks(CONFIDENT, bank, corr("I need some water", 0.95, backend="skip"))
+    r = router.route(AUDIO, "en", user_id="u1")
+    assert r.tier == "asr+phrasebank" and r.needs_confirm
+    assert r.sentence == "I need some water"  # never overridden silently
+    assert r.candidates[:2] == ["I need some water", "Call the nurse."] and r.match
 
 
 def test_unsure_asr_with_clear_bank_match_is_phrasebank_plus_correct(mocks):
@@ -148,7 +164,7 @@ def test_unreliable_text_without_bank_is_corrector_tier(mocks):
 
 def test_hindi_tier_asr(mocks):
     asr = asr_of([("मुझे पानी चाहिए", -0.1), ("मुझे पानी चाहिए।", -0.12)], lang="hi")
-    mocks(asr, BANK_CLEAR, corr("मुझे पानी चाहिए", 0.95, backend="skip"))
+    mocks(asr, NO_BANK, corr("मुझे पानी चाहिए", 0.95, backend="skip"))
     assert router.route(AUDIO, "hi").tier == "asr"
 
 

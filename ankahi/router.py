@@ -33,7 +33,7 @@ from ankahi.types import ASRResult, Correction, Timing
 
 log = logging.getLogger("ankahi.router")
 
-Tier = Literal["asr", "phrasebank+correct", "correct", "none"]
+Tier = Literal["asr", "asr+phrasebank", "phrasebank+correct", "correct", "none"]
 
 # Phrase-bank acceptance. Scores are fused z-scores over the bank's phrases (ankahi.match.fusion), so the
 # maximum possible top-1 z for a bank of n phrases is (n-1)/sqrt(n): MIN_BANK_PHRASES keeps the threshold
@@ -83,6 +83,16 @@ def accept_match(hits: list[dict], n_phrases: int) -> bool:
     top = hits[0]["score"]
     margin = top - hits[1]["score"] if len(hits) > 1 else top
     return top >= MATCH_MIN_Z and margin >= MATCH_MIN_MARGIN
+
+
+def _agrees(bank_text: str, cands: list[str], lang: str) -> bool:
+    """The bank phrase says the same thing as one of the candidates (equal, or one contains the other)."""
+    b = normalize(bank_text, lang)
+    for c in cands:
+        n = normalize(c, lang)
+        if n and (n == b or n in b or b in n):
+            return True
+    return False
 
 
 def _bank_conf(hits: list[dict]) -> float:
@@ -147,7 +157,9 @@ def route(
 
     hits: list[dict] = []
     n_phrases = 0
-    if not confident and asr.reject_reason != "vad":  # pure silence never goes to the bank
+    # The bank is consulted whenever the user has one (stages.phrase_match returns ([], 0) cheaply otherwise), also
+    # when the ASR is confident: confident-but-wrong decodes of a phrase the user enrolled are exactly what it is for.
+    if asr.reject_reason != "vad" and (not confident or stages.has_phrase_bank(user_id)):  # silence never goes to the bank
         top = asr.hypotheses[0]
         hits, n_phrases = _timed("match", timings, stages.phrase_match, audio, user_id, video_path, K,
                                  top.score if top.text else None, asr.no_speech_prob)
@@ -159,6 +171,12 @@ def route(
     if confident and not correction.no_speech:
         tier: Tier = "asr"
         cands = asr_cands
+        if use_bank and not _agrees(hits[0]["text"], asr_cands, lang):
+            # confident ASR, but a clearly matched enrolled phrase says something else: keep the ASR sentence first,
+            # offer the phrase as the next option and ask the patient to confirm (never override silently)
+            tier = "asr+phrasebank"
+            correction = correction.model_copy(update={"needs_confirm": True})
+            cands = _dedup([asr_cands[:1], [hits[0]["text"]], asr_cands[1:]], lang, K)
     elif use_bank:
         tier = "phrasebank+correct"
         correction, cands = _merge(asr, correction, hits, asr_cands)
@@ -167,4 +185,5 @@ def route(
     else:
         tier, cands = "correct", asr_cands
     log.info("route tier=%s lang=%s confident=%s bank_hits=%s", tier, lang, confident, [round(h["score"], 2) for h in hits])
-    return RouteResult(tier=tier, asr=asr, correction=correction, candidates=cands, match=hits, timings=timings)
+    return RouteResult(tier=tier, asr=asr, correction=correction, candidates=cands,
+                       match=hits if tier in ("asr+phrasebank", "phrasebank+correct") else [], timings=timings)
