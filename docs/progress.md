@@ -549,3 +549,8 @@
 - Done since last check: demo video v3 (2:36, -15.5 LUFS): pure black background, glass-style text cards/captions/labels (scripts/demo_text.py), TORGO speaker audible in the opening (user's decision; non-profit use, cited on screen). 720p preview in chat, 540p in Drive "Helloo", 1080p master on the desktop; build scripts pushed.
 - In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
 - Blockers: user review of v3; decision on the XTTS Hindi output check + retry; PIN rotation + public flip on go-ahead (deadline 23:59 IST, ~4 h 45 min left).
+
+**30 Nov 19:41 IST**
+- Done since last check: nothing new (waiting on the user's review of demo v3).
+- In progress: no LoRA training running (0 training processes; no stall/crash). Live stack healthy (backend, tunnel, prod 200).
+- Blockers: user review of v3; decision on the XTTS Hindi output check + retry; PIN rotation + public flip on go-ahead (deadline 23:59 IST, ~4 h 15 min left).
