@@ -115,6 +115,7 @@ function setTryMode(on: boolean, note: string) {
   $<HTMLButtonElement>("rerecord").hidden = on;
   $<HTMLButtonElement>("revoke").hidden = on;
   if (on) $("voice-current").textContent = "Try mode: speech uses a public sample voice";
+  updateSpeakButton();
 }
 
 async function selectBackend() {
@@ -443,7 +444,7 @@ function renderSentence() {
 
 function speechStatusText(s: string): string {
   if (s === "needs_confirm") return "Not spoken yet. Check the sentence, then press Speak.";
-  if (s === "no_voice") return "No registered voice for this user. Register one under Voice and consent.";
+  if (s === "no_voice") return tryMode ? "Press Speak to hear it in a public sample voice." : "No registered voice for this user. Register one under Voice and consent.";
   if (s === "tts_unavailable") return "Voice module not ready on the desktop.";
   if (s === "no_consent") return "Voice consent missing or revoked.";
   return s;

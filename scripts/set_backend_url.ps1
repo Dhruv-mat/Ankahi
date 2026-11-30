@@ -13,7 +13,10 @@ if (-not $Url) {
 }
 Push-Location (Join-Path $root "web")
 try {
-    $Url | npx --yes vercel@latest env add VITE_API_BASE production --force | Out-Null
+    # PowerShell pipes to native programs with a UTF-8 BOM by default; a BOM in front of the URL silently breaks the
+    # frontend (it then treats the desktop as offline). Write the value without a BOM.
+    $OutputEncoding = New-Object System.Text.UTF8Encoding $false
+    $Url.Trim() | npx --yes vercel@latest env add VITE_API_BASE production --force | Out-Null
     npx --yes vercel@latest deploy --prod --yes | Select-String -Pattern "Production URL|ready" | Select-Object -Last 1
     Write-Output "Frontend now points at the backend tunnel (not printed)."
 } finally { Pop-Location }
